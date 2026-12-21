@@ -9,9 +9,13 @@ Este primer corte depende del prototipo #68; no contiene el simulador ni afirma 
 - Si una prueba fue omitida o cancelada o falla el empaquetado, no se despliega. El empaquetado sólo copia los archivos públicos permitidos; no incluye logs crudos, variables ni datos personales. El único artefacto de Pages retiene un día y sólo existe para un despliegue habilitado.
 - Las pruebas actuales cubren la política de empaquetado y el prototipo. En cuanto exista un runtime, añadir jobs rápidos unitarios, typecheck e integración de escenarios LAB como resultados independientes. Una fase sin tests no es un resultado verde del juego.
 
+## Si se omite Pages
+
+En el job de pruebas unitarias, el paso «Diagnosticar condición de Pages» muestra sólo tres booleanos. `variable visible=false` distingue un valor ausente o vacío; `opt-in activo=false` con variable visible indica que el valor no satisface la comparación con `enabled`. `rama y evento aptos=false` es normal en una PR. Para comprobar un cambio de configuración, usa una ejecución nueva de `main`. No imprimas el contexto `vars` completo ni uses un secreto para este interruptor.
+
 ## Evidencia local, sin instalación adicional en el repositorio
 
 `node --test ci/preview.test.mjs`: 3/3, incluyendo red, omitido/cancelado y empaquetado real etiquetado.  
-`node --test prototype/ui-map/check.mjs`: 3/3 con Chromium ya disponible, emulación de 320/390 px y teclado, utilizando `PLAYWRIGHT_MODULE` y `CHROMIUM_EXECUTABLE`. No es un dispositivo móvil real.
+`node --test prototype/ui-map/check.mjs`: 4/4 con Chromium ya disponible, emulación de 320/390 px y teclado, utilizando `PLAYWRIGHT_MODULE` y `CHROMIUM_EXECUTABLE`. No es un dispositivo móvil real.
 
 Referencias: [facturación de Actions](https://docs.github.com/en/actions/concepts/billing-and-usage), [Pages mediante Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) y [entorno de runner](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).

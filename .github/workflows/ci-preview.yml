@@ -25,6 +25,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.24.0'
+      - name: Diagnosticar condición de Pages (sin valores)
+        env:
+          PREVIEW_VARIABLE_VISIBLE: ${{ vars.DIRAU_PAGES_PREVIEW != '' }}
+          PREVIEW_OPT_IN: ${{ vars.DIRAU_PAGES_PREVIEW == 'enabled' }}
+          PREVIEW_REF_ELIGIBLE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        run: |
+          printf 'Pages: variable visible=%s; opt-in activo=%s; rama y evento aptos=%s\n' \
+            "$PREVIEW_VARIABLE_VISIBLE" "$PREVIEW_OPT_IN" "$PREVIEW_REF_ELIGIBLE"
       - run: node --test ci/preview.test.mjs
 
   browser:
