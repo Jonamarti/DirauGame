@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIRAU · Mapa de muestra</title>
+<style>
+  :root{color-scheme:light;--text:#142f30;--muted:#36504f;--surface:#fff;--line:#c0cfcb;--ink:#155743}
+  *{box-sizing:border-box}body{margin:0;background:#eef3ef;color:var(--text);font:1rem/1.5 system-ui,sans-serif}
+  main{max-width:54rem;margin:auto;padding:clamp(.65rem,3vw,2rem)}
+  header p{color:var(--muted);max-width:36rem}h1{font-size:clamp(2rem,7vw,3rem);line-height:1;margin:.35rem 0}
+  .tag{font-weight:750;color:var(--ink);letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:clamp(.7rem,3vw,1.35rem)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+  @media(min-width:46rem){.layout{grid-template-columns:1.35fr 1fr}}
+  svg{display:block;width:100%;height:auto;background:#e7f2ef;border-radius:.75rem}
+  .province{stroke:#203d40;stroke-width:2;stroke-linejoin:round;cursor:pointer;fill:#a4c7a2}
+  .province.selected{fill:#4a8f69;stroke:#0a2e2f;stroke-width:5}
+  .map-label{pointer-events:none;fill:#132c30;font-weight:800;font-size:13px;text-anchor:middle}
+  .map-label.on-dark{fill:#10252a;paint-order:stroke;stroke:#e7f2ef;stroke-width:2.5px}
+  fieldset{padding:0;margin:.9rem 0 0;border:0;min-width:0}legend{font-weight:700;margin-bottom:.3rem}
+  .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+  label{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .5rem;border:1px solid var(--line);border-radius:.5rem;cursor:pointer}
+  label:has(input:checked){border-color:var(--ink);font-weight:700;background:#e7f2eb}
+  input{accent-color:var(--ink);margin:0;flex:none} label:has(input:focus-visible){outline:3px solid #185284;outline-offset:2px}
+  h2{margin:.25rem 0 .65rem;font-size:1.35rem}dl{margin:0}dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem .75rem;padding:.65rem 0;border-top:1px solid var(--line)}
+  dt{color:var(--muted)}dd{margin:0;font-weight:750}small{color:var(--muted)}
+</style>
+<main>
+<header>
+  <span class="tag">Prototipo · datos ficticios</span>
+  <h1>DIRAU</h1>
+  <p>Explora cinco provincias de una nación imaginaria. El mapa y la lista muestran los mismos datos de ejemplo; aquí no avanza el tiempo ni se guarda una partida.</p>
+</header>
+<div class="layout">
+  <section class="panel" aria-labelledby="map-title">
+    <h2 id="map-title">Mapa provincial</h2>
+    <svg viewBox="0 0 350 230" role="img" aria-labelledby="svg-title svg-desc">
+      <title id="svg-title">Mapa ficticio de cinco provincias</title>
+      <desc id="svg-desc">Alto, Bosque, Ría, Valle y Costa. Usa la lista de provincias si navegas con teclado o lector de pantalla.</desc>
+      <path class="province" data-province="alto" d="M56 33 131 25 176 54 154 102 98 99 50 76Z"/>
+      <path class="province" data-province="bosque" d="M176 54 223 31 293 48 314 91 261 117 210 103 154 102Z"/>
+      <path class="province" data-province="ria" d="M50 76 98 99 154 102 147 147 106 164 51 142 30 111Z"/>
+      <path class="province" data-province="valle" d="M154 102 210 103 261 117 252 153 212 187 147 147Z"/>
+      <path class="province" data-province="costa" d="M51 142 106 164 147 147 212 187 252 153 287 168 270 193 215 214 126 210 76 183Z"/>
+      <g class="map-label" aria-hidden="true">
+        <text x="111" y="65">Alto</text><text x="233" y="77">Bosque</text><text x="93" y="130">Ría</text><text x="197" y="140">Valle</text><text x="155" y="185">Costa</text>
+      </g>
+    </svg>
+    <fieldset>
+      <legend>Selecciona una provincia</legend>
+      <div class="choices">
+        <label><input type="radio" name="provincia" value="alto" checked>Alto</label>
+        <label><input type="radio" name="provincia" value="bosque">Bosque</label>
+        <label><input type="radio" name="provincia" value="ria">Ría</label>
+        <label><input type="radio" name="provincia" value="valle">Valle</label>
+        <label><input type="radio" name="provincia" value="costa">Costa</label>
+      </div>
+    </fieldset>
+  </section>
+  <section class="panel" aria-labelledby="details">
+    <h2 id="details" aria-live="polite">Alto</h2>
+    <dl>
+      <div><dt>Población de muestra</dt><dd id="population">12.400 personas</dd></div>
+      <div><dt>Cobertura de servicios</dt><dd id="services">72 %</dd></div>
+      <div><dt>Entorno</dt><dd id="land">Montaña</dd></div>
+    </dl>
+    <p><small>Valores ilustrativos, no calculados por el simulador.</small></p>
+  </section>
+</div>
+</main>
+<script>
+  const provinces={
+    alto:['Alto','12.400 personas','72 %','Montaña'],bosque:['Bosque','8.500 personas','61 %','Bosque interior'],
+    ria:['Ría','21.600 personas','80 %','Estuario'],valle:['Valle','16.900 personas','76 %','Valle agrícola'],
+    costa:['Costa','19.200 personas','68 %','Litoral']
+  };
+  const labels=[...document.querySelectorAll('.map-label text')];
+  const shapes=[...document.querySelectorAll('[data-province]')];
+  const fields=['details','population','services','land'].map(id=>document.getElementById(id));
+  const controls=[...document.querySelectorAll('input[name=provincia]')];
+  function select(id){
+    if(!Object.hasOwn(provinces,id))return;
+    fields.forEach((field,i)=>field.textContent=provinces[id][i]);
+    controls.forEach(input=>input.checked=input.value===id);
+    shapes.forEach((shape,i)=>{
+      const active=shape.dataset.province===id;
+      shape.classList.toggle('selected',active);
+      labels[i].classList.toggle('on-dark',active);
+    });
+  }
+  for(const input of controls)input.addEventListener('change',()=>select(input.value));
+  for(const shape of shapes)shape.addEventListener('click',()=>select(shape.dataset.province));
+  select('alto');
+</script>
+</html>
