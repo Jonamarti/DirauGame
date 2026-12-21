@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const url=new URL('./index.html',import.meta.url).href;
+for(const width of [320,390])test('touch and layout at '+width,async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+ try{
+  const c=await b.newContext({viewport:{width,height:760},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+  const p=await c.newPage(),errors=[],external=[];
+  p.on('pageerror',e=>errors.push(String(e)));
+  p.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
+  await p.goto(url);
+  assert.equal(await p.getByRole('radio').count(),5);
+  assert.equal(await p.locator('svg .province').count(),5);
+  assert.equal(await p.getByRole('heading',{name:'Alto',exact:true}).count(),1);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+  const sizes=await p.locator('.choices label').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));assert.ok(sizes.every(h=>h>=44));
+  await p.locator('label').filter({hasText:'Costa'}).tap();assert.equal(await p.locator('#details').textContent(),'Costa');
+  assert.equal(await p.locator('#population').textContent(),'19.200 personas');
+  assert.equal(await p.locator('.province.selected').getAttribute('data-province'),'costa');
+  await p.locator('[data-province=bosque]').tap();assert.equal(await p.locator('#details').textContent(),'Bosque');
+  assert.ok(await p.getByRole('radio',{name:'Bosque'}).isChecked());
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await b.close()}
+});
+test('native keyboard, visible group focus, text and contrast',async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+ try{
+  const p=await b.newPage({viewport:{width:320,height:760}});await p.goto(url);
+  await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.value),'alto');
+  assert.equal(await p.locator('label').filter({hasText:'Alto'}).evaluate(x=>getComputedStyle(x).outlineWidth),'3px');
+  await p.keyboard.press('ArrowRight');assert.ok(await p.getByRole('radio',{name:'Bosque'}).isChecked());
+  assert.equal(await p.locator('#details').textContent(),'Bosque');
+  assert.equal(await p.locator('#details').getAttribute('aria-live'),'polite');
+  const ratio=(a,b)=>{const L=x=>x.map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((s,n,i)=>s+n*[.2126,.7152,.0722][i],0); return (Math.max(L(a),L(b))+.05)/(Math.min(L(a),L(b))+.05)};
+  for(const [a,b] of [[[20,47,48],[255,255,255]],[[54,80,79],[255,255,255]],[[19,44,48],[164,199,162]],[[16,37,42],[231,242,239]]])assert.ok(ratio(a,b)>=4.5);
+ }finally{await b.close()}
+});
