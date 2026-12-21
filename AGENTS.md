@@ -10,7 +10,7 @@ Una nación ficticia, cinco provincias SVG fijas y una partida local. Economía 
 
 1. Lee la issue, sus dependencias y #56. Comprueba la rama base, PR abiertas y actividad reciente. Declara qué issue y archivos vas a asumir. Si hay solape, no edites hasta coordinar quién modifica el contrato.
 2. Trabaja en una rama breve por issue. Abre PR vinculada y reporta base, cambios, limitaciones, pruebas reales y riesgos. No escribas la rama principal, fusiones, publiques, ni cierres issues sin validación y autorización.
-3. No uses Codex, ChatGPT Work, servicios de pago ni el ordenador de la persona propietaria. No lances GitHub Actions sin autorización explícita, incluso en borrador. Antes de publicar una rama, revisa qué workflows podría disparar.
+3. No uses Codex, ChatGPT Work, servicios de pago ni el ordenador de la persona propietaria. En DIRAU están autorizados los runners Linux estándar de GitHub Actions en el repositorio público, siempre sin gastos, secretos en PR ni relanzamientos repetidos. Antes de publicar una rama, revisa qué workflows podría disparar. No extiendas esa autorización a otros repos, runners de pago o cambios de permisos.
 
 ## Arquitectura
 
@@ -26,4 +26,4 @@ Para cada mecánica: especificación → contratos → fórmula/unidades/invaria
 
 G0 arquitectura; G1 motor y laboratorio; G2 economía pública; G3 población y sociedad; G4 gobierno y políticas; G5 elecciones y promesas; G6 integración del POC; G7 experiencia mobile-first. Pueden adelantarse documentación, fixtures y prototipos ficticios desacoplados; no consolidar reglas que dependan de una puerta no validada.
 
-Al comenzar, el repositorio no tiene toolchain, suites de producto ni workflows configurados. Instaura comandos reproducibles y deja sus versiones y límites en [#31](https://github.com/Jonamarti/DirauGame/issues/31). Ejecutar una prueba local aislada no certifica el motor, la CI ni el comportamiento móvil.
+Mantén en [#31](https://github.com/Jonamarti/DirauGame/issues/31) los comandos reproducibles, sus versiones y los límites de la evidencia. La primera CI verifica el prototipo y el empaquetador; no certifica el motor ni sustituye las pruebas en móvil real. Una vista previa autorizada puede llevar pruebas rojas si se empaqueta bien: muestra estado y SHA, y conserva los checks rojos. No publiques desde una PR ni conviertas una vista previa en versión estable. La publicación exige verificar Pages y su coste por separado; no habilites opciones de pago.
