@@ -1,0 +1,91 @@
+name: CI y vista previa
+on:
+  pull_request:
+    branches: [main, dot/62-mobile-map-prototype]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dirau-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Pruebas unitarias del empaquetador
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - run: node --test ci/preview.test.mjs
+
+  browser:
+    name: Integración móvil del prototipo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Ejecutar Chromium con el prototipo local
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dirau-browser" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/dirau-browser/node_modules/playwright-core/index.mjs"
+          export CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$CHROMIUM_EXECUTABLE"
+          node --test prototype/ui-map/check.mjs
+
+  package-preview:
+    name: Empaquetar vista previa de main
+    needs: [unit, browser]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' && vars.DIRAU_PAGES_PREVIEW == 'enabled' &&
+      (needs.unit.result == 'success' || needs.unit.result == 'failure') &&
+      (needs.browser.result == 'success' || needs.browser.result == 'failure') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Empaquetar sólo el prototipo y el estado de pruebas
+        run: node ci/preview.mjs "$RUNNER_TEMP/dirau-site"
+        env:
+          UNIT_RESULT: ${{ needs.unit.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          SOURCE_SHA: ${{ github.sha }}
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: ${{ runner.temp }}/dirau-site
+          retention-days: 1
+
+  deploy-preview:
+    name: Publicar sólo en el canal experimental
+    needs: package-preview
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DIRAU_PAGES_PREVIEW == 'enabled' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
