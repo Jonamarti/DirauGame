@@ -2,7 +2,7 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DIRAU · Mapa de muestra</title>
+<title>DIRAU · Juego y Laboratorio</title>
 <style>
   :root{color-scheme:light;--text:#142f30;--muted:#36504f;--surface:#fff;--line:#c0cfcb;--ink:#155743}
   *{box-sizing:border-box}body{margin:0;background:#eef3ef;color:var(--text);font:1rem/1.5 system-ui,sans-serif}
@@ -24,14 +24,28 @@
   input{accent-color:var(--ink);margin:0;flex:none} label:has(input:focus-visible){outline:3px solid #185284;outline-offset:2px}
   h2{margin:.25rem 0 .65rem;font-size:1.35rem}dl{margin:0}dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem .75rem;padding:.65rem 0;border-top:1px solid var(--line)}
   dt{color:var(--muted)}dd{margin:0;font-weight:750}small{color:var(--muted)}
+  [hidden]{display:none!important}
+  .tabs{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1rem}
+  button,select{font:inherit;min-height:44px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .8rem}
+  button{cursor:pointer}button:focus-visible,select:focus-visible,[role=tabpanel]:focus-visible{outline:3px solid #185284;outline-offset:2px}
+  [role=tab][aria-selected=true]{font-weight:750;border-color:var(--ink);box-shadow:inset 0 -3px var(--ink)}
+  #lab-panel label{border:0;padding:0;cursor:default}
+  .lab-actions{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+  .lab-actions select{max-width:100%}.lab-actions button{border-color:var(--ink);font-weight:750}
+  #trace{padding-inline-start:1.75rem}#trace li{padding:.25rem 0}
+  @media(forced-colors:active){[role=tab][aria-selected=true]{border:2px solid ButtonText}}
 </style>
 <main>
 <header>
   <span class="tag">Prototipo · datos ficticios</span>
   <h1>DIRAU</h1>
-  <p>Explora cinco provincias de una nación imaginaria. El mapa y la lista muestran los mismos datos de ejemplo; aquí no avanza el tiempo ni se guarda una partida.</p>
+  <p>Prototipo de una nación imaginaria. Todavía no hay motor de juego ni partidas guardadas.</p>
 </header>
-<div class="layout">
+<div class="tabs" role="tablist" aria-label="Modo de DIRAU">
+  <button type="button" id="game-tab" role="tab" aria-selected="true" aria-controls="game-panel">Juego</button>
+  <button type="button" id="lab-tab" role="tab" aria-selected="false" aria-controls="lab-panel" tabindex="-1">Laboratorio</button>
+</div>
+<div class="layout" id="game-panel" role="tabpanel" aria-labelledby="game-tab">
   <section class="panel" aria-labelledby="map-title">
     <h2 id="map-title">Mapa provincial</h2>
     <svg viewBox="0 0 350 230" role="img" aria-labelledby="svg-title svg-desc">
@@ -67,6 +81,22 @@
     <p><small>Valores ilustrativos, no calculados por el simulador.</small></p>
   </section>
 </div>
+<section class="panel" id="lab-panel" role="tabpanel" aria-labelledby="lab-tab" tabindex="0" hidden>
+  <h2>Comparar reglas</h2>
+  <p><strong>Experimento ficticio.</strong> Control y variante empiezan con 100 puntos y semilla 42. Ambos reciben la misma secuencia de cinco turnos, incluida la decisión de invertir en el turno 3.</p>
+  <p>Sólo la variante «Bonificación de inversión» suma 8 puntos en ese turno. No es una regla de DIRAU.</p>
+  <div class="lab-actions">
+    <div><label for="variant">Variante</label>
+      <select id="variant">
+        <option value="investment">Bonificación de inversión</option>
+        <option value="control">Control (sin cambios)</option>
+      </select>
+    </div>
+    <button type="button" id="compare">Comparar</button>
+  </div>
+  <p id="comparison" role="status">Pulsa Comparar para ejecutar el ejemplo.</p>
+  <ol id="trace" aria-label="Resultados por turno"></ol>
+</section>
 </main>
 <script>
   const provinces={
@@ -91,5 +121,62 @@
   for(const input of controls)input.addEventListener('change',()=>select(input.value));
   for(const shape of shapes)shape.addEventListener('click',()=>select(shape.dataset.province));
   select('alto');
+
+  const tabs=[...document.querySelectorAll('[role=tab]')];
+  function activate(selected){
+    tabs.forEach(tab=>{
+      const active=tab===selected;
+      tab.setAttribute('aria-selected',String(active));
+      tab.tabIndex=active?0:-1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;
+    });
+  }
+  for(const [i,tab] of tabs.entries()){
+    tab.addEventListener('click',()=>activate(tab));
+    tab.addEventListener('keydown',event=>{
+      const last=tabs.length-1;
+      const next={ArrowLeft:(i+last)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:last}[event.key];
+      if(!Number.isInteger(next))return;
+      event.preventDefault();
+      activate(tabs[next]);
+      tabs[next].focus();
+    });
+  }
+
+  // Local fixture, not a simulator contract or a source of game rules.
+  function sampleTurnInputs(){
+    let seed=42;
+    return Array.from({length:5},(_,i)=>{
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      return {base:4+seed%5,decision:i===2?'invest':'none'};
+    });
+  }
+  function compareSample(variant){
+    const bonus=variant==='investment'?8:0;
+    let control=100,candidate=100;
+    return sampleTurnInputs().map(({base,decision},i)=>{
+      control+=base;
+      candidate+=base+(decision==='invest'?bonus:0);
+      return {turn:i+1,control,candidate};
+    });
+  }
+  const variant=document.getElementById('variant');
+  const summary=document.getElementById('comparison');
+  const trace=document.getElementById('trace');
+  const line=({turn,control,candidate})=>`Turno ${turn}: control ${control}, variante ${candidate}`;
+  variant.addEventListener('change',()=>{
+    trace.replaceChildren();
+    summary.textContent='Pulsa Comparar para ejecutar el ejemplo.';
+  });
+  document.getElementById('compare').addEventListener('click',()=>{
+    const rows=compareSample(variant.value);
+    const first=rows.find(row=>row.control!==row.candidate);
+    trace.replaceChildren(...rows.map(row=>{
+      const li=document.createElement('li');
+      li.textContent=line(row);
+      return li;
+    }));
+    summary.textContent=first?'Primera divergencia. '+line(first)+'.':'Sin divergencias en los cinco turnos.';
+  });
 </script>
 </html>
