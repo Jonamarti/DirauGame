@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIRAU · Prueba técnica G0</title>
+<style>body{max-width:38rem;margin:1rem;font:1rem/1.5 system-ui}output{overflow-wrap:anywhere}</style>
+<main>
+<h1>Prueba técnica de DIRAU</h1>
+<p>Este escenario ficticio usa el mismo código que la prueba de Node; la interfaz sólo presenta el resultado.</p>
+<output aria-label="Resultado de la fixture"></output>
+</main>
+<script type="module">
+import { runFixture } from './scenario.js';
+document.querySelector('output').textContent = JSON.stringify(runFixture());
+</script>
+</html>
