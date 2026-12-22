@@ -48,3 +48,7 @@ Las condiciones de salida exigen explicar el primer cambio y las semanas sin efe
 El Laboratorio futuro consume el motor headless, clona las entradas y registra escenario, semilla, revisión de reglas y primer turno divergente (#36, #38, #40). El catálogo de variantes será explícito; no se carga código arbitrario ni se incorpora lógica del motor a la UI. Fijar aislamiento de partidas con #37 antes de persistir experimentos. Ningún resultado, verde o rojo, promociona automáticamente una variante a Juego.
 
 Pruebas: `node --test prototype/ui-map/check.mjs` con Playwright y Chromium disponibles. Cubre mapa sin cambios funcionales, teclado, táctil emulado, 320/390 px, repetibilidad y no acceso al almacenamiento. No acredita motor, dispositivo móvil real, publicación ni ninguna puerta de calidad.
+
+## Actualización · campaña integrada
+
+El HTML fuente sigue siendo la maqueta de cinco pestañas. El paquete de Pages abre Gobierno y añade el [módulo de campaña](../cabinet/README.md). Al cerrar un mes se recalculan los apoyos, la cobertura y las fichas del Atlas. El selector de variantes se muestra al salir de Gobierno y solo controla el ensayo semanal de Ría. Las compras y los sectores de la campaña tienen su propio libro mensual. Los archivos de partida son exportaciones explícitas y no usan almacenamiento persistente del navegador.

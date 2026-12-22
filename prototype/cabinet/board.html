@@ -1,0 +1,90 @@
+<section id="cabinet-panel" role="tabpanel" aria-labelledby="cabinet-tab" hidden>
+  <div class="mast">
+    <div><small id="term"></small><h2 id="country"></h2></div>
+    <div class="buttons"><button id="week">+ 7 días</button><button class="gold" id="month">Cerrar mes →</button></div>
+  </div>
+  <div id="gauges"></div>
+  <div class="desks" aria-label="Áreas del gobierno">
+    <button data-desk="society">Red social</button>
+    <button data-desk="money">Presupuesto</button>
+    <button data-desk="capital">Empresas y bolsa</button>
+    <button data-desk="foreign">Diplomacia</button>
+    <button data-desk="ledger">Libro de caja</button>
+    <button data-desk="files">Partida</button>
+  </div>
+  <p id="notice" role="status"></p>
+  <div id="society" class="desk">
+    <div class="chart">
+      <div class="kicker">PREVISIÓN DEL PRÓXIMO CIERRE</div>
+      <svg id="circuit" viewBox="0 0 540 485" role="group" aria-label="Red de efectos sobre el apoyo al gobierno"></svg>
+      <small><span class="up">+ Favorable</span>　<span class="down">− Adverso</span>　· Sin efecto</small>
+    </div>
+    <aside class="paper">
+      <div class="kicker">CONSEJO DE MINISTROS</div>
+      <h2 id="actor"></h2>
+      <div id="causes"></div>
+      <div id="suggestion"></div>
+      <p>Selecciona un grupo para ver qué decisiones le afectan. Las flechas entre grupos transmiten el efecto del mes anterior.</p>
+      <button data-desk="money">Ajustar presupuesto →</button>
+    </aside>
+  </div>
+  <div id="money" class="desk" hidden>
+    <section class="paper">
+      <h2>Tributos</h2><small>Tipo del 0 al 60 %. Se cobra el 90 % de la cuota entera.</small>
+      <div id="tax-form"></div><h2>Dotaciones mensuales</h2>
+      <small>De 0 a 500 u por partida. Pulsa Aplicar para revisar el plan antes del cierre.</small>
+      <div id="budget-form"></div>
+    </section>
+    <section class="paper">
+      <div class="kicker">PROYECCIÓN MENSUAL</div>
+      <div id="forecast"></div><button data-desk="society">Inspeccionar efectos →</button>
+    </section>
+  </div>
+  <div id="capital" class="desk" hidden>
+    <section class="paper">
+      <h2>Propiedad de sectores</h2>
+      <p>El porcentaje indica la participación pública. El resto pertenece a operadores privados. El capital cambia de manos al confirmar.</p>
+      <div id="sectors"></div>
+      <h2>Compras públicas</h2>
+      <div id="goods"></div>
+    </section>
+    <section class="paper">
+      <h2>Fondo soberano</h2><div id="market"></div>
+      <h2>Crédito público</h2><div id="credit"></div>
+      <p>Límite de 3.000 u. Interés del 1 % mensual. Si falta caja, se solicita crédito automáticamente hasta el límite. El resto queda pendiente.</p>
+    </section>
+  </div>
+  <div id="foreign" class="desk" hidden>
+    <section class="paper">
+      <h2>Relaciones exteriores</h2>
+      <label>Interlocutor<select id="partner"></select></label>
+      <div id="bilateral"></div>
+      <label>Tributo mensual (1–50 u)<input id="fee" type="number" value="10" min="1" max="50"></label>
+      <div id="proposals" class="buttons"></div>
+    </section>
+    <section class="paper">
+      <h2 id="objective"></h2><div id="requirements"></div>
+      <h2>Historial diplomático</h2><ol id="treaties"></ol>
+    </section>
+  </div>
+  <div id="ledger" class="desk" hidden>
+    <section class="paper"><h2>Cierres mensuales</h2><select aria-label="Mes contable" id="period"></select><div id="books"></div></section>
+    <section class="paper"><h2>Movimientos entre cierres</h2><div id="movements"></div><h2>Pagos pendientes</h2><div id="debts"></div></section>
+  </div>
+  <div id="files" class="desk" hidden>
+    <section class="paper">
+      <h2>Nueva partida</h2>
+      <p>Conserva el apoyo de al menos el 50 % para renovar tu mandato cada 24 meses. Si pierdes, cambia el gobierno y continúas dirigiendo el Estado.</p>
+      <label>Escenario<select id="setting"><option value="republic">República de Dirau</option><option value="autonomy">Euskadi · Autonomía alternativa</option></select></label>
+      <label>Semilla<input id="seed" value="42" type="number" min="0" max="4294967295"></label>
+      <p>La autonomía parte de una transferencia de 40 u mensuales y puede negociar la independencia. Es una ficción, sin valor jurídico ni datos políticos reales.</p>
+      <button id="restart">Iniciar y sustituir partida</button>
+    </section>
+    <section class="paper">
+      <h2>Archivo de órdenes</h2>
+      <p>Descarga antes de recargar o cambiar de escenario. El archivo conserva la semilla y las decisiones de la campaña. El laboratorio de transporte se prueba aparte.</p>
+      <button id="save-game">Descargar partida</button>
+      <label>Cargar partida<input type="file" id="load-game" accept=".json"></label>
+    </section>
+  </div>
+</section>

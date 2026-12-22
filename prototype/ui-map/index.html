@@ -80,12 +80,13 @@
 </style>
 <main>
 <header>
-  <div><span class="tag">República de muestra · Prototipo</span><h1>DIRAU</h1></div>
-  <div><label for="version">Versión de juego</label><select id="version"></select></div>
+  <div><span class="tag">Simulación política · Edición experimental</span><h1>DIRAU</h1></div>
+  <div><label for="version">Ensayo de logística</label><select id="version"></select></div>
 </header>
 <p id="version-note" role="status"></p>
 <div class="tabs" role="tablist" aria-label="Secciones de DIRAU">
-  <button id="overview-tab" role="tab" aria-selected="true" aria-controls="overview-panel">Resumen</button>
+  <!-- cabinet-tab -->
+  <button id="overview-tab" role="tab" aria-selected="true" aria-controls="overview-panel">Atlas</button>
   <button id="groups-tab" role="tab" aria-selected="false" aria-controls="groups-panel" tabindex="-1">Grupos de presión</button>
   <button id="world-tab" role="tab" aria-selected="false" aria-controls="world-panel" tabindex="-1">Mundo</button>
   <button id="game-tab" role="tab" aria-selected="false" aria-controls="game-panel" tabindex="-1">Estado</button>
@@ -106,7 +107,7 @@
     <dl>
       <div><dt>Población</dt><dd id="total"></dd></div>
       <div><dt>Cobertura de servicios</dt><dd id="coverage"></dd></div>
-      <div><dt>Hierro entregado en Ría</dt><dd id="supply"></dd></div>
+      <div><dt>Ensayo de hierro en Ría</dt><dd id="supply"></dd></div>
     </dl>
     <button data-go="game" id="open-route">Revisar la ruta del hierro</button>
   </section>
@@ -123,6 +124,7 @@
 <section class="panel" id="groups-panel" role="tabpanel" aria-labelledby="groups-tab" hidden>
   <span class="tag">Intereses y territorio</span>
   <h2>Grupos de presión</h2>
+  <!-- cabinet-link -->
   <p>En esta encuesta cada zona se asocia a una actividad. El porcentaje mide el respaldo al gobierno entre sus residentes. La influencia política queda pendiente.</p>
   <div class="layout" id="group-list"></div>
 </section>
@@ -218,7 +220,7 @@
       <div><dt>Cobertura de servicios</dt><dd id="services">72 %</dd></div>
       <div><dt>Entorno</dt><dd id="land">Montaña</dd></div>
     </dl>
-    <p><small>Valores ilustrativos, no calculados por el simulador.</small></p>
+    <p><small>El mapa usa zonas ficticias. La insurgencia conserva su valor inicial.</small></p>
   </section>
   <section class="panel" id="iron" aria-labelledby="iron-title">
     <span class="tag">Ensayo independiente · Ría</span>
@@ -259,6 +261,7 @@
   <ol id="trace" aria-label="Resultados por turno"></ol>
   </details>
 </section>
+  <!-- cabinet-board -->
 </main>
 <script id="catalog" type="application/json">[]</script>
 <script>
@@ -271,7 +274,7 @@
   const shapes=[...document.querySelectorAll('[data-province]')];
   const fields=['details','population','services','land'].map(id=>document.getElementById(id));
   const controls=[...document.querySelectorAll('input[name=provincia]')];
-  // Synthetic survey, independent of the simulator. Each tuple contains
+  // Baseline survey for the standalone atlas. Each tuple contains
   // art, zone name, population share, government and insurgent preference.
   const survey = {
     alto: [['forest','Sierra',40,36,32],['farm','Pastos',60,61,12]],
@@ -283,23 +286,38 @@
   const byId = id => document.getElementById(id);
   const number = n => n.toLocaleString('es-ES',{maximumFractionDigits:1});
   const percent = n => number(n)+' %';
-  const zones = Object.entries(survey).flatMap(([key,areas])=>
-    areas.map(([art,name,weight,gov,reb])=>({
-      key,art,name,gov,reb,people:provinces[key][1]*weight/100,coverage:provinces[key][2]
-    })));
   function aggregate(rows){
     const people = rows.reduce((sum,z)=>sum+z.people,0);
     const mean = field => rows.reduce((sum,z)=>sum+z.people*z[field],0)/people;
     return {people,gov:mean('gov'),reb:mean('reb'),coverage:mean('coverage')};
   }
-  const regions = Object.fromEntries(Object.keys(provinces).map(key=>
-    [key,aggregate(zones.filter(z=>z.key===key))]));
-  const national = aggregate(zones);
-  byId('mandate').textContent=percent(national.gov);
-  byId('balance').innerHTML='<i style="width:'+national.gov+'%"></i><b style="width:'+national.reb+'%"></b>';
-  byId('split').textContent='Insurgencia '+percent(national.reb)+' · Sin alinear '+percent(100-national.gov-national.reb);
-  byId('total').textContent=number(national.people);
-  byId('coverage').textContent=percent(national.coverage);
+  let zones,regions;
+  function updateAtlas(data){
+    if(data){
+      for(const [key,areas] of Object.entries(data.survey)){
+        survey[key]=areas;
+        provinces[key][2]=data.coverage[key];
+      }
+    }
+    zones = Object.entries(survey).flatMap(([key,areas])=>
+      areas.map(([art,name,weight,gov,reb])=>({
+        key,art,name,gov,reb,people:provinces[key][1]*weight/100,coverage:provinces[key][2]
+      })));
+    regions = Object.fromEntries(Object.keys(provinces).map(key=>
+      [key,aggregate(zones.filter(z=>z.key===key))]));
+    const national = aggregate(zones);
+    byId('mandate').textContent=percent(national.gov);
+    byId('balance').innerHTML='<i style="width:'+national.gov+'%"></i><b style="width:'+national.reb+'%"></b>';
+    byId('split').textContent='Insurgencia '+percent(national.reb)+' · Sin alinear '+percent(100-national.gov-national.reb);
+    byId('total').textContent=number(national.people);
+    byId('coverage').textContent=percent(national.coverage);
+    if(data)byId('mandate').textContent=percent(Math.round(national.gov));
+    drawListings();
+    if(data){
+      paintMap();
+      select(controls.find(c=>c.checked).value);
+    }
+  }
   function openView(name,target){
     const tab=byId(name+'-tab');
     activate(tab);
@@ -316,9 +334,6 @@
     button.onclick=action;
     byId(parent).append(button);
   }
-  for(const [key,region] of Object.entries(regions).sort((a,b)=>b[1].gov-a[1].gov)){
-    metric('ranking',provinces[key][0],region.gov,()=>visit(key));
-  }
   const interests=[
     ['Agricultura',['farm'],'Acceso a mercados para las cosechas.'],
     ['Industria',['works'],'Suministro regular de materias primas.'],
@@ -326,22 +341,29 @@
     ['Comercio',['town'],'Rutas fiables entre provincias.'],
     ['Forestal',['forest'],'Mantenimiento de caminos rurales.']
   ];
-  for(const [title,arts,request] of interests){
-    const rows=zones.filter(z=>arts.includes(z.art));
-    const stats=aggregate(rows);
-    const card=document.createElement('article');
-    card.tabIndex=-1;
-    card.className='group';
-    card.innerHTML='<h3>'+title+'</h3><p>'+number(stats.people)+' residentes · '+percent(stats.gov)+' de apoyo</p><p>'+request+'</p>';
-    for(const z of rows){
-      const link=document.createElement('button');
-      link.textContent=provinces[z.key][0]+' · '+z.name;
-      link.onclick=()=>visit(z.key);
-      card.append(link);
+  function drawListings(){
+    for(const id of ['interests','group-list','ranking'])byId(id).replaceChildren();
+    for(const [key,region] of Object.entries(regions).sort((a,b)=>b[1].gov-a[1].gov)){
+      metric('ranking',provinces[key][0],region.gov,()=>visit(key));
     }
-    byId('group-list').append(card);
-    metric('interests',title,stats.gov,()=>openView('groups',card));
+    for(const [title,arts,request] of interests){
+      const rows=zones.filter(z=>arts.includes(z.art));
+      const stats=aggregate(rows);
+      const card=document.createElement('article');
+      card.tabIndex=-1;
+      card.className='group';
+      card.innerHTML='<h3>'+title+'</h3><p>'+number(stats.people)+' residentes · '+percent(stats.gov)+' de apoyo</p><p>'+request+'</p>';
+      for(const z of rows){
+        const link=document.createElement('button');
+        link.textContent=provinces[z.key][0]+' · '+z.name;
+        link.onclick=()=>visit(z.key);
+        card.append(link);
+      }
+      byId('group-list').append(card);
+      metric('interests',title,stats.gov,()=>openView('groups',card));
+    }
   }
+  updateAtlas();
   for(const shape of shapes){
     const path=document.createElementNS('http://www.w3.org/2000/svg','path');
     path.setAttribute('d',shape.getAttribute('d'));
@@ -360,8 +382,8 @@
       const share = column===3?regions[key].gov:regions[key].reb;
       shape.style.fill = column === 3 ? 'hsl(160 38% '+(99-share*.8)+'%)'
         : 'hsl(14 74% '+(98-share*1.9)+'%)';
-      controls[i].setAttribute('aria-description',byId('layer').selectedOptions[0].text+' '+share+' %');
-      labels[i].textContent = provinces[key][0]+' '+share+'%';
+      controls[i].setAttribute('aria-description',byId('layer').selectedOptions[0].text+' '+number(share)+' %');
+      labels[i].textContent = provinces[key][0]+' '+number(share)+'%';
     });
   }
   byId('layer').onchange = paintMap;
@@ -475,6 +497,8 @@
 
   const tabs=[...document.querySelectorAll('[role=tab]')];
   function activate(selected){
+    byId('version-note').hidden=selected.id==='cabinet-tab';
+    byId('version').parentElement.hidden=selected.id==='cabinet-tab';
     tabs.forEach(tab=>{
       const active=tab===selected;
       tab.setAttribute('aria-selected',String(active));
@@ -530,4 +554,5 @@
     summary.textContent=first?'Primera divergencia. '+line(first)+'.':'Sin divergencias en los cinco turnos.';
   });
 </script>
+<!-- cabinet-module -->
 </html>

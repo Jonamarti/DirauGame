@@ -1,0 +1,236 @@
+// Browser adapter. Engine and adapter share an inline module in the Pages build.
+const el=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('es-ES');
+const sign=n=>(n>0?'+':'')+fmt(n);
+const labels={
+  income:'Renta',consumption:'Consumo',corporate:'Sociedades',health:'Sanidad',energy:'Energía',
+  transport:'Transporte',pensions:'Pensiones',wages:'Sueldos públicos',education:'Educación',
+  defense:'Defensa',borders:'Fronteras',aid:'Ayuda exterior',industry:'Industria',parties:'Partidos',
+  sports:'Deporte',trucks:'Camiones',clinics:'Clínicas',shares:'Acciones',debt:'Deuda',
+  missions:'Misiones diplomáticas',interest:'Intereses',autonomy:'Transferencia al Estado',conflict:'Conflictos',
+  healthCost:'Operación sanitaria',energyCost:'Operación energética',transportCost:'Operación logística',
+  dividends:'Dividendos',talk:'Misión diplomática',alliance:'Alianza',support:'Aval exterior',
+  independence:'Independencia',protect:'Pagar por protección',demand:'Ofrecer protección y exigir tributo',
+  cancel:'Romper pacto',war:'Declarar guerra',peace:'Acordar paz',default:'Impago',expired:'Fin del pacto',
+  farm:'Agricultores',ports:'Puertos',trade:'Comercio',forest:'Forestal',retired:'Jubilados',
+  staff:'Funcionarios',state:'Estado',guard:'Defender a',protection:'Protección de',tribute:'Tributo de'
+};
+const names={...labels,defense:'Militares'};
+const reason=(key,s)=>{
+  const [kind,partner]=key.split(':');
+  return partner?labels[kind]+' '+s.foreign[partner].name:labels[key]||s.foreign[key]?.name||key;
+};
+const lines=items=>items.map(([name,value,style=''])=>
+  '<div class="line"><span>'+name+'</span><strong class="'+style+'">'+value+'</strong></div>').join('');
+const tint=n=>n>0?'up':n<0?'down':'';
+let game=createGame(), focus='retired', nextId=0;
+const desks=[...el('cabinet-panel').querySelectorAll('.desk')];
+function desk(id){
+  desks.forEach(d=>d.hidden=d.id!==id);
+  for(const btn of el('cabinet-panel').querySelectorAll('.desks button'))btn.setAttribute('aria-pressed',String(btn.dataset.desk===id));
+}
+for(const btn of el('cabinet-panel').querySelectorAll('[data-desk]'))btn.onclick=()=>desk(btn.dataset.desk);
+function notice(text,error=false){
+  el('notice').className=error?'error':'';
+  el('notice').textContent=text;
+}
+function send(order){
+  try{
+    game.dispatch({id:'ui-'+(++nextId),...order});
+    render();
+  }catch(e){notice(e.message,true)}
+}
+function numberOrder(parent,title,value,min,max,handler,button='Aplicar'){
+  const form=document.createElement('form');
+  form.innerHTML='<label><span>'+title+'</span><input type="number" step="1" required min="'+min+'" max="'+max+'" value="'+value+'"></label><button>'+button+'</button>';
+  form.onsubmit=e=>{e.preventDefault();handler(form.querySelector('input').valueAsNumber)};
+  el(parent).append(form);
+}
+function choice(parent,text,action){
+  const button=document.createElement('button');
+  button.textContent=text;button.onclick=action;el(parent).append(button);
+}
+function drawNetwork(s,r){
+  const coords={state:[270,242],retired:[270,59],staff:[100,111],forest:[63,242],farm:[100,375],
+    trade:[270,429],industry:[440,375],ports:[477,242],defense:[440,111]};
+  const color=n=>n>0?'#84e2a8':n<0?'#ff8b79':'#879fa1';
+  const edges=[];
+  for(const e of r.edges){
+    const same=edges.find(x=>x.from===e.from&&x.to===e.to);
+    if(same)same.points+=e.points;
+    else edges.push({...e});
+  }
+  let svg='<g fill="none" stroke="#799498" opacity=".24"><circle cx="270" cy="242" r="189"/><circle cx="270" cy="242" r="144"/><circle cx="270" cy="242" r="102"/></g>';
+  for(const {from,to,points} of edges){
+    const [x,y]=coords[from], [a,b]=coords[to];
+    const dist=Math.hypot(a-x,b-y),dx=(a-x)/dist,dy=(b-y)/dist;
+    const angle=Math.atan2(dy,dx)*180/Math.PI;
+    const c=color(points),endX=a-dx*53,endY=b-dy*53;
+    const path='M'+(x+dx*49)+' '+(y+dy*49)+'L'+endX+' '+endY;
+    svg+='<g stroke="'+c+'" opacity="'+(points?1:.45)+'"><path d="'+path+'" stroke-width="1"/>'+
+      (points?'<path class="flow" d="'+path+'" stroke-width="'+Math.min(5,2+Math.abs(points)/6)+'"/>':'')+
+      '<path transform="translate('+endX+' '+endY+') rotate('+angle+')" d="M0 0 -8 -4 -8 4Z" fill="'+c+'"/></g>';
+  }
+  for(const [key,[x,y]] of Object.entries(coords)){
+    const state=key==='state',score=state?r.support:r.pressure[key];
+    const value=state?score+'%':sign(score);
+    const c=state?'#efc468':color(score);
+    svg+='<g transform="translate('+x+' '+y+')" tabindex="0" role="button" aria-pressed="'+(key===focus)+'" aria-label="'+names[key]+' '+value+'" data-node="'+key+'">'+
+      '<circle r="48" stroke="'+(key===focus?'#ffde94':c)+'" stroke-width="'+(key===focus?4:1.6)+'" fill="'+(key===focus?'#4b4733':'#152f38')+'"/>'+
+      '<text y="-4">'+names[key]+'</text><text class="value" y="23" style="fill:'+c+'">'+value+'</text></g>';
+  }
+  el('circuit').innerHTML=svg;
+  for(const node of el('circuit').querySelectorAll('[data-node]')){
+    node.onclick=()=>{focus=node.dataset.node;drawNetwork(s,r);el('circuit').querySelector('[data-node="'+focus+'"]').focus({preventScroll:true})};
+    node.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();node.onclick()}};
+  }
+  el('actor').textContent=names[focus];
+  el('suggestion').replaceChildren();
+  if(focus==='state'){
+    el('causes').innerHTML=lines([['Apoyo actual',s.support+' %'],['Previsto',r.support+' %'],['Saldo devengado',sign(r.result)+' u']])+
+      '<p>Cada zona refleja su actividad y las presiones de jubilados, funcionarios y militares. El apoyo nacional se pondera por población.</p>';
+    return;
+  }
+  const scores=r.edges.filter(e=>e.to===focus);
+  const clipped=r.pressure[focus]-sum(scores.map(e=>e.points));
+  el('causes').innerHTML=lines([...scores.map(e=>[e.reason,sign(e.points),tint(e.points)]),
+    ...(clipped?[['Límite del grupo',sign(clipped)]]:[]),['Actual → previsto',sign(s.pressure[focus])+' → '+sign(r.pressure[focus])]])+
+    '<small>Puntos de presión entre −30 y +30. El color representa el efecto sobre el grupo.</small>';
+  const requests={farm:'borders',industry:'industry',trade:'sports',retired:'pensions',staff:'wages',forest:'education',defense:'defense'};
+  const key=requests[focus];
+  const order=key?{type:'budget',key,value:Math.min(500,s.budget[key]+20)}:{type:'buy',key:'trucks',value:1};
+  el('suggestion').textContent=key?'Petición · '+labels[key]+' de '+s.budget[key]+' a '+order.value+' u mensuales.':'Petición · Comprar un camión por 40 u.';
+  if(key&&order.value===s.budget[key])return;
+  try{
+    const trial=game.project(order);
+    el('suggestion').insertAdjacentHTML('beforeend',lines([['Cambio en caja al cierre',sign(trial.cash-r.cash)],['Puntos del grupo',sign(trial.pressure[focus]-r.pressure[focus])]]));
+    choice('suggestion','Aceptar propuesta',()=>send(order));
+  }catch(e){el('suggestion').append(' '+e.message)}
+}
+
+function book(r,s){
+  return lines([['Caja inicial',fmt(r.openingBeforeOrders)],['Operaciones de activos',sign(r.capital)],
+    ['Ingresos',fmt(r.receipts)],['Compromisos',fmt(r.committed)],['Resultado devengado',sign(r.result),tint(r.result)],
+    ['Pagado, incluidos atrasos',fmt(r.executed)],['Flujo corriente',sign(r.cashFlow)],['Financiación neta',sign(r.financing)],
+    ['Caja final',fmt(r.cash)],['Deuda',fmt(r.debt)],['Pendiente',fmt(r.pending),r.pending?'down':'']])+
+    '<h3>Ingresos cobrados</h3>'+lines(Object.entries(r.income).map(([k,v])=>[reason(k,s),fmt(v)]))+
+    '<h3>Gastos</h3><small>Aprobado · Comprometido · Pagado (u)</small>'+
+    lines(Object.keys(r.due).map(k=>[reason(k,s),[r.approved[k]??'—',r.due[k],r.paid[k]].join(' · ')]))+
+    lines([['Atrasos pagados',r.paidBacklog]]);
+}
+function treasury(s,r){
+  el('tax-form').replaceChildren();el('budget-form').replaceChildren();
+  for(const [key,t] of Object.entries(r.taxes)){
+    numberOrder('tax-form',labels[key]+' %',s.rates[key],0,60,value=>send({type:'rates',key,value}));
+    el('tax-form').insertAdjacentHTML('beforeend','<small>Base '+t.base+' · Cuota '+t.expected+' · Cobro '+t.received+' · Brecha '+t.gap+'</small>');
+  }
+  for(const [key,n] of Object.entries(s.budget)){
+    numberOrder('budget-form',labels[key],n,0,500,value=>send({type:'budget',key,value}));
+  }
+  el('forecast').innerHTML=book(r,s);
+  el('sectors').replaceChildren();
+  for(const [key,share] of Object.entries(s.ownership)){
+    const c=r.companies[key];
+    const form=document.createElement('form');
+    form.innerHTML='<label>'+labels[key]+'<select>'+[0,25,50,75,100].map(v=>'<option value="'+v+'" '+(v===share?'selected':'')+'>'+
+      (v===0?'Privada':v===100?'Pública':'Mixta '+v+' %')+' ('+sign((share-v)*sectors[key].price)+' u)</option>').join('')+'</select></label><button>Confirmar</button>';
+    form.onsubmit=e=>{e.preventDefault();send({type:'ownership',key,value:Number(form.querySelector('select').value)})};
+    el('sectors').append(form);
+    el('sectors').insertAdjacentHTML('beforeend','<small>Ventas públicas '+c.publicSales+' · Coste público '+c.publicCost+' · Beneficio privado '+c.privateProfit+'</small>');
+  }
+  el('goods').replaceChildren();
+  for(const [key,count] of Object.entries(s.assets)){
+    const label=key==='defense'?'Equipos militares':labels[key];
+    el('goods').insertAdjacentHTML('beforeend','<h3>'+label+' · '+count+'</h3>');
+    if(count<100)numberOrder('goods',equipment[key]+' u/unidad',1,1,100-count,value=>send({type:'buy',key,value}),'Comprar');
+  }
+  el('goods').insertAdjacentHTML('beforeend','<small>Un camión mueve 10 t (máximo 100 t). Cada equipo suma 4 de fuerza y cada clínica 3 de cobertura al cierre.</small>');
+  el('market').innerHTML=lines([['Cotización',s.price+' u'],['Títulos',s.shares],['Valor de cartera',fmt(s.shares*s.price)+' u'],['Dividendos previstos',r.income.dividends+' u']]);
+  el('credit').innerHTML=lines([['Principal',s.debt],['Interés al cierre',r.due.interest]]);
+  for(const [parent,type,action,mult,max] of [['market','stock','Comprar',1,500-s.shares],['market','stock','Vender',-1,s.shares],
+    ['credit','finance','Emitir deuda',1,3000-s.debt],['credit','finance','Amortizar',-1,s.debt]]){
+    if(max)numberOrder(parent,action,1,1,max,value=>send({type,value:mult*value}));
+  }
+}
+function diplomacy(s,r){
+  const partner=el('partner'), previous=partner.value;
+  partner.replaceChildren(...Object.entries(s.foreign).map(([id,o])=>new Option(o.name,id)));
+  if(Object.hasOwn(s.foreign,previous))partner.value=previous;
+  function show(){
+    const key=partner.value,o=s.foreign[key];
+    el('bilateral').innerHTML=lines([['Estado',o.war?'Guerra':o.ally?'Alianza':o.tribute?'Protección':'Paz'],
+      ['Relación',o.trust],['Conflictos históricos',o.conflicts],['Su fuerza / tu fuerza',o.power+' / '+s.power],['Garantía de terceros',o.guarantor?s.foreign[o.guarantor].name:'Ninguna'],
+      ['Tributo para tu caja',sign(o.tribute)],['Aval exterior',o.backing?'Sí':'No']]);
+    el('proposals').replaceChildren();
+    const actions=o.war?['peace']:['talk',...(o.ally||o.tribute?[]:['alliance','protect','demand']),
+      ...(!s.independent?(key==='parent'?['independence']:!o.backing?['support']:[]):[]),
+      ...(o.ally||o.tribute||o.backing?['cancel']:[]),'war'];
+    for(const action of actions)choice('proposals',labels[action]+(action==='talk'?' · 25 u':''),()=>{
+      send({type:'diplomacy',key,action,...(['protect','demand'].includes(action)?{value:el('fee').valueAsNumber}:{})});
+    });
+  }
+  partner.onchange=show;show();
+  el('objective').textContent=s.independent?'Seguridad exterior':'Negociar la independencia';
+  el('requirements').innerHTML=(s.independent?'':'<p>Acuerdo de España (relación 60), dos avales exteriores (65 cada uno), 50 % de apoyo y ninguna factura vencida. La transferencia mensual es de 40 u.</p>')+
+    lines([['Protección adicional',r.protection],['Daño de guerra previsto',r.damage],
+      ['Avales',Object.values(s.foreign).filter(o=>o.backing).length]])+
+    '<p>Cada misión mejora la relación en 10. Una alianza requiere 65. Para exigir tributo debes superar su fuerza por al menos la cuantía exigida. Un pacto o una garantía de terceros pueden impedirlo.</p>'+
+    '<p>La guerra cuesta 60 u al mes por frente y reduce la relación en 45. La paz recupera 10. Las alianzas y la protección reducen el daño económico.</p>';
+  el('treaties').innerHTML=s.history.slice().reverse().map(h=>'<li>Semana '+h.week+' · '+s.foreign[h.key].name+' · '+labels[h.action]+'</li>').join('')||'<li>Sin acuerdos registrados.</li>';
+}
+function accounts(s){
+  const period=el('period');
+  period.replaceChildren(...Array.from({length:s.month},(_,i)=>new Option('Cierre '+(s.month-i),s.month-i-1)));
+  function show(){
+    const r=period.value===''?null:game.report(Number(period.value));
+    el('books').innerHTML=r?'<h3>'+r.period+' / '+r.year+'</h3>'+book(r,s):'Cierra el primer mes para ver los pagos realizados.';
+    const changes=r?r.changes:[];
+    el('movements').innerHTML=(r?'<h3>Del cierre seleccionado</h3>'+lines(changes.map(x=>[reason(x.key,s),sign(x.value)])):'')+
+      '<h3>Mes abierto</h3>'+lines(s.operations.map(x=>[reason(x.key,s),sign(x.value)]));
+  }
+  period.onchange=show;show();
+  el('debts').innerHTML=lines(s.backlog.map(x=>['Mes '+x.month+' · '+reason(x.key,s),x.amount]))||'Al día';
+}
+function render(){
+  const s=game.view(),r=game.preview();
+  el('term').textContent=s.day+'/'+s.period+'/'+s.year+' · Mandato '+s.term+' · Gobierno '+s.government;
+  el('country').textContent=s.scenario==='republic'?'República de Dirau':s.independent?'Euskadi · Independiente':'Euskadi · Autonomía';
+  el('gauges').innerHTML=[['Caja',fmt(s.cash)+' u'],['Deuda',fmt(s.debt)+' u'],['Apoyo',s.support+' %'],
+    ['Sanidad',s.services+' %'],['Actividad',s.activity],['Fuerza',s.power],['Hierro',s.iron+' t']]
+    .map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+  const election=s.lastElection?.month===s.month?'Elección · '+s.lastElection.outgoing+' → '+s.lastElection.incoming+'. ':'';
+  notice(election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
+  updateAtlas(s.atlas);
+  drawNetwork(s,r);treasury(s,r);diplomacy(s,r);accounts(s);
+}
+el('open-network').onclick=()=>{desk('society');openView('cabinet')};
+el('month').onclick=()=>send({type:'month'});
+el('week').onclick=()=>send({type:'week'});
+function replaceGame(candidate){
+  game=candidate;
+  el('partner').replaceChildren();
+  nextId=JSON.parse(game.save()).orders.reduce((n,c)=>/^ui-\d{1,5}$/.test(c.id)?Math.max(n,Number(c.id.slice(3))):n,0);
+  focus='retired';desk('society');render();
+}
+el('restart').onclick=()=>{
+  try{
+    const candidate=createGame(el('setting').value,el('seed').valueAsNumber);
+    if(!game.view().orderCount||confirm('¿Sustituir la partida actual?'))replaceGame(candidate);
+  }catch(e){notice(e.message,true)}
+};
+el('save-game').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([game.save()],{type:'application/json'}));
+  link.download='Dirau-'+game.view().month+'.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+el('load-game').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    if(file.size>2000000)throw Error('Archivo demasiado grande');
+    const candidate=restore(await file.text());
+    if(!game.view().orderCount||confirm('¿Cargar el archivo y sustituir la partida?'))replaceGame(candidate);
+  }catch{notice('No se pudo validar la partida. Se conserva el estado actual.',true)}
+  e.target.value='';
+};
+desk('society');render();

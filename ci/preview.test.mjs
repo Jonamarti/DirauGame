@@ -48,3 +48,6 @@ test('only one explicit, safe change per experiment, removable without changing 
   await rm(file);
   assert.equal(await build(),clean);
 });
+
+// Exercise the exact simulation module that buildPreview embeds in the artifact.
+import '../prototype/cabinet/check.mjs';

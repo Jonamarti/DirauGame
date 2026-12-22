@@ -220,3 +220,71 @@ test('Pages package exercises every registered version and resets retired links'
     assert.deepEqual(errors,[]);
   } finally {await b.close()}
 });
+
+test('cabinet in Pages: proposals, purchase, atlas, budget, save, autonomy and diplomacy',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-cabinet-browser-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'b'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780},reducedMotion:'reduce'});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    p.on('dialog',d=>d.accept());
+    await p.goto(packaged);
+    const tab=id=>p.locator('.desks [data-desk="'+id+'"]').click();
+    assert.equal(await p.locator('#circuit [data-node]').count(),9);
+    for(const id of ['money','capital','foreign','ledger','files','society']){
+      await tab(id);
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    }
+    await p.locator('[data-node=industry]').press('Enter');
+    await p.locator('#suggestion button').click();
+    assert.match(await p.locator('#causes').textContent(),/\+6/);
+    await p.locator('#month').click();
+    await p.locator('#game-tab').click();
+    await p.locator('[data-province=ria]').click();
+    assert.match(await p.locator('#zones').textContent(),/Industria.*43 %/);
+    await p.locator('#cabinet-tab').click();
+    await tab('money');
+    const rate=p.locator('#tax-form form').first();
+    await rate.locator('input').fill('25');
+    await rate.locator('button').click();
+    await tab('capital');
+    await p.locator('#goods form button').first().click();
+    await p.locator('#market form button').first().click();
+    await p.locator('#sectors select').first().selectOption('0');
+    await p.locator('#sectors button').first().click();
+    await p.locator('#month').click();
+    assert.match(await p.locator('#gauges').textContent(),/50 t/);
+    await tab('ledger');
+    assert.equal(await p.locator('#period option').count(),2);
+    await tab('files');
+    const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#save-game').click()]);
+    const original=await p.locator('#gauges').textContent();
+    await p.locator('#load-game').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+    await p.locator('#notice.error').waitFor();
+    assert.equal(await p.locator('#gauges').textContent(),original);
+    await p.locator('#setting').selectOption('autonomy');
+    await p.locator('#restart').click();
+    await tab('foreign');
+    const propose=name=>p.locator('#proposals').getByRole('button',{name}).click();
+    await propose('Independencia');
+    assert.match(await p.locator('#notice').textContent(),/dos avales/);
+    await propose('Misión');await propose('Misión');
+    for(const key of ['west','union']){
+      await p.locator('#partner').selectOption(key);
+      await propose('Misión');await propose('Aval exterior');
+    }
+    await p.locator('#partner').selectOption('parent');
+    await propose('Independencia');
+    assert.match(await p.locator('#country').textContent(),/Independiente/);
+    await tab('files');
+    await p.locator('#load-game').setInputFiles(await download.path());
+    await p.locator('#country').filter({hasText:'Dirau'}).waitFor();
+    assert.equal(await p.locator('#gauges').textContent(),original);
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});
