@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "lab-toy-001",
+  "rules": "g0-fixture-v1",
+  "seed": 42,
+  "ticks": 3,
+  "initial": "empty",
+  "actions": [
+    {"id":"one","tick":1,"sequence":0,"units":2},
+    {"id":"bad","tick":1,"sequence":1,"units":0},
+    {"id":"two","tick":3,"sequence":0,"units":4}
+  ],
+  "assertions": [
+    {"id":"start","tick":0,"query":{"kind":"score"},"expected":0},
+    {"id":"score-one","tick":1,"query":{"kind":"score"},"expected":5},
+    {"id":"rejected","tick":1,"query":{"kind":"command-status","cause":"bad"},"expected":"rejected"},
+    {"id":"empty-tick","tick":2,"query":{"kind":"accepted-count"},"expected":1},
+    {"id":"end-score","tick":3,"query":{"kind":"score"},"expected":12},
+    {"id":"end-events","tick":3,"query":{"kind":"event-count"},"expected":2},
+    {"id":"delta-two","tick":3,"query":{"kind":"event-delta","cause":"two"},"expected":7}
+  ]
+}
