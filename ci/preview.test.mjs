@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {previewStatus,renderBadge,buildPreview} from './preview.mjs';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {previewStatus,renderBadge,buildPreview,catalog} from './preview.mjs';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 const sha='a'.repeat(40);
 test('green and failed checks remain previews, never stable',()=>{
@@ -24,3 +25,30 @@ test('static preview packaging after a red outcome preserves the warning and rel
    assert.match(await readFile(join(output,'index.html'),'utf8'),/href=".\/preview\//);
  }finally{await rm(output,{recursive:true,force:true})}
 });
+
+test('only one explicit, safe change per experiment, removable without changing the baseline',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-catalog-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  const directory=pathToFileURL(output+'/');
+  const file=join(output,'trial.json');
+  const base={id:'trial',label:'Ensayo'};
+  for(const changes of [{},{hub:60},{hub:80,port:90},{hub:-1},{port:101},{port:1.5},
+    {hub:75,id:'principal'},{hub:75,label:'Principal'},{hub:75,label:'</script>'},{hub:75,code:'x'}]){
+    await writeFile(file,JSON.stringify({...base,...changes}));
+    await assert.rejects(catalog(directory),/Invalid experiment/);
+  }
+  const build=async()=>{
+    await buildPreview({output,unit:'success',browser:'success',sha,directory});
+    return readFile(join(output,'preview','index.html'),'utf8');
+  };
+  await rm(file);
+  const clean=await build();
+  await writeFile(file,JSON.stringify({...base,hub:90}));
+  assert.match(await build(),/"id":"trial"/);
+  await rm(file);
+  assert.equal(await build(),clean);
+});
+
+// Exercise the exact simulation module that buildPreview embeds in the artifact.
+import '../prototype/cabinet/check.mjs';
+import '../prototype/cabinet/balance.test.mjs';
