@@ -3,7 +3,7 @@ const el=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('es-ES');
 const sign=n=>(n>0?'+':'')+fmt(n);
 const labels={
-  income:'Renta',consumption:'Consumo',corporate:'Sociedades',health:'Sanidad',energy:'Energía',
+  imports:'Hierro de emergencia',income:'Renta',consumption:'Consumo',corporate:'Sociedades',health:'Sanidad',energy:'Energía',
   transport:'Transporte',pensions:'Pensiones',wages:'Sueldos públicos',education:'Educación',
   defense:'Defensa',borders:'Fronteras',aid:'Ayuda exterior',industry:'Industria',parties:'Partidos',
   sports:'Deporte',trucks:'Camiones',clinics:'Clínicas',shares:'Acciones',debt:'Deuda',
@@ -24,7 +24,7 @@ const reason=(key,s)=>{
 const lines=items=>items.map(([name,value,style=''])=>
   '<div class="line"><span>'+name+'</span><strong class="'+style+'">'+value+'</strong></div>').join('');
 const tint=n=>n>0?'up':n<0?'down':'';
-let game=createGame(), focus='retired', nextId=0;
+let game=createGame('republic',42,3,'combined'), focus='retired', nextId=0;
 const desks=[...el('cabinet-panel').querySelectorAll('.desk')];
 function desk(id){
   desks.forEach(d=>d.hidden=d.id!==id);
@@ -130,7 +130,7 @@ function treasury(s,r){
   }
   el('forecast').innerHTML=book(r,s);
   const admin=r.administration;
-  if(s.rules===2){
+  if(s.rules>=2){
     el('forecast').insertAdjacentHTML('beforeend','<h3>Actividad y recaudación</h3>'+lines([
       ['Actividad de partida',s.activity],['Actividad gravable',r.taxableActivity],
       ['Efecto de los tipos sobre la actividad',sign(r.fiscalEffect)],['Actividad siguiente',r.activity]
@@ -146,7 +146,7 @@ function treasury(s,r){
     el('sectors').append(form);
     el('sectors').insertAdjacentHTML('beforeend','<small>Ventas públicas '+c.publicSales+' · Coste público '+c.publicCost+' · Beneficio privado '+c.privateProfit+'</small>');
   }
-  if(s.rules===2)el('sectors').insertAdjacentHTML('beforeend','<h3>Capacidad administrativa</h3>'+lines([
+  if(s.rules>=2)el('sectors').insertAdjacentHTML('beforeend','<h3>Capacidad administrativa</h3>'+lines([
     ['Carga / capacidad',admin.load+' / '+admin.staffing],['Pérdida de cobertura',admin.servicesLoss+' puntos'],
     ['Pérdida de actividad',admin.activityLoss+' puntos']])+
     '<small>La participación pública requiere personal. Cada 95 u en sueldos pagados cubren 150 puntos de propiedad.</small>');
@@ -154,13 +154,13 @@ function treasury(s,r){
   for(const [key,count] of Object.entries(s.assets)){
     const label=key==='defense'?'Equipos militares':labels[key];
     el('goods').insertAdjacentHTML('beforeend','<h3>'+label+' · '+count+'</h3>');
-    if(s.rules===2)el('goods').insertAdjacentHTML('beforeend','<small>Mantenimiento adicional por unidad y mes · '+({trucks:20,clinics:4,defense:2})[key]+' u</small>');
+    if(s.rules>=2)el('goods').insertAdjacentHTML('beforeend','<small>Mantenimiento adicional por unidad y mes · '+({trucks:20,clinics:4,defense:2})[key]+' u</small>');
     if(count<100)numberOrder('goods',equipment[key]+' u/unidad',1,1,100-count,value=>send({type:'buy',key,value}),'Comprar');
   }
   el('goods').insertAdjacentHTML('beforeend','<small>Un camión mueve 10 t (máximo 100 t). Cada equipo suma 4 de fuerza y cada clínica 3 de cobertura al cierre.</small>');
   el('market').innerHTML=lines([['Cotización',s.price+' u'],['Títulos',s.shares],['Valor de cartera',fmt(s.shares*s.price)+' u'],['Dividendos previstos',r.income.dividends+' u']]);
   el('credit').innerHTML=lines([['Principal',s.debt],['Interés al cierre',r.due.interest]]);
-  if(s.rules===2)el('credit').insertAdjacentHTML('beforeend',lines([['Interés fraccionario acumulado',s.interestCarry+' / 100 u']]));
+  if(s.rules>=2)el('credit').insertAdjacentHTML('beforeend',lines([['Interés fraccionario acumulado',s.interestCarry+' / 100 u']]));
   for(const [parent,type,action,mult,max] of [['market','stock','Comprar',1,500-s.shares],['market','stock','Vender',-1,s.shares],
     ['credit','finance','Emitir deuda',1,3000-s.debt],['credit','finance','Amortizar',-1,s.debt]]){
     if(max)numberOrder(parent,action,1,1,max,value=>send({type,value:mult*value}));
@@ -205,17 +205,44 @@ function accounts(s){
   period.onchange=show;show();
   el('debts').innerHTML=lines(s.backlog.map(x=>['Mes '+x.month+' · '+reason(x.key,s),x.amount]))||'Al día';
 }
+function renderEconomy(s,r){
+  el('economic-tab').hidden=!r.macro;
+  if(!r.macro)return;
+  const m=r.macro;
+  const names={supply:'Escasez de hierro',demand:'Recesión',combined:'Crisis combinada',none:'Sin crisis'};
+  el('shock-title').textContent=names[s.shock]+' · Mes '+r.month;
+  el('shock-window').textContent=[
+    ['supply','combined'].includes(s.shock)?'Meses 4–9 · La oferta habitual baja a 15 t.':'',
+    ['demand','combined'].includes(s.shock)?'Meses 7–12 · La demanda resta 22 puntos de actividad.':''
+  ].join(' ');
+  el('shipments').innerHTML=lines([
+    ['Capacidad de la flota',m.capacity+' t'],['Canal habitual',m.regular+' t'],
+    ['Canal alternativo',m.alternative+' t'],['Coste del contrato',r.paid.imports+' u'],
+    ['Entrega prevista',r.iron+' t'],['Déficit esencial',m.gap+' t',m.gap?'down':'up']
+  ]);
+  el('import-order').replaceChildren();
+  numberOrder('import-order','Tope mensual (t)',s.imports,0,100,value=>send({type:'imports',value}));
+  el('macro-report').innerHTML=lines([
+    ['Actividad',s.activity+' → '+r.activity],['Población activa',fmt(40000)],['Ocupados',fmt(m.employment)],
+    ['Paro',fmt(m.jobless/100)+' %'],['Inflación mensual',fmt(m.inflation/100)+' %'],
+    ['Índice de precios (base 100)',fmt(m.index/100)],['Pensiones nominales',r.paid.pensions+' u'],
+    ['Pensiones a precios iniciales',m.realPensions+' u']
+  ]);
+}
 function render(){
   const s=game.view(),r=game.preview();
   el('term').textContent=s.day+'/'+s.period+'/'+s.year+' · Mandato '+s.term+' · Gobierno '+s.government+' · Reglas '+s.rules;
   el('country').textContent=s.scenario==='republic'?'República de Dirau':s.independent?'Euskadi · Independiente':'Euskadi · Autonomía';
   el('gauges').innerHTML=[['Caja',fmt(s.cash)+' u'],['Deuda',fmt(s.debt)+' u'],['Apoyo',s.support+' %'],
-    ['Sanidad',s.services+' %'],['Actividad',s.activity],['Fuerza',s.power],['Hierro',s.iron+' t']]
+    ['Sanidad',s.services+' %'],['Actividad',s.activity],['Fuerza',s.power],['Hierro',s.iron+' t'],...(s.macro?[[ 'Paro',fmt(s.macro.jobless/100)+' %'],['Inflación',fmt(s.macro.inflation/100)+' %']]:[])]
     .map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
   const election=s.lastElection?.month===s.month?
     'Elección ('+fmt(s.lastElection.support)+' %) · '+s.lastElection.outgoing+' → '+s.lastElection.incoming+'. ':
-    s.rules===2&&s.termSupport!==null?'Media electoral '+fmt(s.termSupport)+' % · ':'';
-  notice(election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
+    s.rules>=2&&s.termSupport!==null?'Media electoral '+fmt(s.termSupport)+' % · ':'';
+  const warning=r.macro?.disrupted?'Oferta de hierro limitada. ':'';
+  const recession=r.macro?.demandLoss?'Recesión. ':'';
+  notice(warning+recession+election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
+  renderEconomy(s,r);
   updateAtlas(s.atlas);
   drawNetwork(s,r);treasury(s,r);diplomacy(s,r);accounts(s);
 }
@@ -230,7 +257,7 @@ function replaceGame(candidate){
 }
 el('restart').onclick=()=>{
   try{
-    const candidate=createGame(el('setting').value,el('seed').valueAsNumber);
+    const candidate=createGame(el('setting').value,el('seed').valueAsNumber,3,el('shock').value);
     if(!game.view().orderCount||confirm('¿Sustituir la partida actual?'))replaceGame(candidate);
   }catch(e){notice(e.message,true)}
 };
@@ -258,6 +285,7 @@ for(const [id,[name]] of Object.entries(policies)){
 el('plan-a').value='flat';
 el('plan-b').value='swing';
 function resetComparison(){
+  el('trial-stress').hidden=el('trial-rules').value!=='3';
   el('trial-result').hidden=true;
   el('trial-status').textContent='Selecciona las políticas y pulsa Simular ambos gobiernos.';
 }
@@ -283,18 +311,21 @@ el('simulate-pair').onclick=()=>{
   const opts={scenario:el('trial-country').value,rules:Number(el('trial-rules').value),
     months:Number(el('trial-length').value),seed:el('trial-seed').valueAsNumber};
   try{
-    const [a,b]=['plan-a','plan-b'].map(id=>playPolicy(createGame,{...opts,policy:el(id).value}));
+    const [a,b]=['a','b'].map(id=>playPolicy(createGame,{...opts,policy:el('plan-'+id).value,
+      ...(opts.rules===3?{shock:el('trial-shock').value,imports:el('extra-'+id).valueAsNumber}:{})}));
     const first=a.rows.findIndex((r,i)=>r.wealth!==b.rows[i].wealth);
     const outcome=dominates(a.summary,b.summary)?'A':dominates(b.summary,a.summary)?'B':null;
     el('trial-status').textContent=(first===-1?'Mismo patrimonio mes a mes. ':'Primera diferencia patrimonial en el mes '+(first+1)+'. ')+
       (outcome?outcome+' mejora al menos un indicador sin empeorar los demás en patrimonio, apoyo, actividad, sanidad, fuerza y meses con atrasos.':'Ninguna política domina en todos los indicadores evaluados.');
-    el('key-plans').innerHTML=[a,b].map((trial,i)=>'<span>'+(i?'B':'A')+' · '+policies[trial.summary.policy][0]+'</span>').join('');
+    el('key-plans').innerHTML=[a,b].map((trial,i)=>'<span>'+(i?'B':'A')+' · '+policies[trial.summary.policy][0]+(opts.rules===3?' · '+trial.summary.imports+' t/mes':'')+'</span>').join('');
     plotPair(a,b);
     const metrics=[['wealth','Patrimonio final'],['cash','Caja final'],['minCash','Caja mínima'],['debt','Deuda'],
       ['pending','Pendiente'],['arrearsMonths','Meses con atrasos'],['support','Apoyo medio (%)'],['activity','Actividad media'],
       ['services','Sanidad media (%)'],['power','Fuerza media'],...(opts.months>=24?[['renewals','Reelecciones de '+Math.floor(opts.months/24)]]:[])];
+    if(opts.rules===3)metrics.push(['totalGap','Hierro faltante (t)'],['importsPaid','Compra urgente (u)'],
+      ['peakJobless','Paro máximo (%)'],['peakInflation','Inflación máxima (%)'],['prices','Índice final']);
     el('trial-values').innerHTML=metrics.map(([key,title])=>'<tr><th scope="row">'+title+'</th>'+
-      [a,b].map(t=>'<td>'+fmt(Math.round(t.summary[key]*10)/10)+'</td>').join('')+'</tr>').join('');
+      [a,b].map(t=>'<td>'+fmt(Math.round(t.summary[key]*100)/100)+'</td>').join('')+'</tr>').join('');
     el('trial-result').hidden=false;
   }catch(error){
     el('trial-result').hidden=true;

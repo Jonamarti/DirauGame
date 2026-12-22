@@ -305,3 +305,41 @@ test('cabinet in Pages: proposals, purchase, atlas, budget, save, autonomy and d
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });
+
+test('economic shocks in Pages: forecast, intervention, comparison and isolation',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-crisis-browser-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'c'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780}});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    await p.goto(packaged);
+    await p.locator('#economic-tab').click();
+    for(let i=0;i<3;i++)await p.locator('#month').click();
+    assert.match(await p.locator('#shipments').textContent(),/Déficit esencial25 t/);
+    assert.match(await p.locator('#macro-report').textContent(),/Paro7,25 %.*Inflación mensual1,25 %/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.locator('#import-order input').fill('25');
+    await p.locator('#import-order button').click();
+    assert.match(await p.locator('#shipments').textContent(),/Coste del contrato50 u.*Entrega prevista40 t/);
+    await p.locator('#month').click();
+    const before=await p.locator('#gauges').textContent();
+    assert.match(before,/Hierro40 tParo6 %Inflación0 %/);
+    await p.locator('#lab-tab').click();
+    await p.locator('#trial-rules').selectOption('3');
+    await p.locator('#trial-length').selectOption('12');
+    for(const id of ['a','b'])await p.locator('#plan-'+id).selectOption('base');
+    await p.locator('#simulate-pair').click();
+    const values=label=>p.locator('#trial-values tr').filter({hasText:label}).locator('td').allTextContents();
+    assert.deepEqual(await values('Hierro faltante'),['150','0']);
+    assert.deepEqual(await values('Paro máximo'),['16,78','14,6']);
+    assert.deepEqual(await values('Compra urgente'),['0','300']);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    assert.equal(await p.locator('#gauges').textContent(),before);
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});
