@@ -6,16 +6,16 @@
 <style>
   :root{color-scheme:light;--text:#142f30;--muted:#36504f;--surface:#fff;--line:#c0cfcb;--ink:#155743}
   *{box-sizing:border-box}body{margin:0;background:#eef3ef;color:var(--text);font:1rem/1.5 system-ui,sans-serif}
-  main{max-width:54rem;margin:auto;padding:clamp(.65rem,3vw,2rem)}
+  main{max-width:68rem;margin:auto;padding:clamp(.65rem,3vw,2rem)}
   header p{color:var(--muted);max-width:36rem}h1{font-size:clamp(2rem,7vw,3rem);line-height:1;margin:.35rem 0}
   .tag{font-weight:750;color:var(--ink);letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
   .panel{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:clamp(.7rem,3vw,1.35rem)}
   .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
-  @media(min-width:46rem){.layout{grid-template-columns:1.35fr 1fr}}
+  @media(min-width:46rem){.layout{grid-template-columns:1fr 1fr}}
   svg{display:block;width:100%;height:auto;background:#e7f2ef;border-radius:.75rem}
   .province{stroke:#203d40;stroke-width:2;stroke-linejoin:round;cursor:pointer;fill:#a4c7a2}
   .province.selected{fill:#4a8f69;stroke:#0a2e2f;stroke-width:5}
-  .map-label{pointer-events:none;fill:#132c30;font-weight:800;font-size:13px;text-anchor:middle}
+  .map-label{pointer-events:none;fill:#132c30;font-weight:800;font-size:11px;text-anchor:middle}
   .map-label.on-dark{fill:#10252a;paint-order:stroke;stroke:#e7f2ef;stroke-width:2.5px}
   fieldset{padding:0;margin:.9rem 0 0;border:0;min-width:0}legend{font-weight:700;margin-bottom:.3rem}
   .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
@@ -34,12 +34,30 @@
   .lab-actions select{max-width:100%}.lab-actions button{border-color:var(--ink);font-weight:750}
   #trace{padding-inline-start:1.75rem}#trace li{padding:.25rem 0}
   @media(forced-colors:active){[role=tab][aria-selected=true]{border:2px solid ButtonText}}
+
+  body{background:#f1eee5}
+  h1,h2{font-family:Georgia,serif}h2{font-size:1.55rem}
+  #scene{margin-bottom:1rem}
+  #zones>div{margin-bottom:1rem}
+  .bar{display:flex;background:#dadfdc;height:.65rem;border-radius:.5rem;overflow:hidden;margin:.35rem 0}
+  .bar i{background:#147564}.bar b{background:#c25432}
+  #iron{grid-column:1/-1}
+  #layer,#trucks{width:100%;margin-bottom:.75rem}
+  #trucks{height:44px}
+  #haul{display:grid;gap:.45rem}
+  #haul>label:first-child{border:0;justify-content:space-between}
+  #route{display:grid;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));gap:.5rem;margin:1rem 0}
+  #route div{background:#f1eee5;border-radius:.65rem;padding:.7rem;text-align:center}
+  #iron [role=status]{background:#163f3e;color:white;border-radius:.7rem;padding:1rem}
+  #freight{font-size:1.2rem}
+  @media(min-width:46rem){#haul{grid-template-columns:1fr 1fr;align-items:center}}
+  .map-label{paint-order:stroke;stroke:#ffffffbd;stroke-width:2.5px}
 </style>
 <main>
 <header>
   <span class="tag">Prototipo · datos ficticios</span>
   <h1>DIRAU</h1>
-  <p>Prototipo de una nación imaginaria. Todavía no hay motor de juego ni partidas guardadas.</p>
+  <p>Observa los apoyos de cada provincia y prueba la ruta del hierro en Ría.</p>
 </header>
 <div class="tabs" role="tablist" aria-label="Modo de DIRAU">
   <button type="button" id="game-tab" role="tab" aria-selected="true" aria-controls="game-panel">Juego</button>
@@ -48,6 +66,10 @@
 <div class="layout" id="game-panel" role="tabpanel" aria-labelledby="game-tab">
   <section class="panel" aria-labelledby="map-title">
     <h2 id="map-title">Mapa provincial</h2>
+    <select id="layer" aria-label="Apoyo mostrado en el mapa">
+      <option value="3">Apoyo al gobierno</option>
+      <option value="4">Apoyo a la insurgencia</option>
+    </select>
     <svg viewBox="0 0 350 230" role="img" aria-labelledby="svg-title svg-desc">
       <title id="svg-title">Mapa ficticio de cinco provincias</title>
       <desc id="svg-desc">Alto, Bosque, Ría, Valle y Costa. Usa la lista de provincias si navegas con teclado o lector de pantalla.</desc>
@@ -73,12 +95,61 @@
   </section>
   <section class="panel" aria-labelledby="details">
     <h2 id="details" aria-live="polite">Alto</h2>
+    <svg id="scene" role="img" viewBox="0 0 360 176" aria-label="Paisaje provincial">
+      <defs>
+        <pattern id="sea" width="32" height="14" patternUnits="userSpaceOnUse"><path d="M4 6q6 3 12 0" fill="none" stroke="#aadcdc" stroke-width="2"/></pattern>
+        <g id="tree"><path d="M0 0v-21" stroke="#67492f" stroke-width="4"/><path fill="#175f52" d="M-12-7 0-40 12-7 0-3Z"/><path fill="#468569" d="M-12-7 0-40V-3Z"/></g>
+        <g id="field"><path fill="#e1ae52" d="m-60-6 69-32 58 26-67 34Z"/><path d="m-49-2 68-32M-37 4l68-32M-25 10l68-32M-13 16l68-32" stroke="#ffe096" stroke-width="5"/></g>
+        <g id="house"><path fill="#fff1cd" d="M-23-21 0-32 24-21V0L0 11-23 0Z"/><path fill="#ca915d" d="M0-10 24-21V0L0 11Z"/><path fill="#a44032" d="M-28-21-19-40 6-29 3-7Z"/><path fill="#d86541" d="M-19-40 7-51 30-40 6-29Z"/><path fill="#813629" d="M3-7 6-29 30-40 28-19Z"/><path fill="#29404a" d="M-16 3V-11L-8-7V7Z"/></g>
+        <g id="farm"><use href="#field"/><use href="#house" x="-14" y="-19"/><use href="#tree" x="30" y="-21"/></g>
+        <g id="forest"><use href="#tree" x="-42" y="-10"/><use href="#tree" x="-17" y="-29"/><use href="#tree" x="10" y="-38"/><use href="#tree" x="28" y="-10"/><use href="#tree" x="-9" y="2"/><use href="#tree" x="9" y="10"/></g>
+        <g id="works">
+          <path fill="#a5503b" d="M-32-12-30-78H-18L-16-12M-10-12-8-68H4L6-12"/>
+          <path d="M-30-70h12M-8-60H4" stroke="#fff1cd" stroke-width="6"/>
+          <path fill="#d89a64" d="M-45-32-25-47-25-24-5-39-5-16 15-31V16L-45-8Z"/>
+          <path fill="#577584" d="M-25-47 8-61 28-53-5-39-5-16 15-31 48-45V2L15 16V-31L-5-16V-39L-25-24Z"/>
+          <path fill="#304d60" d="M-5-39 28-53 48-45 15-31-5-16Z"/>
+          <path d="M-36-25v12m19-4v12M3-9V3m21-25v27m9-31V1m8-31v27" stroke="#243e48" stroke-width="5"/>
+        </g>
+        <g id="port">
+          <path fill="#ae825a" d="m-66-8 71-32 64 30-69 35Z"/>
+          <path stroke="#694839" stroke-width="5" d="M-65-5 0 26 68-8" fill="none"/>
+          <path d="M-28-11-18-70 2 3M-48-45 41-80-18-70Z" fill="none" stroke="#b65b28" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M33-76v37" stroke="#264651" stroke-width="2"/>
+          <path d="m14-39 30-12v15L14-24Z" fill="#bf4937"/>
+          <path d="M8 8 50-13 64-7 26 13Z" fill="#f3d171"/>
+          <path d="M8 8 26 13 64-7 57 7 28 23 14 19Z" fill="#173e54"/>
+        </g>
+        <g id="town"><use href="#house" y="-26"/><use href="#house" x="-31" y="-5"/><use href="#house" x="23" y="6"/></g>
+      </defs>
+      <rect width="360" height="176" fill="#e7f2ef"/><g id="water"><rect width="360" height="176" fill="#73b9c3"/><rect width="360" height="176" fill="url(#sea)"/></g>
+      <path d="M-8 105 170 27 365 98 182 175Z" fill="#916c4a"/>
+      <path d="M-8 95 170 17 365 88 182 165Z" fill="#acc780"/>
+      <path d="M-8 95 170 17 246 45 74 126Z" fill="#85ab74"/>
+      <path d="M54 68 238 141M105 132 273 54" stroke="#f8dda0" stroke-width="8"/>
+      <use id="west" x="99" y="104"/><use id="east" x="253" y="104"/>
+    </svg>
+    <div id="zones"></div>
     <dl>
       <div><dt>Población de muestra</dt><dd id="population">12.400 personas</dd></div>
       <div><dt>Cobertura de servicios</dt><dd id="services">72 %</dd></div>
       <div><dt>Entorno</dt><dd id="land">Montaña</dd></div>
     </dl>
     <p><small>Valores ilustrativos, no calculados por el simulador.</small></p>
+  </section>
+  <section class="panel" id="iron" aria-labelledby="iron-title">
+    <span class="tag">Ensayo independiente · Ría</span>
+    <h2 id="iron-title">Del puerto a la fundición</h2>
+    <p>La industria pide 100 t de hierro por semana. Ajusta la ruta para que llegue todo el pedido. Cada camión hace un viaje de 10 t.</p>
+    <form id="haul">
+      <label for="trucks">Camiones disponibles <strong id="fleet"></strong></label>
+      <input id="trucks" type="range" min="0" max="10" value="1">
+      <label><input id="hub" type="checkbox"> Ampliar el centro de 60 a 100 t</label>
+      <label><input id="dock" type="checkbox"> Ampliar el puerto de 80 a 100 t</label>
+      <button id="reset-haul" type="button">Restablecer ruta</button>
+    </form>
+    <div id="route"></div>
+    <div role="status"><strong id="freight"></strong><br><span id="limit"></span></div>
   </section>
 </div>
 <section class="panel" id="lab-panel" role="tabpanel" aria-labelledby="lab-tab" tabindex="0" hidden>
@@ -108,8 +179,67 @@
   const shapes=[...document.querySelectorAll('[data-province]')];
   const fields=['details','population','services','land'].map(id=>document.getElementById(id));
   const controls=[...document.querySelectorAll('input[name=provincia]')];
+  // Synthetic survey, independent of the simulator. Each tuple contains
+  // art, zone name, population share, government and insurgent preference.
+  const survey = {
+    alto: [['forest','Sierra',40,36,32],['farm','Pastos',60,61,12]],
+    bosque: [['forest','Monte',60,45,20],['works','Aserraderos',40,55,15]],
+    ria: [['port','Puerto',40,65,10],['works','Industria',60,40,25]],
+    valle: [['farm','Cultivos',80,70,5],['town','Mercado',20,50,15]],
+    costa: [['town','Comercio',50,58,14],['port','Astilleros',50,46,22]]
+  };
+  const byId = id => document.getElementById(id);
+  function paintMap(){
+    const column = Number(byId('layer').value);
+    shapes.forEach((shape,i)=>{
+      const key = shape.dataset.province;
+      const share = survey[key].reduce((sum,z)=>sum+z[2]*z[column],0)/100;
+      shape.style.fill = column === 3 ? 'hsl(160 38% '+(99-share*.8)+'%)'
+        : 'hsl(14 74% '+(98-share*1.9)+'%)';
+      controls[i].setAttribute('aria-description',byId('layer').selectedOptions[0].text+' '+share+' %');
+      labels[i].textContent = provinces[key][0]+' '+share+'%';
+    });
+  }
+  byId('layer').onchange = paintMap;
+  paintMap();
+  function showZones(id){
+    const zones = survey[id];
+    byId('water').style.display = zones.some(([art])=>art==='port') ? '' : 'none';
+    byId('scene').setAttribute('aria-label',zones.map(z=>z[1]).join(' y '));
+    byId('zones').replaceChildren();
+    zones.forEach(([art,name,pop,gov,reb],i)=>{
+      byId(i ? 'east':'west').setAttribute('href','#'+art);
+      const row = document.createElement('div');
+      row.innerHTML = '<strong>'+name+'</strong> · '+pop+' % de la población'+
+        '<div class="bar" aria-hidden="true"><i style="width:'+gov+'%"></i><b style="width:'+reb+'%"></b></div>'+
+        '<small>Gobierno '+gov+' % · Insurgencia '+reb+' % · Sin alinear '+(100-gov-reb)+' %</small>';
+      byId('zones').append(row);
+    });
+  }
+
+  // One independent scenario. No stock, elapsed time or side effects.
+  function shipment(trucks,hub,port){
+    const limits = [['Barcos',100],['Puerto',port],['Centro',hub],['Flota',trucks*10]];
+    const order = 100;
+    const delivered = Math.min(order,...limits.map(([,capacity])=>capacity));
+    const bottlenecks = limits.filter(([,capacity])=>capacity===delivered && delivered<order);
+    return {delivered, pending:order-delivered, bottlenecks, limits};
+  }
+  function refreshFreight(){
+    const trucks = Number(byId('trucks').value);
+    byId('fleet').textContent = trucks;
+    const result = shipment(trucks,byId('hub').checked?100:60,byId('dock').checked?100:80);
+    byId('route').innerHTML = result.limits.map(([name,capacity])=>
+      '<div>'+name+'<br><strong>'+capacity+' t</strong></div>').join('');
+    byId('freight').textContent = result.delivered+' t entregadas · '+result.pending+' t pendientes';
+    byId('limit').textContent = result.pending ? 'Límite de la ruta · '+result.bottlenecks.map(([name])=>name).join(' y ') : 'Pedido completo';
+  }
+  byId('haul').oninput = refreshFreight;
+  byId('reset-haul').onclick = ()=>{byId('haul').reset(); refreshFreight()};
+  refreshFreight();
   function select(id){
     if(!Object.hasOwn(provinces,id))return;
+    showZones(id);
     fields.forEach((field,i)=>field.textContent=provinces[id][i]);
     controls.forEach(input=>input.checked=input.value===id);
     shapes.forEach((shape,i)=>{

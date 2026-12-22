@@ -28,6 +28,7 @@ test('native keyboard, visible group focus, text and contrast',async()=>{
  try{
   const p=await b.newPage({viewport:{width:320,height:760}});await p.goto(url);
   await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'game-tab');
+  await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'layer');
   await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.value),'alto');
   assert.equal(await p.locator('label').filter({hasText:'Alto'}).evaluate(x=>getComputedStyle(x).outlineWidth),'3px');
   await p.keyboard.press('ArrowRight');assert.ok(await p.getByRole('radio',{name:'Bosque'}).isChecked());
@@ -74,4 +75,32 @@ test('accessible tabs, deterministic comparison and no change to the game',async
   await p.reload();assert.equal(await game.getAttribute('aria-selected'),'true');
   assert.deepEqual(errors,[]);
  }finally{await b.close()}
+});
+test('provincial survey and constrained iron deliveries',async()=>{
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try {
+    const p=await b.newPage({viewport:{width:390,height:840},hasTouch:true});
+    await p.goto(url);
+    const labels=p.locator('.map-label text');
+    assert.deepEqual(await labels.allTextContents(),['Alto 51%','Bosque 49%','Ría 50%','Valle 66%','Costa 52%']);
+    await p.locator('#layer').selectOption('4');
+    assert.deepEqual(await labels.allTextContents(),['Alto 20%','Bosque 18%','Ría 19%','Valle 7%','Costa 18%']);
+    await p.locator('[data-province=ria]').tap();
+    assert.equal(await p.locator('#west').getAttribute('href'),'#port');
+    assert.equal(await p.locator('#east').getAttribute('href'),'#works');
+    assert.match(await p.locator('#zones').textContent(),/Puerto.*65 %.*Industria.*40 %/);
+    const check=async (tons,reason)=>{
+      assert.equal(await p.locator('#freight').textContent(),tons+' t entregadas · '+(100-tons)+' t pendientes');
+      assert.match(await p.locator('#limit').textContent(),reason);
+    };
+    await check(10,/Flota/);
+    const slider=p.locator('#trucks');
+    await slider.press('Home'); await check(0,/Flota/);
+    await slider.press('End'); await check(60,/Centro/);
+    await p.locator('#hub').check(); await check(80,/Puerto/);
+    await p.locator('#dock').check(); await check(100,/completo/);
+    await p.locator('#reset-haul').tap(); await check(10,/Flota/);
+    await slider.fill('6'); await check(60,/Centro y Flota/);
+    assert.equal(await p.locator('#details').textContent(),'Ría');
+  } finally { await b.close(); }
 });
