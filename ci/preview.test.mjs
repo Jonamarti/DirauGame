@@ -52,3 +52,4 @@ test('only one explicit, safe change per experiment, removable without changing 
 // Exercise the exact simulation module that buildPreview embeds in the artifact.
 import '../prototype/cabinet/check.mjs';
 import '../prototype/cabinet/balance.test.mjs';
+import '../prototype/cabinet/crisis.test.mjs';

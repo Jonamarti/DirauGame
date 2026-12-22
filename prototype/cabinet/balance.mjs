@@ -27,12 +27,13 @@ export const policies={
   }]
 };
 
-export function playPolicy(createGame,{scenario='republic',rules=2,seed=42,months=120,policy='base'}={}){
+export function playPolicy(createGame,{scenario='republic',rules=2,seed=42,months=120,policy='base',shock='none',imports=0}={}){
   if(!Object.hasOwn(policies,policy)||!Number.isInteger(months)||months<1||months>120)throw Error('Ensayo inválido');
-  const game=createGame(scenario,seed,rules);
+  const game=createGame(scenario,seed,rules,shock);
   const rows=[];
   let id=0, renewals=0, minCash=game.view().cash;
   const dispatch=order=>game.dispatch({...order,id:'trial-'+ ++id});
+  if(imports!==0)dispatch({type:'imports',value:imports});
   for(let m=0;m<months;m++){
     for(const order of policies[policy][1](m,game)){
       dispatch(order);
@@ -45,13 +46,18 @@ export function playPolicy(createGame,{scenario='republic',rules=2,seed=42,month
        (rows.at(-1)?.pending??0)+r.committed-r.executed!==pending)throw Error('Descuadre '+policy+' mes '+(m+1));
     if(lastElection?.month===m+1&&lastElection.outgoing===lastElection.incoming)renewals++;
     minCash=Math.min(minCash,cash);
-    rows.push({cash,debt,pending,wealth,support,activity,services,power});
+    const stress=r.macro?{gap:r.macro.gap,jobless:r.macro.jobless/100,prices:r.macro.index/100,
+      importsPaid:r.paid.imports,inflation:r.macro.inflation/100}:{};
+    rows.push({cash,debt,pending,wealth,support,activity,services,power,...stress});
   }
   const {cash,debt,pending,wealth}=rows.at(-1);
   const mean=key=>rows.reduce((n,r)=>n+r[key],0)/months;
   const summary={scenario,rules,seed,months,policy,cash,minCash,debt,pending,wealth,renewals,
     support:mean('support'),activity:mean('activity'),services:mean('services'),power:mean('power'),
     arrearsMonths:rows.filter(r=>r.pending>0).length};
+  if(rules===3)Object.assign(summary,{shock,imports,prices:rows.at(-1).prices,
+    peakJobless:Math.max(...rows.map(r=>r.jobless)),peakInflation:Math.max(...rows.map(r=>r.inflation)),
+    totalGap:rows.reduce((n,r)=>n+r.gap,0),importsPaid:rows.reduce((n,r)=>n+r.importsPaid,0)});
   return {summary,rows};
 }
 

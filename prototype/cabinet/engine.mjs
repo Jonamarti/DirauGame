@@ -89,10 +89,11 @@ function poll(s){
   }
   return {survey,coverage,support:Math.round(yes/people)};
 }
-function initial(scenario,seed,rules){
+function initial(scenario,seed,rules,shock){
   const autonomy=scenario==='autonomy';
   requireRule(autonomy||scenario==='republic','Escenario desconocido');
   return {
+    ...(rules===3?{shock,imports:0,macro:{jobless:600,employment:37600,inflation:0,index:10000}}:{}),
     scenario,seed,rules,interestCarry:0,potential:100,week:0,month:0,year:2028,day:1,period:1,term:1,government:'Unión',
     cash:1500,debt:0,backlog:[],activity:100,price:25,shares:0,
     rates:{income:18,consumption:10,corporate:20},budget:{...budgets},
@@ -183,6 +184,10 @@ function decide(s,c){
       move(s,'purchase',key,-value*price);
       s.assets[key]+=value; break;
     }
+    case 'imports':
+      requireRule(s.rules===3,'Requiere reglas de crisis');
+      s.imports=integer(value);
+      break;
     case 'stock':
       integer(value,500-s.shares,-s.shares);
       requireRule(value!==0,'Cantidad nula');
@@ -226,7 +231,12 @@ function society(s,paid){
   state('ports',(s.iron-40)/5,'Tráfico de hierro');
   state('trade',(s.activity-100)/3+paid.sports/5,'Actividad y deporte');
   state('forest',(s.education-65)/3+(s.services-70)/5,'Escuela y asistencia rural');
-  state('retired',(paid.pensions-125)/5+(s.services-70)/3,'Pensiones y sanidad');
+  if(s.rules===3){
+    state('industry',(600-s.macro.jobless)/80,'Empleo industrial');
+    state('trade',(600-s.macro.jobless)/80,'Empleo de los hogares');
+    s.macro.realPensions=Math.floor(paid.pensions*10000/s.macro.index);
+  }
+  state('retired',((s.macro?.realPensions??paid.pensions)-125)/5+(s.services-70)/3,'Pensiones y sanidad');
   state('staff',(paid.wages-87)/4+(paid.parties-5)/10,'Empleo público y participación');
   state('defense',(paid.defense-63)/4+(paid.borders-20)/4,'Defensa y fronteras');
   link('ports','industry',s.pressure.ports/3,'Pedidos del puerto del mes anterior');
@@ -242,10 +252,31 @@ function society(s,paid){
   return edges;
 }
 
+// Fixed shock windows make comparisons independent of the market RNG.
+function economy(s){
+  const month=s.month+1;
+  const disrupted=['supply','combined'].includes(s.shock)&&month>=4&&month<=9;
+  const demandLoss=['demand','combined'].includes(s.shock)&&month>=7&&month<=12?22:0;
+  const capacity=Math.min(100,s.assets.trucks*10);
+  const regular=Math.min(capacity,disrupted?15:100);
+  const freeCash=Math.max(0,s.cash-backlogTotal(s));
+  const alternative=Math.min(s.imports,capacity-regular,Math.max(0,40-regular),Math.floor(freeCash/2));
+  const gap=Math.max(0,40-regular-alternative);
+  const previous=s.macro;
+  // Half steps round towards the target so a one-point gap eventually closes.
+  const approach=(current,target)=>target+Math.trunc((current-target)/2);
+  const jobless=approach(previous.jobless,clamp(600+20*(100-s.activity)+10*gap+20*demandLoss,200,3000));
+  const inflation=approach(previous.inflation,10*gap-4*demandLoss);
+  const index=Math.round(previous.index*(10000+inflation)/10000);
+  return {disrupted,demandLoss,capacity,regular,alternative,gap,jobless,employment:40000-jobless*4,
+    inflation,index,priorEmployment:previous.employment};
+}
+
 function closeMonth(s){
   const income={},due={},companies={};
   let privateProfit=0;
-  const iron=Math.min(100,s.assets.trucks*10);
+  const macro=s.rules===3?economy(s):null;
+  const iron=macro?macro.regular+macro.alternative:Math.min(100,s.assets.trucks*10);
   for(const [key,{sales,cost}] of Object.entries(sectors)){
     const volume=key==='transport'?iron:s.activity;
     const gross=pct(sales,volume), share=s.ownership[key];
@@ -262,6 +293,7 @@ function closeMonth(s){
   // production that no longer takes place under the new rates.
   const taxableActivity=s.rules===1?s.activity:Math.min(s.activity,clamp(s.potential+fiscalEffect,30,160));
   const bases={income:20*taxableActivity,consumption:12*taxableActivity,corporate:3*taxableActivity+privateProfit};
+  if(macro)bases.income=Math.floor(bases.income*macro.priorEmployment/37600);
   const taxes={};
   for(const [key,base] of Object.entries(bases)){
     taxes[key]={base,...tax(base,s.rates[key])};
@@ -269,8 +301,8 @@ function closeMonth(s){
   }
   income.dividends=Math.floor(s.shares*s.price/200);
   const accrued=s.debt+s.interestCarry;
-  const claims={interest:Math.floor(accrued/100)};
-  if(s.rules===2){
+  const claims={...(macro?{imports:2*macro.alternative}:{}),interest:Math.floor(accrued/100)};
+  if(s.rules>=2){
     s.interestCarry=accrued%100;
     claims.fleetCost=(s.assets.trucks-4)*20;
     claims.clinicCost=s.assets.clinics*4;
@@ -345,15 +377,19 @@ function closeMonth(s){
   const damage=Math.max(0,hostilePower-s.power-protection);
   const load=total(s.ownership);
   const staffing=Math.floor(paid.wages*150/95);
-  const shortage=s.rules===2?Math.max(0,load-staffing):0;
+  const shortage=s.rules>=2?Math.max(0,load-staffing):0;
   const administration={load,staffing,servicesLoss:Math.floor(shortage/5),activityLoss:Math.floor(shortage/10)};
   s.services=clamp(25+Math.floor((paid.health+paid.healthCost)/4)+s.assets.clinics*3-administration.servicesLoss);
   s.education=clamp(paid.education);
+  if(macro){
+    requireRule(paid.imports===claims.imports&&iron<=macro.capacity,'Descuadre de suministro');
+    s.macro=macro;
+  }
   s.iron=iron;
   const edges=society(s,paid);
   s.potential=100+Math.trunc((iron-40)/4)+Math.trunc((s.education-65)/(s.rules===1?3:6))
     +Math.trunc((s.services-70)/4)+Math.trunc((paid.industry-20)/5)
-    -Math.floor(damage/3)-(r.pending?20:0)-administration.activityLoss;
+    -Math.floor(damage/3)-(r.pending?20:0)-administration.activityLoss-(macro?.demandLoss??0);
   s.activity=clamp(s.potential+fiscalEffect,30,160);
   s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;
   const drift=s.rules===1?Math.trunc((s.activity-100)/15):Math.trunc((s.activity/4-s.price)/6);
@@ -366,7 +402,7 @@ function closeMonth(s){
     s.lastElection={month:s.month,outgoing,incoming:s.government,support};
     s.term++;
   }
-  s.reports.push({...r,month:s.month,year:s.year,period:s.period,openingBeforeOrders:opening,
+  s.reports.push({...r,...(macro?{macro}:{}),month:s.month,year:s.year,period:s.period,openingBeforeOrders:opening,
     changes,capital,financing,taxes,taxableActivity,administration,fiscalEffect,interestCarry:s.interestCarry,companies,approved:{...s.budget},edges,pressure:{...s.pressure},
     support:s.support,services:s.services,education:s.education,activity:s.activity,protection,damage,
     iron,price:s.price});
@@ -389,8 +425,9 @@ function fork(s){
   const {reports,history,trades,...live}=s;
   return {...clone(live),reports:reports.slice(),history:history.slice(),trades:trades.slice()};
 }
-export function createGame(scenario='republic',seed=42,rules=2){
-  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,2,1));
+export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
+  requireRule(['none','supply','demand','combined'].includes(shock)&&(rules===3||shock==='none'),'Crisis incompatible');
+  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,3,1),shock);
   const log=new Map();
   function dispatch(input){
     const c=canonical(input);
@@ -408,7 +445,7 @@ export function createGame(scenario='republic',seed=42,rules=2){
   function forecast(next){
     decide(next,{type:'month'});
     const report=clone(next.reports.at(-1));
-    if(rules===2)delete report.price;
+    if(rules>=2)delete report.price;
     return report;
   }
   const preview=()=>forecast(fork(state));
@@ -419,7 +456,7 @@ export function createGame(scenario='republic',seed=42,rules=2){
     decide(next,c);
     return forecast(next);
   }
-  const save=()=>JSON.stringify({version:rules,scenario,seed,orders:[...log.values()]});
+  const save=()=>JSON.stringify({version:rules,scenario,seed,...(rules===3?{shock}:{}),orders:[...log.values()]});
   return Object.freeze({dispatch,preview,project,save,report:index=>clone(state.reports[integer(index,state.month-1)]),read:()=>clone(state),
     view:()=>{const {reports,trades,...live}=state;return clone({...live,last:reports.at(-1)??null,
       termSupport:state.month%24?sum(reports.slice(-(state.month%24)).map(r=>r.support))/(state.month%24):null,
@@ -430,8 +467,8 @@ export function createGame(scenario='republic',seed=42,rules=2){
 export function restore(text){
   requireRule(typeof text==='string'&&text.length<=2000000,'Archivo inválido');
   const saved=JSON.parse(text);
-  requireRule([1,2].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
-  const game=createGame(saved.scenario,saved.seed,saved.version);
+  requireRule([1,2,3].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
+  const game=createGame(saved.scenario,saved.seed,saved.version,saved.shock);
   for(const c of saved.orders)requireRule(game.dispatch(c)==='accepted','Orden duplicada en guardado');
   requireRule(game.save()===JSON.stringify(saved),'Registro modificado o incompleto');
   return game;
