@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": [],
+    "noEmitOnError": true,
+    "rootDir": ".."
+  },
+  "include": ["../g0-headless/kernel.ts", "../g0-headless/scenario.ts", "../g1-clock/clock.ts", "../g1-state/snapshot.ts", "../g1-commands/commands.ts", "../g1-rng/rng.ts", "../g1-save/save.ts", "../g1-lab/lab.ts", "../g1-trace/trace.ts", "../g1-contract/contract.ts", "../g1-contract-lab/lab.ts"]
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIRAU | LAB · contrato común</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui,sans-serif; background:#10191b; color:#e8f0ed; }
+* { box-sizing:border-box; } body { margin:0; } main { max-width:860px; padding:16px; margin:auto; }
+h1 { font-size:1.55rem; margin:4px 0 8px; } h2 { font-size:1.05rem; margin:0 0 12px; } p { line-height:1.5; margin:8px 0; }
+small { color:#b6c8c3; } section { border:1px solid #40524e; background:#172426; border-radius:12px; padding:14px; margin:12px 0; min-width:0; }
+label { display:block; margin-bottom:6px; } select,button,textarea { font:inherit; border:1px solid #64877a; border-radius:8px; background:#203532; color:inherit; padding:10px; min-height:44px; }
+select,textarea { width:100%; } textarea { min-height:110px; font-family:monospace; font-size:.8rem; } .controls,.metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0 0; }
+button { font-weight:600; cursor:pointer; } button:disabled { opacity:.45; cursor:default; } #step { background:#a9d8bd; color:#12241d; } :focus-visible { outline:3px solid #f4d6a0; outline-offset:3px; }
+.metrics div { background:#101c1d; padding:10px; border-radius:8px; min-width:0; } dt { font-size:.8rem; color:#b6c8c3; } dd { margin:5px 0 0; font-size:1.1rem; font-weight:650; overflow-wrap:anywhere; }
+ul { list-style:none; padding:0; margin:0; } li { border-top:1px solid #40524e; padding:8px 0; overflow-wrap:anywhere; font-size:.9rem; }
+#result { border-left:3px solid #9dc7b6; padding-left:10px; overflow-wrap:anywhere; } #result[data-status="assertion_failed"],#result[data-status="not_exercised"] { border-color:#efbd98; }
+@media (min-width:620px) { .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+</style>
+<main>
+<header><small>DIRAU / HERRAMIENTA DE DESARROLLO</small><h1>Inspector del contrato común</h1><p>Simulación ficticia G1 · Sin persistencia de Juego.</p></header>
+<section><h2>Escenario</h2><label for="scenario">Fixture</label><select id="scenario" disabled><option value="baseline">Control</option><option value="red">Aserción incorrecta</option><option value="missing">Evento ausente</option></select><div class="controls"><button id="step" disabled>Avanzar semana</button><button id="reset" disabled>Restablecer</button></div></section>
+<section><h2>Estado publicado</h2><dl class="metrics"><div><dt>Tick</dt><dd id="tick">—</dd></div><div><dt>Fecha</dt><dd id="date">—</dd></div><div><dt>Puntuación ficticia</dt><dd id="score">—</dd></div><div><dt>Extracciones RNG</dt><dd id="draws">—</dd></div><div><dt>Gobierno</dt><dd id="government">—</dd></div><div><dt>Población</dt><dd id="population">—</dd></div><div><dt>Órdenes pendientes</dt><dd id="pending">—</dd></div><div><dt>Aserciones pasadas</dt><dd id="checked">—</dd></div></dl><p id="result" role="status" aria-live="polite">Cargando…</p></section>
+<section><h2>Órdenes procesadas</h2><ul id="receipts"></ul></section>
+<section><h2>Contribuciones causales</h2><ul id="events"></ul></section>
+<section><h2>Cierres mensuales</h2><ul id="closed"></ul></section>
+<section><h2>Diagnóstico y checkpoint</h2><label for="exchange">JSON de intercambio (sin guardar en el navegador)</label><textarea id="exchange" spellcheck="false"></textarea><div class="controls"><button id="checkpoint" disabled>Copiar al campo</button><button id="restore" disabled>Restaurar checkpoint</button><button id="report" disabled>Exportar diagnóstico</button></div><p id="feedback" role="status" aria-live="polite"></p></section>
+<small>Banco experimental #38–#40. No es el motor de producto.</small>
+</main>
+<script type="module" src="./ui.mjs"></script>
+</html>
