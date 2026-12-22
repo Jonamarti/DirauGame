@@ -47,7 +47,7 @@ test('civil weeks cross leap February once, projection is pure, save/replay span
   const first=g.preview();
   assert.deepEqual(g.preview(),first);
   order('week');
-  assert.deepEqual(g.view().last,first);
+  assert.deepEqual(g.view().last,{...first,price:g.view().price});
   for(let i=0;i<3;i++)order('week');
   assert.equal(g.view().day,26);
   order('week');
@@ -58,7 +58,7 @@ test('civil weeks cross leap February once, projection is pure, save/replay span
   assert.equal(g.view().government,'Pacto');
   assert.equal(g.view().month,24);
   assert.deepEqual(restore(g.save()).read(),g.read());
-  for(const text of ['{}',g.save().slice(0,-2),g.save().replace('"version":1','"version":2')])assert.throws(()=>restore(text));
+  for(const text of ['{}',g.save().slice(0,-2),g.save().replace('"version":2','"version":3')])assert.throws(()=>restore(text));
   assert.equal(g.view().month,24);
 });
 test('state enterprises, private profits and service capacity affect different ledgers',()=>{
@@ -101,7 +101,7 @@ test('exhausted credit creates arrears, which take priority after recovery',()=>
   const crisis=g.view();
   assert.equal(crisis.debt,3000);
   assert.equal(crisis.cash,0);
-  assert.equal(crisis.last.due.interest,Math.floor(g.read().reports.at(-2).debt/100));
+  assert.equal(crisis.last.due.interest,Math.floor((g.read().reports.at(-2).debt+g.read().reports.at(-2).interestCarry)/100));
   assert.equal(g.preview().due.interest,30);
   assert.ok(crisis.pending>0);
   assert.equal(crisis.last.paid.sports,0);
@@ -182,7 +182,7 @@ test('a proposal is reversible, local survey changes and cabinet support reconci
   assert.deepEqual(g.view(),before);
   order('budget','industry',60);
   month();
-  assert.deepEqual(g.report(0),projection);
+  assert.deepEqual(g.report(0),{...projection,price:g.view().price});
   const {survey}=g.view().atlas;
   const control=play();
   control.month();

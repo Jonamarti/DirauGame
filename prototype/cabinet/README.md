@@ -1,6 +1,10 @@
-# Gabinete · simulación experimental 1
+# Gabinete · simulación experimental 2
 
 Prototipo jugable en la PR #93, aislado de los contratos de producto de #89. Refs #1, #39, #41–#49, #56 y #62. El alcance solicitado anticipa diplomacia, instrumentos financieros y autonomía para contrastarlos con la misma caja. No aprueba puertas ni cambia las reglas del motor de producción.
+
+## Equilibrio
+
+Las campañas nuevas se crean con reglas 2. Para reproducir las reglas 1 usar el tercer argumento de `createGame('republic',42,1)`. Al cargar una partida se mantiene su versión. Las reglas 2 acumulan la fracción de intereses, limitan la base gravable y cobran mantenimiento por los activos nuevos. Las previsiones omiten la cotización de cierre. Ver [protocolo y resultados](BALANCE.md) y el comparador de Hacienda en Laboratorio.
 
 ## Acuerdos antes de la prueba
 
@@ -28,7 +32,7 @@ const copy=restore(game.save());
 console.log(comparison.map(x=>x.services),report.cash,copy.view().support);
 ```
 
-El método dispatch exige un id único de hasta 60 letras ASCII, números, guiones o guiones bajos. Repetir el mismo contenido devuelve duplicate. Una orden inválida o en conflicto lanza un error sin mutar el estado. read devuelve una copia del historial completo. view entrega el estado actual y el último cierre. report recibe el índice empezando en cero. preview y project devuelven un cierre hipotético sin adelantar la partida. El archivo v1 contiene el escenario (republic o autonomy), semilla uint32 y hasta 10.000 órdenes. restore reproduce el registro en un juego nuevo y valida el formato canónico generado por save. No detecta la sustitución por otra secuencia válida. Los ensayos de Ría y la configuración del visor no se guardan.
+El método dispatch exige un id único de hasta 60 letras ASCII, números, guiones o guiones bajos. Repetir el mismo contenido devuelve duplicate. Una orden inválida o en conflicto lanza un error sin mutar el estado. read devuelve una copia del historial completo. view entrega el estado actual y el último cierre. report recibe el índice empezando en cero. preview y project devuelven un cierre hipotético sin adelantar la partida. El archivo contiene la versión de reglas, el escenario (republic o autonomy), semilla uint32 y hasta 10.000 órdenes. restore reproduce el registro en un juego nuevo y valida el formato canónico generado por save. No detecta la sustitución por otra secuencia válida. Los ensayos de Ría y la configuración del visor no se guardan.
 
 | type | key | value o action |
 | --- | --- | --- |
@@ -43,7 +47,7 @@ El método dispatch exige un id único de hasta 60 letras ASCII, números, guion
 
 ## Qué verificar
 
-1. Aumentar en 20 u las ayudas industriales y comparar con la partida sin reformar. Al cierre aumenta en 6 la puntuación del sector, en 3 puntos el apoyo en la zona industrial de Ría y en el mes siguiente cambia la señal hacia el comercio. Los puntos de cada grupo se limitan a ±30. Cada zona suma la mitad de la presión sectorial redondeada y una sexta parte redondeada de la suma de las tres presiones transversales. Limitar a 0 y 100 menos la insurgencia inicial. La encuesta pondera la población, no suma afiliaciones. El apoyo inferior a 50 en el cierre 24 alterna el gabinete sin borrar el Estado. Es una elección simplificada sin papeletas.
+1. Aumentar en 20 u las ayudas industriales y comparar con la partida sin reformar. Al cierre aumenta en 6 la puntuación del sector, en 3 puntos el apoyo en la zona industrial de Ría y en el mes siguiente cambia la señal hacia el comercio. Los puntos de cada grupo se limitan a ±30. Cada zona suma la mitad de la presión sectorial redondeada y una sexta parte redondeada de la suma de las tres presiones transversales. Limitar a 0 y 100 menos la insurgencia inicial. La encuesta pondera la población, no suma afiliaciones. Cada 24 meses se compara el apoyo medio del mandato con el 50 % sin redondear la media. El gobierno cambia por debajo de ese umbral sin borrar el Estado. Las partidas v1 siguen usando solo el mes electoral. Es una elección simplificada sin papeletas.
 2. En la partida, el hierro mensual llega hasta 100 t a razón de 10 por camión. Los ensayos independientes de puerto y centro conservan la escala semanal de #62. Cambiar de variante en Laboratorio no modifica los activos del Gobierno.
 3. Actividad base 100, acotada a 30–160. El cierre usa la actividad previa para calcular las bases de renta (×20), consumo (×12) y sociedades (×3 más beneficios privados). La actividad siguiente responde al hierro, educación, salud, subvenciones, impuestos, atrasos y daño bélico. La bolsa es un índice ficticio de precio 2–200 u y dividendo mensual del 0,5 % truncado. No hay un mercado de órdenes entre inversores.
 4. Presupuesto aprobado, compromiso y pago se muestran por separado. Los proyectos, compras y compraventas de activos se concilian fuera del resultado corriente. Las misiones diplomáticas son gasto inmediato del mes. El coste operativo de cada empresa se compromete aunque falte caja. La cobertura sanitaria responde al gasto pagado, al operador público y a las clínicas. La parte privada se representa de forma agregada, sin modelar pólizas ni listas de espera.

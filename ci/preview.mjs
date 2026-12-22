@@ -41,16 +41,17 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
   if (!input.includes('<main>')) throw new Error('unexpected preview source');
   const marker='<script id="catalog" type="application/json">[]</script>';
   if(!input.includes(marker))throw Error('Missing catalog marker');
-  const files=['board.css','board.html','engine.mjs','board.js'];
-  const [css,board,engine,adapter]=await Promise.all(files.map(name=>
+  const files=['board.css','board.html','engine.mjs','board.js','balance.mjs','balance.html'];
+  const [css,board,engine,adapter,balance,lab]=await Promise.all(files.map(name=>
     readFile(new URL('../prototype/cabinet/'+name,import.meta.url),'utf8')));
-  if(/<\/script/i.test(engine+adapter))throw Error('Unsafe inline module');
+  if(/<\/script/i.test(engine+balance+adapter))throw Error('Unsafe inline module');
   const packaged=input.replace(marker, marker.replace('[]', JSON.stringify(await catalog(directory))))
     .replace('</style>',()=>css+'\n</style>')
     .replace('<!-- cabinet-tab -->','<button id="cabinet-tab" role="tab" aria-selected="false" aria-controls="cabinet-panel" tabindex="-1">Gobierno</button>')
+    .replace('<!-- balance-lab -->',()=>lab)
     .replace('<!-- cabinet-board -->',()=>board)
     .replace('<!-- cabinet-link -->','<button id="open-network">Ver la red de influencia y las propuestas</button>')
-    .replace('<!-- cabinet-module -->',()=>'<script type="module">\n'+engine+'\n'+adapter+
+    .replace('<!-- cabinet-module -->',()=>'<script type="module">\n'+engine+'\n'+balance+'\n'+adapter+
       '\nactivate(document.getElementById("cabinet-tab"));\n</script>');
   const dir=join(output,'preview'); await mkdir(dir,{recursive:true});
   await writeFile(join(dir,'index.html'),packaged.replace('<main>',badge+'\n<main>'),'utf8');

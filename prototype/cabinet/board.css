@@ -52,3 +52,18 @@ header h1{letter-spacing:.13em}
 #suggestion:empty{display:none}
 #treaties{padding-left:1.4rem;max-height:22rem;overflow:auto}
 @media(max-width:46rem){.desk,#society{grid-template-columns:minmax(0,1fr)}.chart{padding:.75rem .18rem}#circuit text{font-size:17px}#cabinet-panel button{font-size:.87rem}.desks button{padding:.4rem}}
+
+#policy-lab{max-width:54rem;margin:0 auto 2rem;padding-bottom:1.5rem;border-bottom:1px solid #b5ab92}
+.policy-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem;margin-bottom:1rem}
+#policy-lab label{display:grid;gap:.2rem;min-width:0;font-size:.88rem;font-weight:650}
+#policy-lab select,#trial-seed{min-width:0;width:100%;margin:0;font:inherit;background:#f6f3eb;border:1px solid #b5ab92;padding:.45rem;min-height:44px}
+#simulate-pair{background:#193840;color:#fff4d8}
+#trial-chart{background:#122c33;border-radius:0;margin:.6rem 0}
+#trial-chart text{font:18px system-ui;fill:#d7e5df}
+#key-plans{display:flex;flex-wrap:wrap;gap:.5rem 1rem}
+#key-plans span{border-left:6px solid #197d6e;padding-left:.5rem}
+#key-plans span+span{border-color:#ce7911}
+#policy-lab table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;font-size:clamp(.8rem,2.4vw,1rem)}
+#policy-lab th,#policy-lab td{text-align:right;border-bottom:1px solid #dcd7ca;padding:.3rem .15rem}
+#policy-lab th:first-child{text-align:left}
+#policy-lab tbody th{font-weight:500}

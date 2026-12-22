@@ -7,6 +7,7 @@ const labels={
   transport:'Transporte',pensions:'Pensiones',wages:'Sueldos públicos',education:'Educación',
   defense:'Defensa',borders:'Fronteras',aid:'Ayuda exterior',industry:'Industria',parties:'Partidos',
   sports:'Deporte',trucks:'Camiones',clinics:'Clínicas',shares:'Acciones',debt:'Deuda',
+  fleetCost:'Flota adicional',clinicCost:'Mantenimiento de clínicas',equipmentCost:'Mantenimiento militar',
   missions:'Misiones diplomáticas',interest:'Intereses',autonomy:'Transferencia al Estado',conflict:'Conflictos',
   healthCost:'Operación sanitaria',energyCost:'Operación energética',transportCost:'Operación logística',
   dividends:'Dividendos',talk:'Misión diplomática',alliance:'Alianza',support:'Aval exterior',
@@ -128,6 +129,13 @@ function treasury(s,r){
     numberOrder('budget-form',labels[key],n,0,500,value=>send({type:'budget',key,value}));
   }
   el('forecast').innerHTML=book(r,s);
+  const admin=r.administration;
+  if(s.rules===2){
+    el('forecast').insertAdjacentHTML('beforeend','<h3>Actividad y recaudación</h3>'+lines([
+      ['Actividad de partida',s.activity],['Actividad gravable',r.taxableActivity],
+      ['Efecto de los tipos sobre la actividad',sign(r.fiscalEffect)],['Actividad siguiente',r.activity]
+    ])+'<small>Al subir impuestos la base puede caer de inmediato. La recuperación al bajarlos llega al mes siguiente.</small>');
+  }
   el('sectors').replaceChildren();
   for(const [key,share] of Object.entries(s.ownership)){
     const c=r.companies[key];
@@ -138,15 +146,21 @@ function treasury(s,r){
     el('sectors').append(form);
     el('sectors').insertAdjacentHTML('beforeend','<small>Ventas públicas '+c.publicSales+' · Coste público '+c.publicCost+' · Beneficio privado '+c.privateProfit+'</small>');
   }
+  if(s.rules===2)el('sectors').insertAdjacentHTML('beforeend','<h3>Capacidad administrativa</h3>'+lines([
+    ['Carga / capacidad',admin.load+' / '+admin.staffing],['Pérdida de cobertura',admin.servicesLoss+' puntos'],
+    ['Pérdida de actividad',admin.activityLoss+' puntos']])+
+    '<small>La participación pública requiere personal. Cada 95 u en sueldos pagados cubren 150 puntos de propiedad.</small>');
   el('goods').replaceChildren();
   for(const [key,count] of Object.entries(s.assets)){
     const label=key==='defense'?'Equipos militares':labels[key];
     el('goods').insertAdjacentHTML('beforeend','<h3>'+label+' · '+count+'</h3>');
+    if(s.rules===2)el('goods').insertAdjacentHTML('beforeend','<small>Mantenimiento adicional por unidad y mes · '+({trucks:20,clinics:4,defense:2})[key]+' u</small>');
     if(count<100)numberOrder('goods',equipment[key]+' u/unidad',1,1,100-count,value=>send({type:'buy',key,value}),'Comprar');
   }
   el('goods').insertAdjacentHTML('beforeend','<small>Un camión mueve 10 t (máximo 100 t). Cada equipo suma 4 de fuerza y cada clínica 3 de cobertura al cierre.</small>');
   el('market').innerHTML=lines([['Cotización',s.price+' u'],['Títulos',s.shares],['Valor de cartera',fmt(s.shares*s.price)+' u'],['Dividendos previstos',r.income.dividends+' u']]);
   el('credit').innerHTML=lines([['Principal',s.debt],['Interés al cierre',r.due.interest]]);
+  if(s.rules===2)el('credit').insertAdjacentHTML('beforeend',lines([['Interés fraccionario acumulado',s.interestCarry+' / 100 u']]));
   for(const [parent,type,action,mult,max] of [['market','stock','Comprar',1,500-s.shares],['market','stock','Vender',-1,s.shares],
     ['credit','finance','Emitir deuda',1,3000-s.debt],['credit','finance','Amortizar',-1,s.debt]]){
     if(max)numberOrder(parent,action,1,1,max,value=>send({type,value:mult*value}));
@@ -193,12 +207,14 @@ function accounts(s){
 }
 function render(){
   const s=game.view(),r=game.preview();
-  el('term').textContent=s.day+'/'+s.period+'/'+s.year+' · Mandato '+s.term+' · Gobierno '+s.government;
+  el('term').textContent=s.day+'/'+s.period+'/'+s.year+' · Mandato '+s.term+' · Gobierno '+s.government+' · Reglas '+s.rules;
   el('country').textContent=s.scenario==='republic'?'República de Dirau':s.independent?'Euskadi · Independiente':'Euskadi · Autonomía';
   el('gauges').innerHTML=[['Caja',fmt(s.cash)+' u'],['Deuda',fmt(s.debt)+' u'],['Apoyo',s.support+' %'],
     ['Sanidad',s.services+' %'],['Actividad',s.activity],['Fuerza',s.power],['Hierro',s.iron+' t']]
     .map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
-  const election=s.lastElection?.month===s.month?'Elección · '+s.lastElection.outgoing+' → '+s.lastElection.incoming+'. ':'';
+  const election=s.lastElection?.month===s.month?
+    'Elección ('+fmt(s.lastElection.support)+' %) · '+s.lastElection.outgoing+' → '+s.lastElection.incoming+'. ':
+    s.rules===2&&s.termSupport!==null?'Media electoral '+fmt(s.termSupport)+' % · ':'';
   notice(election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
   updateAtlas(s.atlas);
   drawNetwork(s,r);treasury(s,r);diplomacy(s,r);accounts(s);
@@ -234,3 +250,54 @@ el('load-game').onchange=async e=>{
   e.target.value='';
 };
 desk('society');render();
+
+// A comparison always starts from two new games, never from the live cabinet.
+for(const [id,[name]] of Object.entries(policies)){
+  for(const select of ['plan-a','plan-b'])el(select).add(new Option(name,id));
+}
+el('plan-a').value='flat';
+el('plan-b').value='swing';
+function resetComparison(){
+  el('trial-result').hidden=true;
+  el('trial-status').textContent='Selecciona las políticas y pulsa Simular ambos gobiernos.';
+}
+el('policy-lab').addEventListener('input',resetComparison);
+resetComparison();
+
+function plotPair(a,b){
+  const values=[...a.rows,...b.rows].map(row=>row.wealth);
+  const bottom=Math.min(0,...values),top=Math.max(1,...values);
+  const y=n=>167-144*(n-bottom)/(top-bottom);
+  const x=i=>98+525*i/(a.rows.length-1);
+  const chart=el('trial-chart');
+  const ticks=bottom<0&&top>1&&Math.min(y(0)-y(top),y(bottom)-y(0))>22?[top,0,bottom]:[top,bottom];
+  let svg=ticks.map(n=>'<path d="M98 '+y(n)+'H623" stroke="#90b1b1" opacity=".55"/>'+
+    '<text x="89" y="'+(y(n)+6)+'" text-anchor="end">'+fmt(n)+'</text>').join('');
+  for(const [i,trial] of [a,b].entries()){
+    const points=trial.rows.map((row,m)=>x(m)+','+y(row.wealth)).join(' ');
+    svg+='<polyline fill="none" stroke-width="4" '+(i?'stroke="#ffbd56" stroke-dasharray="9 5"':'stroke="#6ae1c2"')+' points="'+points+'"/>';
+  }
+  chart.innerHTML=svg+'<text x="98" y="195">Mes 1</text><text x="623" y="195" text-anchor="end">Mes '+a.rows.length+'</text>';
+}
+el('simulate-pair').onclick=()=>{
+  const opts={scenario:el('trial-country').value,rules:Number(el('trial-rules').value),
+    months:Number(el('trial-length').value),seed:el('trial-seed').valueAsNumber};
+  try{
+    const [a,b]=['plan-a','plan-b'].map(id=>playPolicy(createGame,{...opts,policy:el(id).value}));
+    const first=a.rows.findIndex((r,i)=>r.wealth!==b.rows[i].wealth);
+    const outcome=dominates(a.summary,b.summary)?'A':dominates(b.summary,a.summary)?'B':null;
+    el('trial-status').textContent=(first===-1?'Mismo patrimonio mes a mes. ':'Primera diferencia patrimonial en el mes '+(first+1)+'. ')+
+      (outcome?outcome+' mejora al menos un indicador sin empeorar los demás en patrimonio, apoyo, actividad, sanidad, fuerza y meses con atrasos.':'Ninguna política domina en todos los indicadores evaluados.');
+    el('key-plans').innerHTML=[a,b].map((trial,i)=>'<span>'+(i?'B':'A')+' · '+policies[trial.summary.policy][0]+'</span>').join('');
+    plotPair(a,b);
+    const metrics=[['wealth','Patrimonio final'],['cash','Caja final'],['minCash','Caja mínima'],['debt','Deuda'],
+      ['pending','Pendiente'],['arrearsMonths','Meses con atrasos'],['support','Apoyo medio (%)'],['activity','Actividad media'],
+      ['services','Sanidad media (%)'],['power','Fuerza media'],...(opts.months>=24?[['renewals','Reelecciones de '+Math.floor(opts.months/24)]]:[])];
+    el('trial-values').innerHTML=metrics.map(([key,title])=>'<tr><th scope="row">'+title+'</th>'+
+      [a,b].map(t=>'<td>'+fmt(Math.round(t.summary[key]*10)/10)+'</td>').join('')+'</tr>').join('');
+    el('trial-result').hidden=false;
+  }catch(error){
+    el('trial-result').hidden=true;
+    el('trial-status').textContent=error.message;
+  }
+};
