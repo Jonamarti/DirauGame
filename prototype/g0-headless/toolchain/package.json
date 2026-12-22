@@ -7,7 +7,12 @@
     "typecheck": "tsc -p ../tsconfig.json --noEmit",
     "check:imports": "node check-imports.mjs",
     "test:imports": "node --test check-imports.test.mjs",
-    "verify:g0-fixture": "npm run typecheck && npm run check:imports && npm run test:imports"
+    "verify:g0-fixture": "npm run typecheck && npm run check:imports && npm run test:imports",
+    "test:quality": "node --test quality.test.mjs",
+    "lint": "node quality.mjs lint",
+    "format:check": "node quality.mjs format",
+    "typecheck:candidate": "tsc -p ../../g1-integration --noEmit && tsc -p ../../g1-storage --noEmit",
+    "check:fast": "npm run lint && npm run format:check && node ../../g1-validation/architecture.mjs && npm run typecheck:candidate"
   },
   "devDependencies": { "typescript": "5.9.3" }
 }
