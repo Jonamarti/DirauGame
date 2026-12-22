@@ -30,11 +30,11 @@ function query(raw: unknown, path: string): Query {
   const kind = (raw as Record<string, unknown>).kind;
   if (kind === 'score' || kind === 'accepted-count' || kind === 'rng-word' || kind === 'event-count') {
     object(raw, ['kind'], path);
-    return { kind };
+    return Object.freeze({ kind });
   }
   if (kind === 'event-delta' || kind === 'command-status') {
     const o = object(raw, ['kind', 'cause'], path);
-    return { kind, cause: identifier(o.cause, path + '.cause') };
+    return Object.freeze({ kind, cause: identifier(o.cause, path + '.cause') });
   }
   return invalid(path + '.kind');
 }
@@ -82,34 +82,82 @@ function observe(q: Query, state: State, events: readonly Event[], statuses: Rea
     case 'command-status': return statuses.get(q.cause);
   }
 }
-export function runLab(text: string) {
+type Info = Readonly<{ id: string; version: 1; rules: string; seed: number }>;
+type Detail = Info & Readonly<{ tick: number; assertionId: string; query: Query; expected: number | Status; checked: number }>;
+export type LabResult = Readonly<
+  { status: 'invalid_fixture'; path: string } |
+  (Info & { status: 'unsupported_rules'; available: string }) |
+  (Detail & { status: 'not_exercised' }) |
+  (Detail & { status: 'assertion_failed'; observed: number | Status }) |
+  (Info & { status: 'passed'; ticks: number; checked: number; state: State; events: readonly Event[] })
+>;
+type Receipt = Readonly<{ id: string; scheduleTick: number; sequence: number; status: Status }>;
+export type LabFrame = Readonly<{
+  scheduleTick: number | null; duration: number | null; state: State | null;
+  events: readonly Event[]; receipts: readonly Receipt[]; checked: number; result: LabResult | null;
+}>;
+function unavailable(result: LabResult): LabFrame {
+  return Object.freeze({ scheduleTick: null, duration: null, state: null, events: Object.freeze([]), receipts: Object.freeze([]), checked: 0, result });
+}
+// One execution path for headless and interactive inspection. The generator
+// runs only until the next publication boundary; no future ticks are computed.
+function* execute(text: string): Generator<LabFrame, void, void> {
   let fixture: Fixture;
   try {
     if (typeof text !== 'string' || text.length > MAX_TEXT) invalid('text or size');
     fixture = parse(JSON.parse(text));
   } catch (error) {
-    return { status: 'invalid_fixture' as const, path: error instanceof RangeError ? error.message : 'json' };
+    yield unavailable(Object.freeze({ status: 'invalid_fixture', path: error instanceof RangeError ? error.message : 'json' }));
+    return;
   }
-  const info = { id: fixture.id, version: fixture.version, rules: fixture.rules, seed: fixture.seed };
-  if (fixture.rules !== RULES) return { status: 'unsupported_rules' as const, ...info, available: RULES };
+  const info: Info = { id: fixture.id, version: fixture.version, rules: fixture.rules, seed: fixture.seed };
+  if (fixture.rules !== RULES) {
+    yield unavailable(Object.freeze({ status: 'unsupported_rules', ...info, available: RULES }));
+    return;
+  }
   let state = newState(fixture.seed), checked = 0, index = 0;
-  const statuses = new Map<string, Status>(), events: Event[] = [];
+  const statuses = new Map<string, Status>(), events: Event[] = [], receipts: Receipt[] = [];
   for (let tick = 0; tick <= fixture.ticks; tick++) {
     // LAB schedule tick is distinct from the toy kernel's accepted-action counter.
     while (fixture.actions[index]?.tick === tick) {
       const a = fixture.actions[index++]!;
       const result = apply(state, { id: a.id, units: a.units });
       state = result.state; statuses.set(a.id, result.kind);
+      receipts.push(Object.freeze({ id: a.id, scheduleTick: tick, sequence: a.sequence, status: result.kind }));
       if (result.kind === 'accepted') events.push(result.event);
     }
+    let result: LabResult | null = null;
     for (const a of fixture.assertions) {
       if (a.tick !== tick) continue;
       const observed = observe(a.query, state, events, statuses);
       const detail = { ...info, tick, assertionId: a.id, query: a.query, expected: a.expected, checked };
-      if (observed === undefined) return { status: 'not_exercised' as const, ...detail };
-      if (observed !== a.expected) return { status: 'assertion_failed' as const, ...detail, observed };
+      if (observed === undefined) { result = Object.freeze({ status: 'not_exercised', ...detail }); break; }
+      if (observed !== a.expected) { result = Object.freeze({ status: 'assertion_failed', ...detail, observed }); break; }
       checked++;
     }
+    const publishedEvents = Object.freeze([...events]);
+    if (!result && tick === fixture.ticks) result = Object.freeze({ status: 'passed', ...info, ticks: fixture.ticks, checked, state, events: publishedEvents });
+    yield Object.freeze({ scheduleTick: tick, duration: fixture.ticks, state, events: publishedEvents, receipts: Object.freeze([...receipts]), checked, result });
+    if (result) return;
   }
-  return { status: 'passed' as const, ...info, ticks: fixture.ticks, checked, state, events };
+}
+export function createLabSession(text: string) {
+  let execution = execute(text);
+  function read(): LabFrame {
+    const next = execution.next();
+    if (next.done) throw new Error('LAB ended without publication');
+    return next.value;
+  }
+  let frame = read();
+  return Object.freeze({
+    snapshot: () => frame,
+    step: () => { if (!frame.result) frame = read(); return frame; },
+    reset: () => { execution = execute(text); frame = read(); return frame; },
+  });
+}
+export function runLab(text: string): LabResult {
+  const session = createLabSession(text);
+  let frame = session.snapshot();
+  while (!frame.result) frame = session.step();
+  return frame.result;
 }
