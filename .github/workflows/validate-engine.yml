@@ -1,0 +1,53 @@
+name: Validate engine candidate (manual only)
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Reviewed DIRAU candidate commit (40 lowercase hex digits)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dirau-engine-validation-${{ inputs.candidate_sha }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Validate requested SHA
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Expected a full commit SHA'; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+      - name: Confirm exact candidate
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test -f prototype/g1-validation/verify.mjs
+          printf 'DIRAU candidate SHA: %s\n' "$CANDIDATE_SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Install pinned engine and browser tooling
+        run: |
+          npm --prefix prototype/g0-headless/toolchain ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/dirau-engine-browser" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+      - name: Run full candidate validation without deployment
+        run: |
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/dirau-engine-browser/node_modules/playwright-core/index.mjs"
+          export CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -f "$PLAYWRIGHT_MODULE"
+          test -x "$CHROMIUM_EXECUTABLE"
+          "$CHROMIUM_EXECUTABLE" --version
+          node prototype/g1-validation/verify.mjs
