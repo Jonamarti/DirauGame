@@ -1,0 +1,9 @@
+# Propuesta de CI manual del motor
+
+[#31](https://github.com/Jonamarti/DirauGame/issues/31). Workflow independiente de ci-preview.yml; sólo workflow_dispatch, Linux ubuntu-24.04 estándar, permisos contents: read, sin secretos, sin credenciales persistidas, sin artefactos, despliegue o cambios de Pages. Tiempo máximo de job: 18 minutos. No autoriza gasto ni lanzamiento automático.
+
+Se propone revisar e incorporar únicamente este workflow en la rama predeterminada para habilitar el disparo manual. No es necesario fusionar el motor candidato: el workflow recibe un SHA completo previamente revisado, comprueba el SHA exacto tras checkout y ejecuta el verificador de esa revisión. GitHub requiere que el workflow manual exista en la rama predeterminada para habilitar su ejecución. Revisar la configuración y condiciones de uso gratuito antes de activarlo. No ejecutar código de commits no revisados.
+
+Primer candidato propuesto: [PR #87](https://github.com/Jonamarti/DirauGame/pull/87), SHA `9adc2ac44277d9421ab22736e5dd35310843c369`. Una vez aprobada e incorporada la receta, abrir Actions → Validate engine candidate (manual only) → Run workflow, introducir ese SHA exacto y lanzar una sola ejecución autorizada. No seleccionar un SHA nuevo sin revisión. Los logs deben registrar SHA, versiones, Chromium y el resultado DIRAU_VALIDATION. Un resultado verde no aprueba G0/G1; seguir la matriz de aceptación de #87.
+
+El lock del candidato fija TypeScript y Node; Playwright Core se fija en la versión usada por el CI existente. La versión real de Chrome del runner se registra (no se fija el binario ni se certifica Android físico). La receta no amplía la cobertura por sí sola. En este corte se comprobó sintaxis YAML, único disparador manual, permisos y sintaxis Bash de los cuatro bloques; no se ha ejecutado Actions ni validado instalación o navegador. Pendiente aprobación y ejecución real. No se toca el workflow de Pages.
