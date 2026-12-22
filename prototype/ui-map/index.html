@@ -52,18 +52,101 @@
   #freight{font-size:1.2rem}
   @media(min-width:46rem){#haul{grid-template-columns:1fr 1fr;align-items:center}}
   .map-label{paint-order:stroke;stroke:#ffffffbd;stroke-width:2.5px}
+  header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding-block:1rem}
+  header label{border:none;min-height:auto;padding:0;font-size:.85rem;font-weight:700}
+  #version{max-width:100%}header>div{min-width:0}
+  #version-note{color:var(--muted);margin:0 0 1rem}
+  .tabs{gap:.35rem}.tabs button{flex:auto;font-weight:650}
+  [role=tab][aria-selected=true],button[data-go]{background:#145548;color:white}
+  .hero{background:#153f3d;color:#fff;border:0}
+  .hero .tag,.hero small{color:#c3dfd8}
+  #mandate{font:normal clamp(3.6rem,7vw,5.3rem)/1.2 Georgia,serif;color:#fff2cd}
+  .hero .bar{height:1rem}.hero .bar i{background:#75cba3}.hero .bar b{background:#f08561}
+  #open-route{margin-top:1rem}
+  .metric{display:grid;grid-template-columns:6rem 1fr 4.5rem;width:100%;align-items:center;gap:.5rem;border:0;border-bottom:1px solid #e6ebe7;border-radius:0;text-align:left;padding:.3rem 0}
+  .metric:hover{background:#eef6f1}.metric strong{text-align:right;white-space:nowrap}
+  .group{background:#f3f5ef;padding:1rem;border-radius:.75rem}
+  .group h3{margin:0}.group button{margin:.25rem .25rem 0 0}
+  .group:focus{outline:3px solid #185284}
+  #world-panel svg{max-height:55vh}
+  #runs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;margin-block:1rem}
+  #runs h3{margin:.2rem 0}#runs ol{padding-left:1.6rem}
+  #runs li{padding:.15rem 0}#runs li.changed{color:#923917;font-weight:700}
+  #runs article{padding:.8rem;background:#f2f4ee;border-radius:.75rem}
+  #runs article.current{box-shadow:inset 0 0 0 2px var(--ink)}
+  #lab-panel details{border-top:1px solid var(--line);padding-top:1rem}
+  summary{cursor:pointer;font-weight:700;min-height:44px}
+  @media(max-width:32rem){.metric{grid-template-columns:5rem 1fr 4rem;font-size:.92rem}}
 </style>
 <main>
 <header>
-  <span class="tag">Prototipo · datos ficticios</span>
-  <h1>DIRAU</h1>
-  <p>Observa los apoyos de cada provincia y prueba la ruta del hierro en Ría.</p>
+  <div><span class="tag">República de muestra · Prototipo</span><h1>DIRAU</h1></div>
+  <div><label for="version">Versión de juego</label><select id="version"></select></div>
 </header>
-<div class="tabs" role="tablist" aria-label="Modo de DIRAU">
-  <button type="button" id="game-tab" role="tab" aria-selected="true" aria-controls="game-panel">Juego</button>
-  <button type="button" id="lab-tab" role="tab" aria-selected="false" aria-controls="lab-panel" tabindex="-1">Laboratorio</button>
+<p id="version-note" role="status"></p>
+<div class="tabs" role="tablist" aria-label="Secciones de DIRAU">
+  <button id="overview-tab" role="tab" aria-selected="true" aria-controls="overview-panel">Resumen</button>
+  <button id="groups-tab" role="tab" aria-selected="false" aria-controls="groups-panel" tabindex="-1">Grupos de presión</button>
+  <button id="world-tab" role="tab" aria-selected="false" aria-controls="world-panel" tabindex="-1">Mundo</button>
+  <button id="game-tab" role="tab" aria-selected="false" aria-controls="game-panel" tabindex="-1">Estado</button>
+  <button id="lab-tab" role="tab" aria-selected="false" aria-controls="lab-panel" tabindex="-1">Laboratorio</button>
 </div>
-<div class="layout" id="game-panel" role="tabpanel" aria-labelledby="game-tab">
+<div class="layout" id="overview-panel" role="tabpanel" aria-labelledby="overview-tab">
+  <section class="panel hero">
+    <span class="tag">Encuesta nacional</span>
+    <h2>Apoyo al gobierno</h2>
+    <strong id="mandate"></strong>
+    <div class="bar" id="balance" aria-hidden="true"></div>
+    <p id="split"></p>
+    <small>Preferencias ficticias ponderadas por población. No son resultados electorales.</small>
+  </section>
+  <section class="panel">
+    <span class="tag">Indicadores</span>
+    <h2>Estado de la nación</h2>
+    <dl>
+      <div><dt>Población</dt><dd id="total"></dd></div>
+      <div><dt>Cobertura de servicios</dt><dd id="coverage"></dd></div>
+      <div><dt>Hierro entregado en Ría</dt><dd id="supply"></dd></div>
+    </dl>
+    <button data-go="game" id="open-route">Revisar la ruta del hierro</button>
+  </section>
+  <section class="panel">
+    <h2>Apoyo por provincia</h2>
+    <div id="ranking"></div>
+  </section>
+  <section class="panel">
+    <h2>Grupos de presión</h2>
+    <div id="interests"></div>
+    <small>Explora qué pide cada grupo y dónde se concentra.</small>
+  </section>
+</div>
+<section class="panel" id="groups-panel" role="tabpanel" aria-labelledby="groups-tab" hidden>
+  <span class="tag">Intereses y territorio</span>
+  <h2>Grupos de presión</h2>
+  <p>En esta encuesta cada zona se asocia a una actividad. El porcentaje mide el respaldo al gobierno entre sus residentes. La influencia política queda pendiente.</p>
+  <div class="layout" id="group-list"></div>
+</section>
+<section class="panel" id="world-panel" role="tabpanel" aria-labelledby="world-tab" hidden>
+  <span class="tag">Vista regional · Geografía ficticia</span>
+  <h2>Mapa del mundo</h2>
+  <svg viewBox="0 0 640 284" role="img" aria-label="DIRAU entre dos territorios vecinos sin simulación">
+    <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#9bbebf" fill="none"/></pattern></defs>
+    <rect width="640" height="284" fill="#c6e2e3"/><rect width="640" height="284" fill="url(#grid)"/>
+    <g fill="#e1cfaa" stroke="#997e56" stroke-width="2">
+      <path d="M0 0H232L201 62 159 76 150 136 96 156 78 206 15 189 0 235Z"/>
+      <path d="M640 0H524L505 42 551 72 516 107 488 169 511 221 462 284H640Z"/>
+      <path d="m105 243 29-19 27 33-38 8Z"/>
+    </g>
+    <g id="world-state" transform="translate(143 20)" style="cursor:pointer"></g>
+    <g font-size="21" font-family="Georgia,serif" text-anchor="middle" pointer-events="none">
+      <text x="85" y="78">Oria</text><text x="568" y="179">Lume</text>
+      <text x="309" y="151" fill="white" font-weight="bold">DIRAU</text>
+    </g>
+  </svg>
+  <p>Oria y Lume sirven de referencia geográfica. Solo DIRAU tiene datos provinciales.</p>
+  <button data-go="game">Explorar DIRAU</button>
+</section>
+<div class="layout" id="game-panel" hidden role="tabpanel" aria-labelledby="game-tab">
   <section class="panel" aria-labelledby="map-title">
     <h2 id="map-title">Mapa provincial</h2>
     <select id="layer" aria-label="Apoyo mostrado en el mapa">
@@ -144,8 +227,8 @@
     <form id="haul">
       <label for="trucks">Camiones disponibles <strong id="fleet"></strong></label>
       <input id="trucks" type="range" min="0" max="10" value="1">
-      <label><input id="hub" type="checkbox"> Ampliar el centro de 60 a 100 t</label>
-      <label><input id="dock" type="checkbox"> Ampliar el puerto de 80 a 100 t</label>
+      <label><input id="hub" type="checkbox"> <span id="hub-label"></span></label>
+      <label><input id="dock" type="checkbox"> <span id="dock-label"></span></label>
       <button id="reset-haul" type="button">Restablecer ruta</button>
     </form>
     <div id="route"></div>
@@ -153,7 +236,14 @@
   </section>
 </div>
 <section class="panel" id="lab-panel" role="tabpanel" aria-labelledby="lab-tab" tabindex="0" hidden>
-  <h2>Comparar reglas</h2>
+  <span class="tag">Ría · Prueba de cuatro semanas</span>
+  <h2>Un pedido, distintas reglas</h2>
+  <p>Compara todas las versiones con el mismo plan. Cada semana se piden 100 t nuevas. Lo que no llega queda en origen y no se acumula.</p>
+  <ol><li>Un camión disponible.</li><li>Diez camiones disponibles.</li><li>Diez camiones y centro ampliado.</li><li>Diez camiones y ambas ampliaciones.</li></ol>
+  <button id="run-all">Ejecutar todas las versiones</button>
+  <div id="runs" aria-live="polite"></div>
+  <details><summary>Prueba de repetición con semilla 42</summary>
+
   <p><strong>Experimento ficticio.</strong> Control y variante empiezan con 100 puntos y semilla 42. Ambos reciben la misma secuencia de cinco turnos, incluida la decisión de invertir en el turno 3.</p>
   <p>Sólo la variante «Bonificación de inversión» suma 8 puntos en ese turno. No es una regla de DIRAU.</p>
   <div class="lab-actions">
@@ -167,13 +257,15 @@
   </div>
   <p id="comparison" role="status">Pulsa Comparar para ejecutar el ejemplo.</p>
   <ol id="trace" aria-label="Resultados por turno"></ol>
+  </details>
 </section>
 </main>
+<script id="catalog" type="application/json">[]</script>
 <script>
   const provinces={
-    alto:['Alto','12.400 personas','72 %','Montaña'],bosque:['Bosque','8.500 personas','61 %','Bosque interior'],
-    ria:['Ría','21.600 personas','80 %','Estuario'],valle:['Valle','16.900 personas','76 %','Valle agrícola'],
-    costa:['Costa','19.200 personas','68 %','Litoral']
+    alto:['Alto',12400,72,'Montaña'],bosque:['Bosque',8500,61,'Bosque interior'],
+    ria:['Ría',21600,80,'Estuario'],valle:['Valle',16900,76,'Valle agrícola'],
+    costa:['Costa',19200,68,'Litoral']
   };
   const labels=[...document.querySelectorAll('.map-label text')];
   const shapes=[...document.querySelectorAll('[data-province]')];
@@ -189,11 +281,83 @@
     costa: [['town','Comercio',50,58,14],['port','Astilleros',50,46,22]]
   };
   const byId = id => document.getElementById(id);
+  const number = n => n.toLocaleString('es-ES',{maximumFractionDigits:1});
+  const percent = n => number(n)+' %';
+  const zones = Object.entries(survey).flatMap(([key,areas])=>
+    areas.map(([art,name,weight,gov,reb])=>({
+      key,art,name,gov,reb,people:provinces[key][1]*weight/100,coverage:provinces[key][2]
+    })));
+  function aggregate(rows){
+    const people = rows.reduce((sum,z)=>sum+z.people,0);
+    const mean = field => rows.reduce((sum,z)=>sum+z.people*z[field],0)/people;
+    return {people,gov:mean('gov'),reb:mean('reb'),coverage:mean('coverage')};
+  }
+  const regions = Object.fromEntries(Object.keys(provinces).map(key=>
+    [key,aggregate(zones.filter(z=>z.key===key))]));
+  const national = aggregate(zones);
+  byId('mandate').textContent=percent(national.gov);
+  byId('balance').innerHTML='<i style="width:'+national.gov+'%"></i><b style="width:'+national.reb+'%"></b>';
+  byId('split').textContent='Insurgencia '+percent(national.reb)+' · Sin alinear '+percent(100-national.gov-national.reb);
+  byId('total').textContent=number(national.people);
+  byId('coverage').textContent=percent(national.coverage);
+  function openView(name,target){
+    const tab=byId(name+'-tab');
+    activate(tab);
+    (target||tab).focus();
+  }
+  function visit(key){
+    select(key);
+    openView('game',controls.find(c=>c.value===key));
+  }
+  function metric(parent,name,value,action){
+    const button=document.createElement('button');
+    button.className='metric';
+    button.innerHTML='<span>'+name+'</span><span class="bar"><i style="width:'+value+'%"></i></span><strong>'+percent(value)+'</strong>';
+    button.onclick=action;
+    byId(parent).append(button);
+  }
+  for(const [key,region] of Object.entries(regions).sort((a,b)=>b[1].gov-a[1].gov)){
+    metric('ranking',provinces[key][0],region.gov,()=>visit(key));
+  }
+  const interests=[
+    ['Agricultura',['farm'],'Acceso a mercados para las cosechas.'],
+    ['Industria',['works'],'Suministro regular de materias primas.'],
+    ['Puertos',['port'],'Más capacidad de descarga.'],
+    ['Comercio',['town'],'Rutas fiables entre provincias.'],
+    ['Forestal',['forest'],'Mantenimiento de caminos rurales.']
+  ];
+  for(const [title,arts,request] of interests){
+    const rows=zones.filter(z=>arts.includes(z.art));
+    const stats=aggregate(rows);
+    const card=document.createElement('article');
+    card.tabIndex=-1;
+    card.className='group';
+    card.innerHTML='<h3>'+title+'</h3><p>'+number(stats.people)+' residentes · '+percent(stats.gov)+' de apoyo</p><p>'+request+'</p>';
+    for(const z of rows){
+      const link=document.createElement('button');
+      link.textContent=provinces[z.key][0]+' · '+z.name;
+      link.onclick=()=>visit(z.key);
+      card.append(link);
+    }
+    byId('group-list').append(card);
+    metric('interests',title,stats.gov,()=>openView('groups',card));
+  }
+  for(const shape of shapes){
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',shape.getAttribute('d'));
+    path.setAttribute('fill','#186854');
+    path.setAttribute('stroke','#91bbaa');
+    byId('world-state').append(path);
+  }
+  byId('world-state').onclick=()=>openView('game');
+  for(const link of document.querySelectorAll('[data-go]')){
+    link.onclick=()=>openView(link.dataset.go,link.id==='open-route'?byId('trucks'):null);
+  }
   function paintMap(){
     const column = Number(byId('layer').value);
     shapes.forEach((shape,i)=>{
       const key = shape.dataset.province;
-      const share = survey[key].reduce((sum,z)=>sum+z[2]*z[column],0)/100;
+      const share = column===3?regions[key].gov:regions[key].reb;
       shape.style.fill = column === 3 ? 'hsl(160 38% '+(99-share*.8)+'%)'
         : 'hsl(14 74% '+(98-share*1.9)+'%)';
       controls[i].setAttribute('aria-description',byId('layer').selectedOptions[0].text+' '+share+' %');
@@ -225,10 +389,65 @@
     const bottlenecks = limits.filter(([,capacity])=>capacity===delivered && delivered<order);
     return {delivered, pending:order-delivered, bottlenecks, limits};
   }
+  const principal=Object.freeze({id:'principal',label:'Principal',hub:60,port:80});
+  const versions=[principal,...JSON.parse(byId('catalog').textContent).map(entry=>Object.freeze({...principal,...entry}))];
+  const version=byId('version');
+  const requested=new URLSearchParams(location.search).get('version');
+  for(const item of versions)version.add(new Option(item.label,item.id));
+  const activeVersion=()=>versions[version.selectedIndex];
+  const describe=item=>'Centro '+item.hub+' t · Puerto '+item.port+' t';
+  const inputs=new Map();
+  function switchVersion(id){
+    const current=versions.find(v=>v.id===id)||principal;
+    version.value=current.id;
+    byId('version-note').textContent=(id && id!==current.id?'Versión retirada o desconocida. ':'')+
+      current.label+' · '+describe(current)+' · Datos ficticios';
+    const state=inputs.get(current.id);
+    byId('trucks').value=state?.trucks??1;
+    byId('hub').checked=state?.hub??false;
+    byId('dock').checked=state?.dock??false;
+    for(const [key,field] of [['hub','hub'],['dock','port']]){
+      byId(key).disabled=current[field]===100;
+      byId(key+'-label').textContent=(field==='hub'?'Centro':'Puerto')+
+        (current[field]===100?' al máximo (100 t)':' de '+current[field]+' a 100 t');
+    }
+    refreshFreight();
+    if(byId('runs').childElementCount)compareVersions();
+  }
+  version.onchange=()=>switchVersion(version.value);
+  function simulate(item,{trucks,hub,dock}){
+    return shipment(trucks,hub?100:item.hub,dock?100:item.port);
+  }
+  function compareVersions(){
+    const plan=[{trucks:1},{trucks:10},{trucks:10,hub:true},{trucks:10,hub:true,dock:true}];
+    const baseline=plan.map(input=>simulate(principal,input).delivered);
+    byId('runs').replaceChildren(...versions.map(item=>{
+      const card=document.createElement('article');
+      card.dataset.version=item.id;
+      card.classList.toggle('current',item===activeVersion());
+      const rows=plan.map(input=>simulate(item,input));
+      const first=rows.findIndex((r,i)=>r.delivered!==baseline[i]);
+      const total=rows.reduce((sum,r)=>sum+r.delivered,0);
+      card.innerHTML='<h3>'+item.label+'</h3><small>'+describe(item)+'</small><ol>'+
+        rows.map((r,i)=>'<li class="'+(r.delivered!==baseline[i]?'changed':'')+'">'+r.delivered+' t · '+
+          (r.bottlenecks.map(([name])=>name).join(' y ')||'Completo')+'</li>').join('')+
+        '</ol><strong>'+total+' de 400 t</strong><p>'+
+        (item===principal?'Referencia':first===-1?'Mismas entregas':'Primera diferencia en la semana '+(first+1))+'</p>';
+      const button=document.createElement('button');
+      button.textContent='Probar '+item.label;
+      button.onclick=()=>{switchVersion(item.id);openView('game',byId('trucks'))};
+      card.append(button);
+      return card;
+    }));
+  }
+  byId('run-all').onclick=compareVersions;
   function refreshFreight(){
     const trucks = Number(byId('trucks').value);
     byId('fleet').textContent = trucks;
-    const result = shipment(trucks,byId('hub').checked?100:60,byId('dock').checked?100:80);
+    const input={trucks,hub:byId('hub').checked,dock:byId('dock').checked};
+    inputs.set(activeVersion().id,input);
+    const result=simulate(activeVersion(),input);
+    byId('supply').textContent=result.delivered+' de 100 t';
     byId('route').innerHTML = result.limits.map(([name,capacity])=>
       '<div>'+name+'<br><strong>'+capacity+' t</strong></div>').join('');
     byId('freight').textContent = result.delivered+' t entregadas · '+result.pending+' t pendientes';
@@ -236,11 +455,13 @@
   }
   byId('haul').oninput = refreshFreight;
   byId('reset-haul').onclick = ()=>{byId('haul').reset(); refreshFreight()};
-  refreshFreight();
+  switchVersion(requested);
   function select(id){
     if(!Object.hasOwn(provinces,id))return;
     showZones(id);
-    fields.forEach((field,i)=>field.textContent=provinces[id][i]);
+    const [name,people,coverage,land]=provinces[id];
+    const values=[name,number(people)+' personas',percent(coverage),land];
+    fields.forEach((field,i)=>field.textContent=values[i]);
     controls.forEach(input=>input.checked=input.value===id);
     shapes.forEach((shape,i)=>{
       const active=shape.dataset.province===id;

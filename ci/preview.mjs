@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const completed = new Set(['success','failure']);
@@ -14,12 +14,36 @@ export function renderBadge(unit,browser,sha) {
     '<strong>Experimental, no estable: '+label+'</strong><br>Unitaria: '+unit+' · Navegador: '+browser+
     ' · Revisión: <code>'+sha.slice(0,12)+'</code></aside>';
 }
-export async function buildPreview({output,unit,browser,sha}) {
+const experiments = new URL('../prototype/ui-map/experiments/',import.meta.url);
+export async function catalog(directory=experiments) {
+  const versions=[];
+  const labels=new Set(['principal']);
+  for(const name of (await readdir(directory)).sort()){
+    if(!name.endsWith('.json'))continue;
+    if(!/^[a-z][a-z0-9-]{0,30}\.json$/.test(name))throw Error('Invalid experiment: '+name);
+    const entry=JSON.parse(await readFile(new URL(name,directory),'utf8'));
+    const {id,label,...changes}=entry;
+    const keys=Object.keys(changes), field=keys[0];
+    if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,30}$/.test(id)||id==='principal'||name!==id+'.json'||
+       typeof label!=='string'||!/^[\p{L} 0-9-]{1,36}$/u.test(label)||!label.trim()||labels.has(label.trim().toLowerCase())||
+       keys.length!==1||!['hub','port'].includes(field)||!Number.isInteger(changes[field])||
+       changes[field]<0||changes[field]>100||changes[field]===(field==='hub'?60:80)){
+      throw Error('Invalid experiment: '+name);
+    }
+    labels.add(label.trim().toLowerCase());
+    versions.push(entry);
+  }
+  return versions;
+}
+export async function buildPreview({output,unit,browser,sha,directory}) {
   const badge=renderBadge(unit,browser,sha);
   const input=await readFile('prototype/ui-map/index.html','utf8');
   if (!input.includes('<main>')) throw new Error('unexpected preview source');
+  const marker='<script id="catalog" type="application/json">[]</script>';
+  if(!input.includes(marker))throw Error('Missing catalog marker');
+  const packaged=input.replace(marker, marker.replace('[]', JSON.stringify(await catalog(directory))));
   const dir=join(output,'preview'); await mkdir(dir,{recursive:true});
-  await writeFile(join(dir,'index.html'),input.replace('<main>',badge+'\n<main>'),'utf8');
+  await writeFile(join(dir,'index.html'),packaged.replace('<main>',badge+'\n<main>'),'utf8');
   await writeFile(join(output,'index.html'),'<!doctype html><html lang="es"><meta charset="utf-8"><title>DIRAU · Preview</title><p><a href="./preview/">Abrir la vista de pruebas de DIRAU</a>. No hay versión estable en este sitio.</p></html>','utf8');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

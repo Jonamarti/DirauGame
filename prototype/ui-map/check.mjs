@@ -1,4 +1,9 @@
 import test from 'node:test';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {buildPreview,catalog} from '../../ci/preview.mjs';
 import assert from 'node:assert/strict';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url=new URL('./index.html',import.meta.url).href;
@@ -10,6 +15,7 @@ for(const width of [320,390])test('touch and layout at '+width,async()=>{
   p.on('pageerror',e=>errors.push(String(e)));
   p.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
   await p.goto(url);
+  await p.locator('#game-tab').tap();
   assert.equal(await p.getByRole('radio').count(),5);
   assert.equal(await p.locator('svg .province').count(),5);
   assert.equal(await p.getByRole('heading',{name:'Alto',exact:true}).count(),1);
@@ -27,7 +33,10 @@ test('native keyboard, visible group focus, text and contrast',async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
  try{
   const p=await b.newPage({viewport:{width:320,height:760}});await p.goto(url);
-  await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'game-tab');
+  await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'version');
+  await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'overview-tab');
+  await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'game-tab');
   await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'layer');
   await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.value),'alto');
   assert.equal(await p.locator('label').filter({hasText:'Alto'}).evaluate(x=>getComputedStyle(x).outlineWidth),'3px');
@@ -48,7 +57,8 @@ test('accessible tabs, deterministic comparison and no change to the game',async
    for(const key of ['localStorage','sessionStorage','indexedDB'])Object.defineProperty(window,key,{get(){throw Error('Storage access: '+key)}});
   });
   await p.goto(url);
-  const game=p.getByRole('tab',{name:'Juego'}),lab=p.getByRole('tab',{name:'Laboratorio'});
+  const game=p.getByRole('tab',{name:'Estado'}),lab=p.getByRole('tab',{name:'Laboratorio'});
+  await game.tap();
   assert.equal(await game.getAttribute('aria-selected'),'true');
   await p.getByRole('radio',{name:'Costa'}).tap();
   await game.focus();await p.keyboard.press('ArrowRight');
@@ -56,6 +66,7 @@ test('accessible tabs, deterministic comparison and no change to the game',async
   assert.equal(await p.evaluate(()=>document.activeElement.id),'lab-tab');
   assert.equal(await p.getByRole('radio').count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+  await p.locator('summary').tap();
   const button=p.getByRole('button',{name:'Comparar'}), summary=p.locator('#comparison'), trace=p.locator('#trace');
   await button.tap();
   assert.match(await summary.textContent(),/Turno 3.*120.*128/);
@@ -67,12 +78,12 @@ test('accessible tabs, deterministic comparison and no change to the game',async
   assert.match(await summary.textContent(),/Pulsa Comparar/);
   await button.tap();
   assert.match(await summary.textContent(),/Sin divergencias/);
-  await lab.focus();await p.keyboard.press('Home');
+  await lab.focus();await p.keyboard.press('ArrowLeft');
   assert.equal(await game.getAttribute('aria-selected'),'true');
   assert.equal(await p.locator('#details').textContent(),'Costa');
   assert.ok(await p.getByRole('radio',{name:'Costa'}).isChecked());
   await lab.tap();assert.equal(await lab.getAttribute('aria-selected'),'true');
-  await p.reload();assert.equal(await game.getAttribute('aria-selected'),'true');
+  await p.reload();assert.equal(await p.locator('#overview-tab').getAttribute('aria-selected'),'true');
   assert.deepEqual(errors,[]);
  }finally{await b.close()}
 });
@@ -81,6 +92,7 @@ test('provincial survey and constrained iron deliveries',async()=>{
   try {
     const p=await b.newPage({viewport:{width:390,height:840},hasTouch:true});
     await p.goto(url);
+    await p.locator('#game-tab').tap();
     const labels=p.locator('.map-label text');
     assert.deepEqual(await labels.allTextContents(),['Alto 51%','Bosque 49%','Ría 50%','Valle 66%','Costa 52%']);
     await p.locator('#layer').selectOption('4');
@@ -103,4 +115,108 @@ test('provincial survey and constrained iron deliveries',async()=>{
     await slider.fill('6'); await check(60,/Centro y Flota/);
     assert.equal(await p.locator('#details').textContent(),'Ría');
   } finally { await b.close(); }
+});
+
+test('summary, interest groups and map share the same provincial data',async()=>{
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try {
+    const p=await b.newPage({viewport:{width:320,height:780}});
+    await p.goto(url);
+    assert.equal(await p.locator('#total').textContent(),'78.600');
+    assert.equal(await p.locator('#mandate').textContent(),'54 %');
+    assert.equal(await p.locator('#coverage').textContent(),'72,9 %');
+    assert.match(await p.locator('#split').textContent(),/16,2 %.*29,8 %/);
+    await p.locator('#interests button').filter({hasText:'Industria'}).click();
+    assert.match(await p.locator('.group:focus').textContent(),/16.360 residentes/);
+    await p.getByRole('button',{name:'Ría · Industria'}).click();
+    assert.equal(await p.locator('#details').textContent(),'Ría');
+    await p.locator('#world-tab').click();
+    await p.locator('#world-state path').first().click();
+    assert.ok(await p.getByRole('radio',{name:'Ría'}).isChecked());
+    await p.locator('#overview-tab').click();
+    await p.locator('#ranking button').first().click();
+    assert.equal(await p.locator('#details').textContent(),'Valle');
+    for(const tab of await p.getByRole('tab').all()){
+      await tab.click();
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    }
+    const totals=await p.evaluate(()=>interests.map(([,arts])=>{
+      const group=zones.filter(z=>arts.includes(z.art));
+      return [aggregate(group).people,aggregate(group).gov];
+    }));
+    assert.equal(totals.reduce((sum,[people])=>sum+people,0),78600);
+    assert.equal(totals.reduce((sum,[people,gov])=>sum+people*gov,0),4242700);
+  } finally {await b.close()}
+});
+
+test('Pages package exercises every registered version and resets retired links',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-version-browser-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  const settings={output,unit:'success',browser:'success',sha:'a'.repeat(40)};
+  await buildPreview(settings);
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const entries=[{id:'principal'},...await catalog()];
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780}});
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    await p.goto(packaged);
+    assert.equal(await p.locator('#version option').count(),entries.length);
+    await p.locator('#lab-tab').click();
+    await p.locator('#run-all').click();
+    const results=await p.locator('#runs').textContent();
+    assert.equal(await p.locator('#runs article').count(),entries.length);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    for(const {id,hub=60,port=80} of entries){
+      const card=p.locator('[data-version="'+id+'"]');
+      const expected=[Math.min(10,hub,port),Math.min(hub,port),port,100];
+      assert.deepEqual(await card.locator('li').evaluateAll(nodes=>nodes.map(n=>parseInt(n.textContent))),expected);
+      const first=expected.findIndex((v,i)=>v!==[10,60,80,100][i]);
+      if(first>=0)assert.match(await card.textContent(),new RegExp('semana '+(first+1)));
+      await card.getByRole('button').click();
+      assert.equal(await p.locator('#version').inputValue(),id);
+      assert.equal(await p.locator('#trucks').inputValue(),'1');
+      for(const dock of [false,true])for(const center of [false,true])for(let n=0;n<=10;n++){
+        const [delivered,pending]=await p.evaluate(([n,center,dock])=>{
+          byId('trucks').value=n;
+          byId('hub').checked=center&&!byId('hub').disabled;
+          byId('dock').checked=dock&&!byId('dock').disabled;
+          byId('trucks').dispatchEvent(new Event('input',{bubbles:true}));
+          return byId('freight').textContent.match(/\d+/g).map(Number);
+        },[n,center,dock]);
+        assert.equal(delivered,Math.min(n*10,center?100:hub,dock?100:port));
+        assert.equal(delivered+pending,100);
+      }
+      await p.locator('#trucks').fill(id==='principal'?'4':'7');
+      await p.locator('#lab-tab').click();
+    }
+    await p.locator('#version').selectOption('principal');
+    await p.locator('#run-all').click();
+    assert.equal(await p.locator('#runs').textContent(),results);
+    assert.equal(await p.locator('#trucks').inputValue(),'4');
+    assert.equal(await p.locator('#supply').textContent(),'40 de 100 t');
+    const last=entries.at(-1).id;
+    await p.goto(packaged+'?version='+last);
+    assert.equal(await p.locator('#version').inputValue(),last);
+    // Keep the behavioral regression even after the public trials are retired.
+    const directory=pathToFileURL(output+'/');
+    for(const entry of [{id:'a',label:'A',hub:90},{id:'b',label:'B',port:100}]){
+      await writeFile(join(output,entry.id+'.json'),JSON.stringify(entry));
+    }
+    await buildPreview({...settings,directory});
+    await p.goto(packaged+'?version=a');
+    await p.locator('#lab-tab').click();
+    await p.locator('#run-all').click();
+    assert.deepEqual(await p.locator('#runs strong').allTextContents(),['250 de 400 t','270 de 400 t','270 de 400 t']);
+    assert.deepEqual(await p.locator('#runs article p').allTextContents(),
+      ['Referencia','Primera diferencia en la semana 2','Primera diferencia en la semana 3']);
+    for(const file of ['a.json','b.json'])await rm(join(output,file));
+    await buildPreview({...settings,directory});
+    await p.goto(packaged+'?version=b');
+    assert.equal(await p.locator('#version option').count(),1);
+    assert.equal(await p.locator('#version').inputValue(),'principal');
+    assert.match(await p.locator('#version-note').textContent(),/retirada/);
+    assert.deepEqual(errors,[]);
+  } finally {await b.close()}
 });
