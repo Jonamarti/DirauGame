@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "nation": {"id": "nation-a"},
+  "state": {"id": "state-a", "nationId": "nation-a", "regimeId": "regime-a", "territoryId": "territory-a", "populationId": "population-a", "governmentId": "government-a"},
+  "regime": {"id": "regime-a", "stateId": "state-a"},
+  "governments": [{"id": "government-a", "stateId": "state-a"}, {"id": "government-b", "stateId": "state-a"}],
+  "territory": {"id": "territory-a", "stateId": "state-a"},
+  "provinces": [
+    {"id": "province-1", "territoryId": "territory-a"},
+    {"id": "province-2", "territoryId": "territory-a"},
+    {"id": "province-3", "territoryId": "territory-a"},
+    {"id": "province-4", "territoryId": "territory-a"},
+    {"id": "province-5", "territoryId": "territory-a"}
+  ],
+  "population": {"id": "population-a", "territoryId": "territory-a", "total": 1000, "residents": [
+    {"provinceId": "province-1", "people": 300},
+    {"provinceId": "province-2", "people": 250},
+    {"provinceId": "province-3", "people": 200},
+    {"provinceId": "province-4", "people": 150},
+    {"provinceId": "province-5", "people": 100}
+  ]}
+}
