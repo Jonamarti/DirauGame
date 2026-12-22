@@ -54,5 +54,5 @@ try {
     for (const name of names) copyFileSync(path.join(root,dir,name),path.join(out,dir,name));
   }
   writeFileSync(path.join(out,'package.json'),'{"type":"module"}\n');
-  run(['--test',path.join(toolchain,'check-imports.test.mjs'),...Object.keys(assets).map(dir=>path.join(out,dir,'check.mjs'))]);
+  run(['--test','--test-reporter=tap',path.join(toolchain,'check-imports.test.mjs'),...Object.keys(assets).map(dir=>path.join(out,dir,'check.mjs'))]);
 } finally { rmSync(out,{recursive:true,force:true}); }
