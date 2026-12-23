@@ -1,10 +1,10 @@
-# Gabinete · simulación experimental 6
+# Gabinete · simulación experimental 7
 
 Prototipo jugable en la PR #93, aislado de los contratos de producto de #89. Refs #1, #39, #41–#49, #56 y #62. El alcance solicitado anticipa diplomacia, instrumentos financieros y autonomía para contrastarlos con la misma caja. No aprueba puertas ni cambia las reglas del motor de producción.
 
 ## Equilibrio
 
-El navegador abre una campaña con [reglas 6](COUNCIL.md) y crisis combinada. En Partida se elige otro escenario de crisis. El Laboratorio y la API mantienen las reglas 2 por defecto para reproducir los ensayos anteriores. Ver [empleo, precios y transporte](CRISIS.md).
+El navegador abre una campaña con [reglas 7](MARKET.md), que amplían el [gabinete de reglas 6](COUNCIL.md), y crisis combinada. En Partida se elige otro escenario de crisis. El Laboratorio y la API mantienen las reglas 2 por defecto para reproducir los ensayos anteriores. Ver [empleo, precios y transporte](CRISIS.md).
 
 Para reproducir las reglas 1 usar el tercer argumento de `createGame('republic',42,1)`. Al cargar una partida se mantiene su versión. Las reglas 2 acumulan la fracción de intereses, limitan la base gravable y cobran mantenimiento por los activos nuevos. Las previsiones omiten la cotización de cierre. Ver [protocolo y resultados](BALANCE.md) y el comparador de Hacienda en Laboratorio.
 

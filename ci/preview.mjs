@@ -41,9 +41,11 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
   if (!input.includes('<main>')) throw new Error('unexpected preview source');
   const marker='<script id="catalog" type="application/json">[]</script>';
   if(!input.includes(marker))throw Error('Missing catalog marker');
-  const files=['board.css','board.html','engine.mjs','board.js','balance.mjs','balance.html'];
-  const [css,board,engine,adapter,balance,lab]=await Promise.all(files.map(name=>
+  const files=['board.css','board.html','engine.mjs','board.js','balance.mjs','balance.html','market.mjs'];
+  const [css,board,source,adapter,balance,lab,market]=await Promise.all(files.map(name=>
     readFile(new URL('../prototype/cabinet/'+name,import.meta.url),'utf8')));
+  const engine=source.replace("import {marketModel} from './market.mjs';",()=>market);
+  if(engine===source)throw Error('Missing market module');
   if(/<\/script/i.test(engine+balance+adapter))throw Error('Unsafe inline module');
   const packaged=input.replace(marker, marker.replace('[]', JSON.stringify(await catalog(directory))))
     .replace('</style>',()=>css+'\n</style>')

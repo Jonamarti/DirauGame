@@ -3,6 +3,8 @@ const el=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('es-ES');
 const sign=n=>(n>0?'+':'')+fmt(n);
 const labels={
+  foodSales:'Ventas de alimentos',foodCost:'Coste de alimentación',inspection:'Inspección fiscal',
+  publicShare:'Cupo público',price:'Precio público',copper:'Cobre',
   firstChild:'Primer hijo',nextChild:'Hijos siguientes',familySales:'Ventas a familias',familyCost:'Coste de ventas familiares',
   imports:'Hierro de emergencia',income:'Renta',consumption:'Consumo',corporate:'Sociedades',health:'Sanidad',energy:'Energía',
   transport:'Transporte',pensions:'Pensiones',wages:'Sueldos públicos',education:'Educación',
@@ -25,7 +27,7 @@ const reason=(key,s)=>{
 const lines=items=>items.map(([name,value,style=''])=>
   '<div class="line"><span>'+name+'</span><strong class="'+style+'">'+value+'</strong></div>').join('');
 const tint=n=>n>0?'up':n<0?'down':'';
-let game=createGame('republic',42,6,'combined'), focus='retired', nextId=0;
+let game=createGame('republic',42,7,'combined'), focus='retired', nextId=0;
 const desks=[...el('cabinet-panel').querySelectorAll('.desk')];
 function expandNavigation(expand){
   el('cabinet-panel').classList.toggle('expanded',expand);
@@ -398,7 +400,9 @@ function render(){
   if(s.council){el('try-politics').textContent='Comparar con campaña clásica →'}else el('try-politics').textContent='Preparar campaña electoral →';
   el('team-tab').hidden=el('family-tab').hidden=!s.council;
   if(s.council)renderCouncil(s,r);
-  const jumps=[s.council?'families':'atlas','society',...(s.macro?['economy','economy','economy']:[]),'money',s.politics?'mandates':'files'];
+  for(const id of ['domestic-tab','supply-tab','residents-tab'])el(id).hidden=!s.market;
+  if(s.market)renderMarket(s,r);
+  const jumps=[s.market?'residents':s.council?'families':'atlas','society',...(s.macro?['economy','economy','economy']:[]),'money',s.politics?'mandates':'files'];
   el('population-lines').querySelectorAll('.line').forEach((line,i)=>jump(line,jumps[i],s));
   drawMap(c);
   drawTrend(s);
@@ -416,7 +420,7 @@ el('open-network').onclick=()=>{desk('society');openView('cabinet')};
 el('month').onclick=()=>send({type:'month'});
 el('week').onclick=()=>send({type:'week'});
 function replaceGame(candidate){
-  game=candidate;el('receipt').hidden=true;el('lens').value='sectors';
+  game=candidate;el('trade-month').replaceChildren();el('receipt').hidden=true;el('lens').value='sectors';
   el('partner').replaceChildren();
   nextId=JSON.parse(game.save()).orders.reduce((n,c)=>/^ui-\d{1,5}$/.test(c.id)?Math.max(n,Number(c.id.slice(3))):n,0);
   focus='retired';desk('summary');render();
@@ -676,4 +680,88 @@ function drawCivic(){
   el('power-detail').textContent='El número central mide legitimidad. En cada círculo figura el poder del colectivo y el color indica satisfacción. Los canales son aproximaciones experimentales.';
 }
 el('lens').onchange=()=>drawNetwork(game.view(),game.preview());
+const commodityNames={iron:'Hierro',aluminium:'Aluminio',copper:'Cobre',fish:'Pescado',meat:'Carne',chips:'Chips'};
+const wheelColors=['#edbc63','#62cfc1','#ee8a70','#92a9ed','#c1dc81','#d89cca','#9ad5ec'];
+let selectedGood='copper';
+function ribbon(parts){
+  return '<div class="ribbon" aria-hidden="true">'+parts.map(([n,color])=>'<i style="flex:'+n+';background:'+color+'"></i>').join('')+'</div>';
+}
+function renderPopulation(){
+  const filter=el('population-filter'),d=game.demographics(filter.value,Number(el('population-window').value));
+  const names={birth:'Ciudadanía de nacimiento',naturalised:'Por naturalización',foreign:'Sin ciudadanía del emisor',Local:filter.value==='origin'?'Nacidos aquí':'Local'};
+  let angle=0;
+  const arcs=d.rows.map(({people},i)=>{
+    const from=angle;
+    angle+=people*360/d.people;
+    return wheelColors[i]+' '+from+'deg '+angle+'deg';
+  });
+  el('population-wheel').innerHTML='<div class="donut" style="background:conic-gradient('+arcs.join(',')+')"><div><strong>'+fmt(d.people)+'</strong><span>residentes</span><b>'+sign(d.people-d.previous)+'</b></div></div>';
+  el('resident-title').textContent=filter.selectedOptions[0].text;
+  el('resident-legend').innerHTML=d.rows.map((row,i)=>{
+    const percent=Math.round(row.people*10000/d.people)/100;
+    return '<div class="cohort"><div><i style="background:'+wheelColors[i]+'"></i>'+ (names[row.key]||row.key)+'</div><strong>'+fmt(row.people)+'</strong><small>'+fmt(percent)+' %</small><b class="'+tint(row.delta)+'">'+(row.delta===0?'= 0':sign(row.delta))+'</b></div>';
+  }).join('');
+  el('resident-trend').innerHTML=lines([['Hace '+d.months+' meses',fmt(d.previous)],['Cambio neto',sign(d.people-d.previous)]]);
+  el('citizen-note').textContent='Autoridad de ciudadanía · '+d.issuer+'. El origen de nacimiento se conserva al adquirir ciudadanía.';
+}
+function renderMarket(s,r){
+  const m=r.market,f=m.food;
+  el('food-chart').innerHTML='<div class="big-volume">'+f.sold+' <small>/ '+f.demand+' t</small></div>'+
+    ribbon([[f.publicUnits,'#65d6b3'],[f.privateUnits,'#e5bf72'],[f.unmet,'#eb8675']])+
+    lines([['Red pública',f.publicUnits+' t · '+f.publicPrice+' u/t'],['Red privada',f.privateUnits+' t · '+f.privatePrice+' u/t'],
+      ['Demanda sin atender',f.unmet+' t'],['Presupuesto de los hogares',f.budget+' u'],['Consumo efectivo',f.gross+' u']]);
+  el('fiscal-flow').innerHTML='<h3>Destino del gasto alimentario</h3>'+
+    ribbon([[f.publicSales,'#65d6b3'],[f.declared,'#e5bf72'],[f.hidden,'#eb8675']])+
+    lines([['Ventas públicas',f.publicSales+' u'],['Privadas declaradas',f.declared+' u'],['Privadas ocultas',f.hidden+' u'],
+      ['Impuesto al consumo · toda la economía',r.taxes.consumption.received+' u']]);
+  el('food-orders').replaceChildren();
+  for(const [key,title,min,max] of [['publicShare','Cupo público (%)',0,100],['price','Precio público (u/t)',1,10]])
+    numberOrder('food-orders',title,s.market[key],min,max,value=>send({type:'market',key,value}));
+  el('food-result').innerHTML=lines([['Coste por tonelada',f.unitCost+' u'],['Coste de la red pública',f.publicCost+' u'],
+    ['Resultado público',sign(f.publicSales-f.publicCost)+' u',tint(f.publicSales-f.publicCost)],['Beneficio privado',f.profit+' u']]);
+  el('audit-orders').replaceChildren();
+  numberOrder('audit-orders','Inspección (u/mes)',s.budget.inspection,0,100,value=>send({type:'budget',key:'inspection',value}));
+  el('audit-result').innerHTML=lines([['Corrupción · hoy → cierre',f.corruption+' → '+m.nextCorruption+' / 100'],
+    ['Ocultación privada',f.hiddenRate+' %'],['Beneficio gravable de alimentación',f.taxableProfit+' u']]);
+  const period=el('trade-month'),previous=period.value;
+  period.replaceChildren(new Option('Próximo cierre',''),...Array.from({length:s.month},(_,i)=>new Option('Cierre '+(s.month-i),s.month-i-1)));
+  period.value=previous;
+  function show(){
+    const report=period.value===''?m:game.report(Number(period.value)).market;
+    const k=selectedGood,row=report.goods[k],unit=k==='chips'?' lotes':' t';
+    const picker=el('goods-picker');
+    picker.replaceChildren();
+    for(const [id,title] of Object.entries(commodityNames)){
+      const btn=document.createElement('button');
+      btn.textContent=title;
+      btn.setAttribute('aria-pressed',String(id===k));
+      btn.onclick=()=>{selectedGood=id;show();picker.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+      picker.append(btn);
+    }
+    const route=el('resource-route');
+    route.innerHTML='<h3>'+commodityNames[k]+' · balance</h3>'+lines([
+      ['Existencia inicial',row.open+unit],...row.sources.map(x=>['Producción · '+baseProvinces[x.province][0],x.n+unit]),
+      ['Importación',row.imported+unit],['Uso interno',row.used+unit],['Exportación',row.exported+unit],
+      ['Merma',row.waste+unit],['Existencia final',row.close+unit]]);
+    const home=s.scenario==='autonomy'?'Euskadi':'Dirau';
+    const moves=report.trades.filter(x=>x.key===k);
+    el('shipment-log').innerHTML='<h3>Contrapartes</h3>'+(moves.map(t=>{
+      const partner=report.partners[t.partner];
+      return '<div class="cargo"><strong>'+(t.inbound?partner.name+' → '+home:home+' → '+partner.name)+'</strong>'+
+        '<span>'+t.quantity+unit+' · '+t.amount+' u</span></div>'+lines([['Almacén de '+partner.name,partner.open[k]+' → '+partner.stock[k]+unit]]);
+    }).join('')||'<p>Sin envíos exteriores de este recurso.</p>');
+    el('line-flow').innerHTML='<div class="assembly"><span>Cobre<b>'+report.goods.copper.used+' t</b></span> + <span>Aluminio<b>'+report.goods.aluminium.used+' t</b></span> → <span>Chips<b>'+report.goods.chips.produced+' lotes</b></span></div>'+
+      lines([['Productividad',report.productivity+' / 100'],['Capacidad',report.capacity+' lotes'],['Efecto sobre actividad',sign(report.impact)]]);
+    el('copper-order').hidden=period.value!=='';
+    el('port-status').innerHTML='<h3>Terminal · todos los recursos</h3>'+ribbon([[report.freight,'#247668'],[80-report.freight,'#d7cdb5']])+
+      lines([['Carga',report.freight+' / 80 t'],['Fondos comerciales',fmt(report.closingFunds)+' u']])+
+      report.trades.map(t=>'<div class="line"><span>'+commodityNames[t.key]+' · '+report.partners[t.partner].name+'</span><strong>'+(t.inbound?'Entrada ':'Salida ')+t.mass+' t</strong></div>').join('');
+  }
+  period.onchange=show;
+  el('copper-order').replaceChildren();
+  numberOrder('copper-order','Pedido de cobre (t/mes)',s.market.copper,0,20,value=>send({type:'market',key:'copper',value}));
+  show();
+  renderPopulation();
+}
+el('population-filter').onchange=el('population-window').onchange=renderPopulation;
 desk('summary');render();
