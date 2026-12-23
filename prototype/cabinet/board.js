@@ -232,6 +232,54 @@ function renderEconomy(s,r){
     ['Pensiones a precios iniciales',m.realPensions+' u']
   ]);
 }
+function renderMandate(s){
+  const p=s.politics;
+  el('mandate-tab').hidden=!p;
+  el('try-politics').hidden=!!p;
+  if(!p)return;
+  const phase=s.politicalOptions;
+  el('parties').innerHTML=Object.entries(p.parties).map(([name,party])=>
+    '<h3>'+name+(name===s.government?' · Gobierno':' · Oposición')+'</h3>'+
+    lines([['Candidatura',party.candidate],['Programa',party.program],['Credibilidad',party.trust+' / 100']])).join('');
+  el('campaign-window').textContent=phase.open?'Campaña abierta · '+phase.remaining+' cierres hasta las urnas':
+    'Campaña en '+phase.untilCampaign+' meses · Elecciones en '+phase.remaining;
+  const options=el('campaign-orders');
+  options.replaceChildren();
+  if(p.focus)options.textContent='Prioridad elegida · '+names[p.focus];
+  else if(phase.open){
+    options.textContent='Priorizar un sector suma tres puntos en sus zonas y resta uno en las demás. ';
+    for(const key of phase.sectors)choice(options.id,names[key],()=>send({type:'campaign',key}));
+  }else if(phase.targets.length){
+    options.textContent='Elige una promesa. Se evaluará el pago efectivo dentro de tres cierres. Anunciarla no cambia el presupuesto.';
+    for(const {key,min,max,value,base} of phase.targets)
+      numberOrder(options.id,labels[key]+' · base '+base+' u',value,min,max,
+        value=>send({type:'promise',key,value}),'Prometer');
+  }
+  el('pledge-history').innerHTML=p.pledges.slice().reverse().map(x=>
+    '<h3>'+x.author+' · '+labels[x.key]+'</h3>'+lines([
+      ['Objetivo · cierre '+x.due,(x.key==='defense'?'≤ ':'≥ ')+x.target+' u'],
+      ['Estado',x.status],...(x.actual===undefined?[]:[['Pago efectivo',x.actual+' u'],['Credibilidad',sign(x.change)]])
+    ])).join('')||'<p>Sin compromisos registrados.</p>';
+  const list=el('ballot-history');
+  list.replaceChildren();
+  if(!p.elections.length)list.textContent='Los resultados aparecerán al cerrar el mes 24.';
+  for(const e of p.elections.slice().reverse()){
+    const details=document.createElement('details'),t=e.totals;
+    details.open=e===p.elections.at(-1);
+    details.innerHTML='<summary>Cierre '+e.month+' · '+e.outgoing+' → '+e.incoming+'</summary>'+
+      lines([['Censo',fmt(t.eligible)],['Participantes',fmt(t.turnout)],['Abstenciones',fmt(t.abstentions)],
+        ['No válidos',fmt(t.invalid)],['Válidos',fmt(t.valid)],[e.outgoing,fmt(t.incumbent)],[e.challenger,fmt(t.opposition)]])+
+      '<h3>'+e.outgoing+' / '+e.challenger+'</h3>'+
+      lines(Object.entries(e.provinces).map(([id,v])=>[baseProvinces[id][0],fmt(v.incumbent)+' / '+fmt(v.opposition)]));
+    list.append(details);
+  }
+}
+el('try-politics').onclick=()=>{
+  desk('files');
+  el('game-rules').value='5';
+  el('game-rules').focus();
+};
+
 function nationalBrief(s,r,c,next){
   const shift=(a,b)=>fmt(a)+' → '+fmt(b);
   el('population-lines').innerHTML=lines([
@@ -284,6 +332,7 @@ function render(){
   renderEconomy(s,r);
   const c=game.census();
   nationalBrief(s,r,c,game.census(true));
+  renderMandate(s);
   updateAtlas({...s.atlas,census:c});
   drawNetwork(s,r);treasury(s,r);diplomacy(s,r);accounts(s);
 }

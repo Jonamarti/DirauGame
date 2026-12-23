@@ -74,3 +74,6 @@ header h1{letter-spacing:.13em}
 #province-list button span:nth-child(3){text-align:left;grid-column:1/-1}
 #province-list i{align-self:center;background:#287364;height:6px}
 #briefing{line-height:1.55;border-left:3px solid #b17a24;padding-left:.8rem}
+#campaign-orders button,#mandates [data-desk],#try-politics{margin:.35rem .25rem .35rem 0}
+#ballot-history summary{cursor:pointer;background:#e8e1ca;padding:.7rem;font-weight:700}
+#ballot-history details{margin-bottom:.75rem}
