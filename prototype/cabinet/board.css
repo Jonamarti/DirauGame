@@ -77,3 +77,108 @@ header h1{letter-spacing:.13em}
 #campaign-orders button,#mandates [data-desk],#try-politics{margin:.35rem .25rem .35rem 0}
 #ballot-history summary{cursor:pointer;background:#e8e1ca;padding:.7rem;font-weight:700}
 #ballot-history details{margin-bottom:.75rem}
+/* Campaign map and command strip */
+body:has(#cabinet-panel:not([hidden])){background:radial-gradient(ellipse at 30% 0,#29484a,#101e26 72%);min-height:100vh}
+main:has(#cabinet-panel){max-width:84rem;padding:clamp(.45rem,1.8vw,1.4rem)}
+main:has(#cabinet-panel:not([hidden])) header{border:0;color:#f8df9c;margin:0 0 .65rem}
+main:has(#cabinet-panel:not([hidden])) header>div:first-child{display:flex;align-items:center;gap:1rem;flex-direction:row-reverse}
+main:has(#cabinet-panel:not([hidden])) .tag{color:#cbddcf;font-size:.68rem}
+main:has(#cabinet-panel:not([hidden])) h1{font-size:1.75rem}
+main:has(#cabinet-panel:not([hidden])) h1:before{content:'✦';padding-right:.6rem}
+main:has(#cabinet-panel:not([hidden])) .tabs{gap:2px;margin:0 0 .5rem}
+main:has(#cabinet-panel:not([hidden])) .tabs button{background:#12272f;color:#c5d6d2;border:1px solid #476461}
+main:has(#cabinet-panel:not([hidden])) .tabs [aria-selected=true]{color:#ffe09b;border-bottom:3px solid #edbd60;background:#244746}
+#cabinet-panel .mast{padding:.75rem 1rem;background:linear-gradient(110deg,#122633,#214745);border-top:1px solid #bca372}
+#cabinet-panel .mast h2{margin:0}
+#cabinet-panel #gauges button{flex:1 1 5rem;text-align:left;background:#102832;color:#faf3d4;border:0;border-bottom:2px solid #38585b;padding:.5rem .65rem}
+#cabinet-panel #gauges button:hover,#cabinet-panel .desks button:hover{background:#315754;color:white}
+#gauges strong{font:600 1.15rem Georgia,serif}
+#cabinet-panel .desks{background:#0e2029;padding:.35rem 0;gap:3px}
+#cabinet-panel .desks button{border:0;padding:.45rem .55rem;min-height:42px}
+#receipt{position:fixed;bottom:1.3rem;left:0;right:0;margin:auto;z-index:100;width:max-content;max-width:94vw;background:#063f35;border:2px solid #79e1ad;box-shadow:0 6px 25px #0006;color:#faffed;font-weight:700;padding:.85rem 1.25rem;border-radius:.5rem;pointer-events:none}
+#receipt.error{background:#752d2d;border-color:#ffc5ac}
+#suggestion.approved{background:#d1eed3;color:#0c4934;border-left:5px solid #207054;font-weight:bold}
+#notice{background:#243e43;color:#fcf1d2;border-color:#d6a64f}
+#notice.error{background:#642d2e;color:#ffe9ce}
+#summary{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:start}
+#map-room{grid-area:1/2;color:#fff4d5;background:#102934;box-shadow:inset 0 0 0 1px #526f6e;overflow:hidden}
+#mini-map{border-radius:0;background:radial-gradient(ellipse at 50% 40%,#4a9894,#16495c 68%,#103443)}
+#mini-map [data-place]{cursor:pointer}
+#mini-map [data-place]:is(:focus,:hover) path:first-child{fill:#f1ce78;stroke:#fff4b7;stroke-width:2}
+.map-tools{display:flex;justify-content:space-between;align-items:center;padding:.5rem 1rem;font:1.25rem Georgia,serif}
+.map-tools select,#institution{background:#163743;color:#fff3cb;border:1px solid #9dbbb4;border-radius:4px;padding:.4rem;font: .9rem system-ui;max-width:100%}
+#map-room details{padding:.6rem 1rem}
+#map-room summary{line-height:2.6rem}
+#summary .paper{background:linear-gradient(135deg,#203f45,#112a35);color:#fff3d3;border:1px solid #587674}
+#summary .kicker{color:#e8bc69}
+#cabinet-panel #population-lines button{width:100%;border:0;border-bottom:1px solid #426464;background:transparent;color:#e3ede6;text-align:left;min-height:38px;padding:.38rem .25rem;font-weight:400}
+#cabinet-panel #population-lines button:hover{background:#315754}
+#population-lines strong:after{content:' ›';color:#edc578}
+#population-lines .up{color:#81e7ba}
+#population-lines .down{color:#ffa18a}
+#cabinet-panel #trajectory{width:100%;margin-top:.7rem;background:#112934;border:0;font-size:.84rem}
+#trajectory svg{background:none;max-height:6rem}
+#trajectory span{color:#f3c45f}
+#trajectory b{color:#66d7be}
+#summary #brief-action{background:#ecbb62;color:#152630}
+#summary button{margin-bottom:2px}
+.candidate{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;border-bottom:1px solid #cabf9f;padding:.8rem 0}
+.candidate div{flex:1 1 8rem}
+.seal{font:1.25rem Georgia;display:grid;place-items:center;background:linear-gradient(135deg,#52786b,#143440);color:#ffdc95;border:3px double #bca366;border-radius:50%;width:3.1rem;height:3.1rem}
+.candidate meter{display:block;width:100%}
+#cabinet-panel button:disabled{opacity:.68;cursor:default}
+.basket{display:flex;height:.85rem;overflow:hidden;border-radius:.35rem;background:#e6dbc4}
+.basket i{background:#33755e}
+.basket i:nth-child(2){background:#b97254}
+.basket i:nth-child(3){background:#d9a63b}
+.basket i:nth-child(4){background:#4b7894}
+.basket i:nth-child(5){background:#71608b}
+#circuit [data-node]:hover circle{stroke:#fff;stroke-width:4}
+@media(prefers-reduced-motion:no-preference){
+ .desk:not([hidden]),#suggestion.approved{animation:arrive .22s ease-out}
+ #circuit circle,.desks button,#mini-map path{transition:fill .2s,stroke .2s,background .2s}
+ @keyframes arrive{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+@media(max-width:50rem){
+ #summary{grid-template-columns:minmax(0,1fr)}
+ #map-room{grid-area:1/1}
+ #cabinet-panel #gauges button{flex:1 0 29%;padding:.32rem .5rem}
+ #cabinet-panel .desks button{font-size:.81rem;padding:.3rem}
+ #mini-map{max-height:19rem}
+}
+#lens{background:#163743;color:#fff3cb;border:1px solid #9dbbb4;padding:.4rem;font-size:.9rem}
+#cabinet-panel .desks button[aria-pressed=true]{background:#e2b355;color:#172831}
+#cabinet-panel #trajectory small{color:#c3d6d4}
+.dials{display:flex;justify-content:space-evenly;gap:.45rem;flex-wrap:wrap}
+.dials i{display:grid;place-items:center;margin:auto auto .3rem;border-radius:50%;width:3.3rem;height:3.3rem;font:600 1.15rem Georgia;background:radial-gradient(closest-side,#142a35 83%,transparent 86%),conic-gradient(#e9c271 var(--level),#375860 0)}
+.dials span:nth-child(2) i{filter:hue-rotate(95deg)}
+#suggestion small{display:block;margin:.5rem 0}
+#suggestion button{width:100%;margin-top:.65rem}
+#circuit [data-collective]{cursor:pointer}
+#circuit [data-collective]:hover circle{stroke:#fff}
+@media(max-width:50rem){
+ main:has(#cabinet-panel:not([hidden])) header{display:none}
+ main:has(#cabinet-panel:not([hidden])) .tabs,#cabinet-panel .desks,#cabinet-panel #gauges{
+   flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9a8b67 #162931;scroll-snap-type:x proximity;
+ }
+ main:has(#cabinet-panel:not([hidden])) .tabs button,#cabinet-panel .desks button{
+   flex:0 0 auto;min-height:44px;scroll-snap-align:start;padding:.4rem .8rem;font-size:.88rem
+ }
+ #cabinet-panel #gauges button{flex:0 0 5.2rem;scroll-snap-align:start;text-align:center;padding:.3rem}
+ #cabinet-panel .mast{padding:.5rem .65rem}
+ #cabinet-panel .mast h2{font-size:1.28rem}
+ #cabinet-panel .mast small{font-size:.77rem}
+ #cabinet-panel #notice{font-size:.82rem;padding:.45rem;margin:.35rem 0}
+ #cabinet-panel .mast .buttons{flex:auto;justify-content:end}
+ #cabinet-panel #map-room summary{font-size:.93rem}
+ #map-room details{padding:.25rem .75rem}
+ #cabinet-panel .desks{background:linear-gradient(90deg,#18333b,#14222a)}
+}
+#expand-nav{display:none}
+@media(max-width:50rem){
+ #expand-nav{display:block;margin-right:auto}
+ #cabinet-panel.expanded .desks,#cabinet-panel.expanded #gauges{flex-wrap:wrap}
+ #cabinet-panel.expanded .desks button,#cabinet-panel.expanded #gauges button{flex-grow:1}
+ #cabinet-panel .mast .buttons{gap:.22rem}
+ #cabinet-panel .mast button{font-size:.81rem;padding:.3rem .44rem}
+}

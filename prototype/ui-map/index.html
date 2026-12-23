@@ -310,7 +310,7 @@
     }
     zones = Object.entries(survey).flatMap(([key,areas])=>
       areas.map(([art,name,weight,gov,reb])=>({
-        key,art,name,gov,reb,people:provinces[key][1]*weight/100,coverage:provinces[key][2]
+        key,art,name,gov,reb,people:census?census.rows.filter(r=>r.province===key&&r.zone===name).reduce((n,r)=>n+r.people,0):provinces[key][1]*weight/100,coverage:provinces[key][2]
       })));
     regions = Object.fromEntries(Object.keys(provinces).map(key=>
       [key,aggregate(zones.filter(z=>z.key===key))]));

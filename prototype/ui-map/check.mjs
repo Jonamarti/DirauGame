@@ -321,6 +321,10 @@ test('economic shocks in Pages: forecast, intervention, comparison and isolation
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
     await p.goto(packaged);
+    // Keep the original crisis control in rules 3 with exact macro forecasts.
+    await p.locator('.desks [data-desk=files]').click();
+    await p.locator('#game-rules').selectOption('3');
+    await p.locator('#restart').click();
     assert.equal(await p.locator('#province-list button').count(),5);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     for(let i=0;i<3;i++)await p.locator('#month').click();
@@ -338,6 +342,7 @@ test('economic shocks in Pages: forecast, intervention, comparison and isolation
     assert.match(before,/Hierro40 tParo6 %Inflación0 %/);
     await p.locator('[data-desk=summary]').click();
     assert.match(await p.locator('#population-lines').textContent(),/Sin empleo2400 → 2400/);
+    await p.locator('#map-room summary').click();
     await p.locator('#province-list button').filter({hasText:'Ría'}).click();
     await p.locator('#layer').selectOption('5');
     assert.match(await p.locator('#province-jobs').textContent(),/660 en paro · 6 %/);
@@ -396,6 +401,51 @@ test('election campaign: education pledge, delivery, campaign focus and five ret
     for(let i=0;i<6;i++)await p.locator('#month').click();
     assert.match(await p.locator('#ballot-history').textContent(),/Abstenciones.*Válidos.*Alto.*Bosque.*Ría.*Valle.*Costa/);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});
+
+test('cabinet receipt survives double click, linked gauges, ministers, map and power',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-council-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'d'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780},reducedMotion:'reduce'});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    await p.goto(packaged);
+    const desk=id=>p.locator('.desks [data-desk="'+id+'"]').click();
+    await p.locator('#expand-nav').click();
+    assert.equal(await p.locator('#expand-nav').getAttribute('aria-expanded'),'true');
+    await p.locator('#gauges button').first().click();
+    assert.ok(await p.locator('#money').isVisible());
+    await desk('society');
+    await p.locator('#suggestion button').dblclick();
+    assert.match(await p.locator('#receipt').textContent(),/110 → 130/);
+    await desk('money');
+    assert.equal(await p.locator('#budget-form form').filter({hasText:'Pensiones'}).locator('input').inputValue(),'130');
+    await desk('society');
+    assert.equal(await p.locator('#suggestion button').count(),0);
+    await p.locator('#lens').selectOption('civic');
+    const radius=()=>p.locator('[data-collective=owners] circle').getAttribute('r');
+    const old=Number(await radius());
+    await p.locator('#institution').selectOption('oligarchy');
+    assert.ok(Number(await radius())>old);
+    await desk('team');
+    await p.locator('#candidates button').first().click();
+    assert.match(await p.locator('#minister').textContent(),/Ane Landa/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await desk('families');
+    await p.locator('#family-orders input').first().fill('5');
+    await p.locator('#family-orders button').first().click();
+    assert.match(await p.locator('#children').textContent(),/30 u/);
+    await p.locator('#month').click();
+    await desk('summary');
+    await p.locator('[data-place=ria]').press('Enter');
+    assert.ok(await p.locator('#game-panel').isVisible());
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });
