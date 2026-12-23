@@ -53,7 +53,7 @@ export function commitBudget(approved,capacity){
   return Object.fromEntries(Object.entries(approved).map(([key,amount])=>[key,
     Math.min(integer(amount,500),integer(member(capacity,key),500))]));
 }
-const capacity={pensions:250,wages:240,health:220,education:200,defense:300,borders:120,
+const capacity={firstChild:500,nextChild:500,pensions:250,wages:240,health:220,education:200,defense:300,borders:120,
   aid:100,industry:160,parties:50,sports:80};
 const groups=['farm','industry','ports','trade','forest','retired','staff','defense'];
 const relations=(name,power,trust,ally=false,guarantor=null)=>({
@@ -77,14 +77,17 @@ function poll(s){
   const sector={forest:'forest',farm:'farm',works:'industry',port:'ports',town:'trade'};
   const common=Math.round((s.pressure.retired+s.pressure.staff+s.pressure.defense)/6);
   let yes=0,people=0;
+  const sizes=regionSizes(s);
   for(const [key,areas] of Object.entries(survey)){
-    const [,population,base]=baseProvinces[key];
+    const population=sizes.shift(),base=baseProvinces[key][2];
     coverage[key]=clamp(base+Math.round((s.services-70+s.education-65)/2));
+    const counts=splitPopulation(population,areas.map(a=>a[2]));
     for(const row of areas){
       const [art,,weight,gov,reb]=row;
       row[3]=clamp(gov+Math.round(s.pressure[sector[art]]/2)+common,0,100-reb);
-      yes+=row[3]*population*weight;
-      people+=population*weight;
+      const n=counts.shift();
+      yes+=row[3]*n;
+      people+=n;
     }
   }
   return {survey,coverage,support:Math.round(yes/people)};
@@ -111,12 +114,13 @@ function initial(scenario,seed,rules,shock){
   const autonomy=scenario==='autonomy';
   requireRule(autonomy||scenario==='republic','Escenario desconocido');
   return {
-    ...(rules===5?{politics:newPolitics()}:{}),
+    ...(rules===6?{council:newCouncil()}:{}),
+    ...(rules>=5?{politics:newPolitics()}:{}),
     ...(rules>=4?{care:{queued:{...baselineCare},delivered:{...baselineCare},welfare:75,productivity:0}}:{}),
     ...(rules>=3?{shock,imports:0,macro:{jobless:600,employment:37600,inflation:0,index:10000}}:{}),
     scenario,seed,rules,interestCarry:0,potential:100,week:0,month:0,year:2028,day:1,period:1,term:1,government:'Unión',
     cash:1500,debt:0,backlog:[],activity:100,price:25,shares:0,
-    rates:{income:18,consumption:10,corporate:20},budget:{...budgets},
+    rates:{income:18,consumption:10,corporate:20},budget:{...budgets,...(rules===6?{firstChild:0,nextChild:0}:{})},
     ownership:{health:75,energy:50,transport:25},assets:{trucks:4,defense:0,clinics:0},
     power:54,services:70,education:65,iron:40,independent:!autonomy,
     foreign:autonomy?{parent:relations('España',100,40),west:relations('Francia',85,55,false,'union'),
@@ -187,6 +191,22 @@ function negotiate(s,{action,key,value}){
 function decide(s,c){
   const {type,key,value}=c;
   switch(type){
+    case 'accept':{
+      requireRule(!s.accepted?.[key],'Petición ya aprobada este mes');
+      const order=proposal(s,key);
+      const before=order.type==='buy'?s.assets.trucks:s.budget[order.key];
+      requireRule(order.type==='buy'||order.value>before,'Límite alcanzado');
+      decide(s,order);
+      (s.accepted??={})[key]={...order,before,after:order.type==='buy'?before+1:order.value};
+      break;
+    }
+    case 'appoint':{
+      requireRule(s.council&&['society','finance'].includes(key),'Cartera no disponible');
+      integer(value,advisers.length-1);
+      requireRule(!Object.values(s.council.posts).includes(value),'Ya ocupa una cartera');
+      s.council.posts[key]=value;
+      break;
+    }
     case 'promise':case 'campaign':politicalOrder(s,c);break;
     case 'budget':case 'rates':
       member(s[type],key);
@@ -242,7 +262,9 @@ function advance(s){
 // read last month's opinion so that iteration order cannot feed back immediately.
 function society(s,paid){
   const edges=[];
+  const power=s.council?influence(s,'democracy'):null;
   function link(from,to,points,reason){
+    if(power&&from!=='state')points*=power[from].power/50;
     edges.push({from,to,points:Math.trunc(points)||0,reason});
   }
   const state=(to,points,reason)=>link('state',to,points,reason);
@@ -257,7 +279,19 @@ function society(s,paid){
     state('trade',(600-s.macro.jobless)/80,'Empleo de los hogares');
     s.macro.realPensions=Math.floor(paid.pensions*10000/s.macro.index);
   }
-  state('retired',((s.macro?.realPensions??paid.pensions)-125)/5+(s.services-70)/3,'Pensiones y sanidad');
+  if(s.council){
+    const c=s.council,amount=s.macro.realPensions,delta=amount-c.pensionNorm;
+    state('retired',Math.sign(delta)*18*Math.abs(delta)/(30+Math.abs(delta)),'Mejora de pensiones');
+    state('retired',(s.services-70)/3+(Math.min(amount,125)-125)/5,'Pensiones y sanidad');
+    c.pensionNorm+=Math.sign(delta)*Math.ceil(Math.abs(delta)/5);
+    const aid=paid.firstChild+paid.nextChild;
+    const impulse=aid-(c.aidNorm??0);
+    state('trade',Math.min(6,aid/12),'Consumo familiar');
+    state('staff',12*impulse/(30+Math.abs(impulse)),'Apoyo a hogares con menores');
+    c.aidNorm=(c.aidNorm??0)+Math.sign(impulse)*Math.ceil(Math.abs(impulse)/5);
+    const quality=(s.services-60)/10;
+    state('trade',quality*Math.min(1,c.sales/12),'Calidad de servicios públicos a hogares');
+  }else state('retired',((s.macro?.realPensions??paid.pensions)-125)/5+(s.services-70)/3,'Pensiones y sanidad');
   state('staff',(paid.wages-87)/4+(paid.parties-5)/10,'Empleo público y participación');
   state('defense',(paid.defense-63)/4+(paid.borders-20)/4,'Defensa y fronteras');
   link('ports','industry',s.pressure.ports/3,'Pedidos del puerto del mes anterior');
@@ -322,6 +356,7 @@ function closeMonth(s){
     income[key]=taxes[key].received;
   }
   income.dividends=Math.floor(s.shares*s.price/200);
+  const council=s.council;
   const accrued=s.debt+s.interestCarry;
   const claims={...(macro?{imports:2*macro.alternative}:{}),interest:Math.floor(accrued/100)};
   if(s.rules>=2){
@@ -329,6 +364,14 @@ function closeMonth(s){
     claims.fleetCost=(s.assets.trucks-4)*20;
     claims.clinicCost=s.assets.clinics*4;
     claims.equipmentCost=s.assets.defense*2;
+  }
+  if(council){
+    income.familySales=council.sales;
+    claims.familyCost=council.cost;
+    const cost=s.debt*council.rate+council.carry;
+    claims.interest=Math.floor(cost/10000);
+    council.carry=cost%10000;
+    s.interestCarry=0;
   }
   if(!s.independent)claims.autonomy=40;
   const enemies=[];
@@ -348,9 +391,15 @@ function closeMonth(s){
   claims.conflict=enemies.length*60;
   const prior=backlogTotal(s);
   const commitments=commitBudget(s.budget,capacity);
+  if(council){
+    commitments.firstChild=Math.floor(council.first*s.budget.firstChild/100);
+    commitments.nextChild=Math.floor(council.next*s.budget.nextChild/100);
+  }
+  let familyArrears=0;
   const r=settle(s.cash,s.debt,prior,income,{...claims,...due,...commitments},3000);
   let outstanding=r.paidBacklog;
   function transfer(key,amount){
+    if(key==='firstChild'||key==='nextChild')familyArrears+=amount;
     if(key==='autonomy')s.foreign.parent.reserve+=amount;
     if(key.startsWith('protection:'))s.foreign[key.split(':')[1]].reserve+=amount;
   }
@@ -361,7 +410,7 @@ function closeMonth(s){
   s.backlog=s.backlog.filter(b=>b.amount>0);
   for(const [key,cost] of Object.entries(r.due)){
     const amount=r.paid[key];
-    transfer(key,amount);
+    if(key!=='firstChild'&&key!=='nextChild')transfer(key,amount);
     if(cost>amount)s.backlog.push({month:s.month+1,key,amount:cost-amount});
   }
   requireRule(backlogTotal(s)===r.pending,'Descuadre de atrasos');
@@ -413,14 +462,30 @@ function closeMonth(s){
     s.education=s.care.delivered.education;
   }
   s.iron=iron;
+  if(council){
+    r.households=householdClose(s,paid.firstChild+paid.nextChild+familyArrears);
+    for(const [role,id] of Object.entries(council.posts))council.training[id][role]+=advisers[id][5];
+    council.credit=clamp(council.credit+(r.pending?-8:s.debt?1:0));
+    council.rate=100+Math.floor(s.debt/30)+(80-council.credit)*3;
+    council.investment=clamp(20-s.rates.corporate+Math.trunc((s.activity-100)/4),-30,20);
+    council.firms=clamp(council.firms+council.investment-Math.trunc((council.firms-1000)/24),300,2000);
+    for(const other of Object.values(s.foreign)){
+      if(!other.war)other.trust=other.anchor+Math.trunc((other.trust-other.anchor)*.95);
+    }
+  }
   const edges=society(s,paid);
-  s.potential=100+Math.trunc((iron-40)/4)+(s.care?.productivity??Math.trunc((s.education-65)/(s.rules===1?3:6)))
+  if(council){
+    for(const k of groups)council.confidence[k]=Math.round((5*council.confidence[k]+50+s.pressure[k])/6);
+    council.legitimacy=clamp(Math.round((council.legitimacy*5+70-(r.pending?40:0))/6));
+  }
+  s.potential=100+(council?Math.trunc((council.firms-1000)/40):0)+Math.trunc((iron-40)/4)+(s.care?.productivity??Math.trunc((s.education-65)/(s.rules===1?3:6)))
     +Math.trunc((s.services-70)/4)+Math.trunc((paid.industry-20)/5)
     -Math.floor(damage/3)-(r.pending?20:0)-administration.activityLoss-(macro?.demandLoss??0);
   s.activity=clamp(s.potential+fiscalEffect,30,160);
   s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;
   const drift=s.rules===1?Math.trunc((s.activity-100)/15):Math.trunc((s.activity/4-s.price)/6);
   s.price=clamp(s.price+(s.seed%7)-3+drift,2,200);
+  delete s.accepted;
   s.month++;
   if(s.politics)evaluatePledge(s,paid);
   if(s.month%24===0){
@@ -447,8 +512,8 @@ function canonical(c){
   requireRule(typeof c.id==='string'&&/^[a-zA-Z0-9_-]{1,60}$/.test(c.id),'ID inválido');
   const keys=['id','type'];
   if(c.type==='diplomacy')keys.push('action','key');
-  else if(['budget','rates','ownership','buy','promise','campaign'].includes(c.type))keys.push('key');
-  if(!['week','month','diplomacy','campaign'].includes(c.type)||(c.type==='diplomacy'&&['protect','demand'].includes(c.action)))keys.push('value');
+  else if(['budget','rates','ownership','buy','promise','campaign','accept','appoint'].includes(c.type))keys.push('key');
+  if(!['week','month','diplomacy','campaign','accept'].includes(c.type)||(c.type==='diplomacy'&&['protect','demand'].includes(c.action)))keys.push('value');
   requireRule(Object.keys(c).length===keys.length&&keys.every(k=>Object.hasOwn(c,k)),'Campos inválidos');
   for(const key of keys)requireRule(key==='value'?Number.isSafeInteger(c[key]):typeof c[key]==='string','Tipo inválido');
   return Object.fromEntries(keys.map(k=>[k,c[k]]));
@@ -460,7 +525,8 @@ function fork(s){
 }
 export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
   requireRule(['none','supply','demand','combined'].includes(shock)&&(rules>=3||shock==='none'),'Crisis incompatible');
-  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,5,1),shock);
+  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,6,1),shock);
+  if(state.council)for(const other of Object.values(state.foreign))other.anchor=other.trust;
   const log=new Map();
   function dispatch(input){
     const c=canonical(input);
@@ -490,9 +556,20 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
     return forecast(next);
   }
   const save=()=>JSON.stringify({version:rules,scenario,seed,...(rules>=3?{shock}:{}),orders:[...log.values()]});
-  return Object.freeze({dispatch,preview,project,save,census:(upcoming=false)=>populationView(upcoming?preview():state),report:index=>clone(state.reports[integer(index,state.month-1)]),read:()=>clone(state),
+  return Object.freeze({dispatch,preview,project,save,
+    constituencies:(model='democracy')=>{requireRule(state.council,'Requiere gabinete');return constituencies(state,model)},
+    proposal:key=>proposal(state,key),influence:(model='democracy')=>influence(state,model),
+    outlook:()=>{
+      requireRule(state.council,'Requiere gabinete');
+      const next=fork(state),{finance,society}=staffReport(state);
+      for(let i=0;i<12;i++)decide(next,{type:'month'});
+      return {population:band(next.council.population,society.error*6),cash:band(next.cash,finance.error*12),
+        growth:band(next.council.population-state.council.population,society.error*6)};
+    },
+    advice:order=>{const r=preview();return advice(state,r,order?project(order):r)},
+    census:(upcoming=false)=>populationView(upcoming?preview():state),report:index=>clone(state.reports[integer(index,state.month-1)]),read:()=>clone(state),
     view:()=>{const {reports,trades,...live}=state;return clone({...live,last:reports.at(-1)??null,
-      termSupport:state.month%24?sum(reports.slice(-(state.month%24)).map(r=>r.support))/(state.month%24):null,
+      trend:[{support:54,activity:100},...reports.slice(-12).map(({support,activity})=>({support,activity}))].slice(-Math.min(12,reports.length+1)),termSupport:state.month%24?sum(reports.slice(-(state.month%24)).map(r=>r.support))/(state.month%24):null,
       financialWealth:state.cash-state.debt-backlogTotal(state)+state.shares*state.price+
         sum(Object.entries(state.ownership).map(([key,share])=>share*sectors[key].price)),
       ...(state.politics?{politicalOptions:politicalOptions(state)}:{}),atlas:poll(state),operations:trades.filter(x=>x.month===state.month),pending:backlogTotal(state),orderCount:log.size})}});
@@ -500,7 +577,7 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
 export function restore(text){
   requireRule(typeof text==='string'&&text.length<=2000000,'Archivo inválido');
   const saved=JSON.parse(text);
-  requireRule([1,2,3,4,5].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
+  requireRule([1,2,3,4,5,6].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
   const game=createGame(saved.scenario,saved.seed,saved.version,saved.shock);
   for(const c of saved.orders)requireRule(game.dispatch(c)==='accepted','Orden duplicada en guardado');
   requireRule(game.save()===JSON.stringify(saved),'Registro modificado o incompleto');
@@ -533,8 +610,9 @@ export function splitPopulation(people,weights){
 function populationView(s){
   const {survey}=poll(s);
   const sector={forest:'forest',farm:'farm',works:'industry',port:'ports',town:'trade'};
+  const sizes=regionSizes(s);
   const areas=Object.entries(survey).flatMap(([province,zones])=>{
-    const people=splitPopulation(baseProvinces[province][1],zones.map(z=>z[2]));
+    const people=splitPopulation(sizes.shift(),zones.map(z=>z[2]));
     return zones.map(([art,zone,,support],i)=>({province,zone,sector:sector[art],support,people:people[i]}));
   });
   const active=s.macro&&distribute(40000,areas.map(z=>z.people));
@@ -542,13 +620,15 @@ function populationView(s){
     const exposed=(z.sector==='industry'&&s.macro.gap>0)||(z.sector==='trade'&&s.macro.demandLoss>0);
     return active[i]*(exposed?2:1);
   }));
+  const retiredCount=s.council?.retired??s.households?.retired;
+  const pensioners=retiredCount===undefined?null:distribute(retiredCount,areas.map((z,i)=>z.people-active[i]));
   const rows=[];
   for(const [i,z] of areas.entries()){
     const add=(role,people)=>rows.push({...z,id:[z.province,z.sector,role].join('/'),role,people,
       groups:[z.sector,...(['retired','staff','defense'].includes(role)?[role]:[])]});
     if(!active){add('resident',z.people);continue}
     const idle=z.people-active[i],working=active[i]-unemployed[i];
-    const retired=pct(idle,40),staff=pct(working,15),defense=pct(working,4);
+    const retired=pensioners?.[i]??pct(idle,40),staff=pct(working,15),defense=pct(working,4);
     add('retired',retired);add('inactive',idle-retired);
     add('unemployed',unemployed[i]);add('staff',staff);add('defense',defense);
     add('local',working-staff-defense);
@@ -644,4 +724,153 @@ function politicalOptions(s){
     }
   }
   return {open,targets,untilCampaign:Math.max(0,18-elapsed),remaining:24-elapsed,sectors:campaignSectors};
+}
+
+// #48 / #49: each row is a disjoint population, never a sum of memberships.
+export function cohortMean(rows,field,group){
+  const ids=new Set();
+  let n=0,value=0;
+  for(const row of rows){
+    requireRule(!ids.has(row.id)&&new Set(row.groups).size===row.groups.length,'Cohorte duplicada');
+    ids.add(row.id);
+    integer(row.people,1e7);integer(row[field]);
+    if(group===undefined||row.groups.includes(group)){
+      n+=row.people;
+      value+=row.people*row[field];
+    }
+  }
+  return n?value/n:null;
+}
+const petitions={farm:'borders',industry:'industry',trade:'sports',retired:'pensions',staff:'wages',forest:'education',defense:'defense'};
+function proposal(s,group){
+  requireRule(groups.includes(group),'Grupo desconocido');
+  const key=petitions[group];
+  return key?{type:'budget',key,value:Math.min(500,s.budget[key]+20)}:{type:'buy',key:'trucks',value:1};
+}
+const advisers=[
+  ['Ane Landa','Agricultora · aprendizaje rápido',8,16,0,3],
+  ['Iker Díaz','Economista recién graduado',75,38,0,2],
+  ['Mar Vega','Analista social · metódica',36,78,48,1],
+  ['Luz Río','Demógrafa · 40 años de experiencia',50,97,480,1],
+  ['Omar Vidal','Auditor · aprendizaje lento',94,28,240,0.5]
+];
+function newCouncil(){
+  return {posts:{finance:1,society:2},training:advisers.map(()=>({finance:0,society:0})),
+    pensionNorm:110,credit:80,rate:100,carry:0,firms:1000,investment:0,
+    confidence:Object.fromEntries(groups.map(k=>[k,50])),legitimacy:60,
+    population:78600,retired:15440,first:600,next:400,birthQueue:Array(9).fill(0),
+    sales:0,cost:0};
+}
+function staffReport(s){
+  const {posts,training}=s.council;
+  const report={};
+  for(const key of Object.keys(posts)){
+    const index=posts[key];
+    const candidates=advisers.map(([name,profile,finance,society,months,speed],id)=>{
+      const knowledge=key==='finance'?finance:society;
+      const experience=months+training[id][key];
+      const skill=Math.round(knowledge*.6+40*experience/(experience+60));
+      return {id,name,profile,knowledge,experience,speed,skill,error:Math.max(3,100-skill),assigned:Object.keys(posts).find(k=>posts[k]===id)};
+    });
+    report[key]={...candidates[index],candidates};
+  }
+  return report;
+}
+// Quantise the midpoint too, so averaging both endpoints cannot reveal the exact forecast.
+function band(value,error){
+  const width=Math.max(1,Math.ceil(error));
+  const centre=Math.round(value/width)*width;
+  return {low:centre-width,high:centre+width};
+}
+function advice(s,current,trial){
+  requireRule(s.council,'Requiere gabinete');
+  const {finance,society}=staffReport(s);
+  const population=trial.households.population;
+  return {finance,society,population:band(population,society.error*2),
+    result:band(trial.result,finance.error),activity:band(trial.activity,finance.error/5),
+    support:band(trial.support,society.error/8),
+    effect:band(trial.cash-current.cash,finance.error/2),
+    groups:Object.fromEntries(groups.map(k=>[k,band(trial.pressure[k]-current.pressure[k],society.error/12)]))};
+}
+function influence(s,model){
+  const privilege=member({democracy:{},military:{defense:55,retired:-18,staff:8},
+    oligarchy:{industry:46,trade:34,retired:-12},crown:{farm:30,defense:20,staff:10}},model);
+  const members=populationView(s).memberships;
+  return Object.fromEntries(groups.map(k=>{
+    const people=members[k].people;
+    const economy=({industry:21,trade:16,ports:14,farm:9,forest:5,staff:8,retired:3,defense:10})[k];
+    const scale=model==='democracy'?46:23;
+    const population=Math.round(scale*people/20000);
+    const access=privilege[k]??0;
+    const power=clamp(12+population+economy+access,5,100);
+    return [k,{people,power,population,economy,access,satisfaction:clamp(50+s.pressure[k]),
+      confidence:s.council?.confidence[k]??50}];
+  }));
+}
+function householdClose(s,transfer){
+  const c=s.council;
+  const amounts=distribute(transfer,[45,35,20]);
+  // Food is private. Health, energy and transport compete at the current public share.
+  const baskets=[[40,20,20,15,5],[30,20,15,15,20],[20,15,10,15,40]];
+  const rows=amounts.map((income,i)=>{
+    const [food,health,energy,transport,savings]=distribute(income,baskets[i]);
+    let publicSales=0;
+    for(const [key,demand] of Object.entries({health,energy,transport})){
+      const share=s.ownership[key];
+      const quality=key==='health'?s.services:key==='transport'?clamp(s.iron*2):clamp(s.activity);
+      const competitive=share*(50+quality);
+      publicSales+=Math.floor(demand*competitive/(competitive+(100-share)*100));
+    }
+    return {income,food,health,energy,transport,publicSales,privateSales:income-publicSales-savings,savings};
+  });
+  const aggregate=k=>sum(rows.map(r=>r[k]));
+  c.sales=aggregate('publicSales');
+  c.cost=Math.ceil(c.sales*(125-Math.floor(s.services/2))/100);
+  const realAid=Math.floor(transfer*10000/s.macro.index);
+  const extra=c.birthQueue.shift();
+  c.birthQueue.push(Math.floor(22*realAid/(50+realAid)));
+  const births=clamp(65+extra+Math.trunc((s.activity-100)/6)-Math.trunc((s.macro.jobless-600)/100),15,110);
+  const deaths=Math.min(c.population-50000,52+Math.trunc((70-s.services)/10));
+  c.population+=births-deaths;
+  c.retired=clamp(c.retired+58-deaths,0,c.population-40000);
+  c.first+=Math.round(births*.6)-Math.round(c.first/16);
+  c.next+=births-Math.round(births*.6)-Math.round(c.next/16);
+  return {rows,transfer,publicSales:c.sales,cost:c.cost,privateSales:aggregate('privateSales'),
+    savings:aggregate('savings'),births,deaths,population:c.population,retired:c.retired};
+}
+function regionSizes(s){
+  const people=Object.values(baseProvinces).map(p=>p[1]);
+  const population=s.council?.population??s.households?.population;
+  return population?distribute(population,people):people;
+}
+
+// Secondary affiliations are a decomposition for display and never add voters.
+const civicKeys=['workers','owners','pensioners','army','civil','students','green','regional'];
+function constituencies(s,model){
+  const c=populationView(s),weights=influence(s,model);
+  const channel={workers:'industry',owners:'trade',pensioners:'retired',army:'defense',civil:'staff',students:'forest',green:'farm',regional:'ports'};
+  const rows=[];
+  for(const row of c.rows){
+    const roles={unemployed:'workers',retired:'pensioners',defense:'army',staff:'civil',inactive:'students'};
+    const owners=row.role==='local'?pct(row.people,12):0;
+    for(const [role,n] of [[roles[row.role]??'workers',row.people-owners],['owners',owners]]){
+      const size=distribute(n,[70,12,13,5]);
+      for(const [i,tags] of [[],['green'],['regional'],['green','regional']].entries()){
+        if(!size[i])continue;
+        const key=channel[role];
+        rows.push({id:row.id+'/'+role+'/'+i,people:size[i],groups:[role,...tags],support:row.support,
+          satisfaction:weights[key].satisfaction,confidence:weights[key].confidence});
+      }
+    }
+  }
+  const metrics=Object.fromEntries(civicKeys.map(id=>{
+    const people=sum(rows.filter(r=>r.groups.includes(id)).map(r=>r.people));
+    const wealth=id==='owners'?32:id==='workers'?9:5;
+    const bonus=({military:{army:54,civil:14},oligarchy:{owners:58},crown:{army:18,regional:22}})[model]?.[id]??0;
+    const size=Math.round((model==='democracy'?58:25)*people/35000);
+    return [id,{people,power:clamp(7+size+wealth+bonus),size,wealth,bonus,channel:channel[id],
+      ...Object.fromEntries(['support','satisfaction','confidence'].map(k=>[k,Math.round(cohortMean(rows,k,id))]))}];
+  }));
+  return {people:c.people,groups:metrics,satisfaction:cohortMean(rows,'satisfaction'),confidence:cohortMean(rows,'confidence'),
+    support:cohortMean(rows,'support'),legitimacy:s.council.legitimacy};
 }

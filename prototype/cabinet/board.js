@@ -3,6 +3,7 @@ const el=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('es-ES');
 const sign=n=>(n>0?'+':'')+fmt(n);
 const labels={
+  firstChild:'Primer hijo',nextChild:'Hijos siguientes',familySales:'Ventas a familias',familyCost:'Coste de ventas familiares',
   imports:'Hierro de emergencia',income:'Renta',consumption:'Consumo',corporate:'Sociedades',health:'Sanidad',energy:'Energía',
   transport:'Transporte',pensions:'Pensiones',wages:'Sueldos públicos',education:'Educación',
   defense:'Defensa',borders:'Fronteras',aid:'Ayuda exterior',industry:'Industria',parties:'Partidos',
@@ -24,22 +25,55 @@ const reason=(key,s)=>{
 const lines=items=>items.map(([name,value,style=''])=>
   '<div class="line"><span>'+name+'</span><strong class="'+style+'">'+value+'</strong></div>').join('');
 const tint=n=>n>0?'up':n<0?'down':'';
-let game=createGame('republic',42,3,'combined'), focus='retired', nextId=0;
+let game=createGame('republic',42,6,'combined'), focus='retired', nextId=0;
 const desks=[...el('cabinet-panel').querySelectorAll('.desk')];
+function expandNavigation(expand){
+  el('cabinet-panel').classList.toggle('expanded',expand);
+  el('expand-nav').setAttribute('aria-expanded',String(expand));
+}
+el('expand-nav').onclick=()=>expandNavigation(el('expand-nav').getAttribute('aria-expanded')!=='true');
 function desk(id){
+  expandNavigation(false);
   desks.forEach(d=>d.hidden=d.id!==id);
-  for(const btn of el('cabinet-panel').querySelectorAll('.desks button'))btn.setAttribute('aria-pressed',String(btn.dataset.desk===id));
+  for(const btn of el('portfolios').querySelectorAll('button')){
+    btn.setAttribute('aria-pressed',String(btn.dataset.desk===id));
+    if(btn.dataset.desk===id)el('portfolios').scrollLeft=btn.offsetLeft-el('portfolios').offsetLeft-12;
+  }
 }
 for(const btn of el('cabinet-panel').querySelectorAll('[data-desk]'))btn.onclick=()=>desk(btn.dataset.desk);
 function notice(text,error=false){
   el('notice').className=error?'error':'';
   el('notice').textContent=text;
 }
+let receiptTimer;
+function confirmOrder(message,error=false){
+  const node=el('receipt');
+  node.textContent=(error?'! ':'✓ ')+message;
+  node.hidden=false;
+  node.className=error?'error':'';
+  clearTimeout(receiptTimer);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    node.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:240});
+  receiptTimer=setTimeout(()=>node.hidden=true,3700);
+}
 function send(order){
   try{
     game.dispatch({id:'ui-'+(++nextId),...order});
     render();
-  }catch(e){notice(e.message,true)}
+    let message;
+    if(order.type==='accept'){
+      const a=game.view().accepted[order.key];
+      message=labels[a.key]+' · '+a.before+' → '+a.after+(a.type==='budget'?' u al mes':' unidades');
+    }else if(order.type==='appoint')message='Se incorpora '+game.advice()[order.key].name;
+    else if(order.type==='promise')message='Promesa registrada · '+labels[order.key]+' '+order.value+' u';
+    else if(order.type==='campaign')message='Prioridad de campaña · '+names[order.key];
+    else if(order.type==='finance')message=(order.value<0?'Deuda amortizada':'Deuda emitida')+' · '+Math.abs(order.value)+' u';
+    else if(order.type==='stock')message='Cartera · '+sign(order.value)+' títulos';
+    else if(order.type==='imports')message='Contrato actualizado · '+order.value+' t/mes';
+    else if(order.type==='budget'||order.type==='rates')message=labels[order.key]+' · '+order.value+(order.type==='budget'?' u':' %')+(['firstChild','nextChild'].includes(order.key)?' / 100 menores':'');
+    else if(!['week','month'].includes(order.type))message='Decisión registrada · '+(labels[order.action]||labels[order.key]||order.type);
+    if(message)confirmOrder(message);else el('receipt').hidden=true;
+  }catch(e){notice(e.message,true);confirmOrder(e.message,true)}
 }
 function numberOrder(parent,title,value,min,max,handler,button='Aplicar'){
   const form=document.createElement('form');
@@ -52,6 +86,12 @@ function choice(parent,text,action){
   button.textContent=text;button.onclick=action;el(parent).append(button);
 }
 function drawNetwork(s,r){
+  el('lens-row').hidden=!s.council;
+  const civic=!!s.council&&el('lens').value==='civic';
+  el('network-key').hidden=el('edge-help').hidden=civic;
+  if(civic)return drawCivic();
+  const power=game.influence(el('institution').value);
+  const radius=k=>k==='state'?52:Math.round(30+Math.sqrt(power[k].power)*2.8);
   const coords={state:[270,242],retired:[270,59],staff:[100,111],forest:[63,242],farm:[100,375],
     trade:[270,429],industry:[440,375],ports:[477,242],defense:[440,111]};
   const color=n=>n>0?'#84e2a8':n<0?'#ff8b79':'#879fa1';
@@ -66,8 +106,8 @@ function drawNetwork(s,r){
     const [x,y]=coords[from], [a,b]=coords[to];
     const dist=Math.hypot(a-x,b-y),dx=(a-x)/dist,dy=(b-y)/dist;
     const angle=Math.atan2(dy,dx)*180/Math.PI;
-    const c=color(points),endX=a-dx*53,endY=b-dy*53;
-    const path='M'+(x+dx*49)+' '+(y+dy*49)+'L'+endX+' '+endY;
+    const c=color(points),endX=a-dx*(radius(to)+4),endY=b-dy*(radius(to)+4);
+    const path='M'+(x+dx*radius(from))+' '+(y+dy*radius(from))+'L'+endX+' '+endY;
     svg+='<g stroke="'+c+'" opacity="'+(points?1:.45)+'"><path d="'+path+'" stroke-width="1"/>'+
       (points?'<path class="flow" d="'+path+'" stroke-width="'+Math.min(5,2+Math.abs(points)/6)+'"/>':'')+
       '<path transform="translate('+endX+' '+endY+') rotate('+angle+')" d="M0 0 -8 -4 -8 4Z" fill="'+c+'"/></g>';
@@ -77,8 +117,8 @@ function drawNetwork(s,r){
     const value=state?score+'%':sign(score);
     const c=state?'#efc468':color(score);
     svg+='<g transform="translate('+x+' '+y+')" tabindex="0" role="button" aria-pressed="'+(key===focus)+'" aria-label="'+names[key]+' '+value+'" data-node="'+key+'">'+
-      '<circle r="48" stroke="'+(key===focus?'#ffde94':c)+'" stroke-width="'+(key===focus?4:1.6)+'" fill="'+(key===focus?'#4b4733':'#152f38')+'"/>'+
-      '<text y="-4">'+names[key]+'</text><text class="value" y="23" style="fill:'+c+'">'+value+'</text></g>';
+      '<circle r="'+radius(key)+'" stroke="'+(key===focus?'#ffde94':c)+'" stroke-width="'+(key===focus?4:1.6)+'" fill="'+(key===focus?'#4b4733':'#152f38')+'"/>'+
+      '<text style="font-size:'+Math.min(15,1.8*radius(key)/names[key].length*1.65)+'px" y="-4">'+names[key]+'</text><text class="value" y="23" style="fill:'+c+'">'+value+'</text></g>';
   }
   el('circuit').innerHTML=svg;
   for(const node of el('circuit').querySelectorAll('[data-node]')){
@@ -89,7 +129,11 @@ function drawNetwork(s,r){
   const group=game.census().memberships[focus];
   el('membership').textContent=group?.people?fmt(group.people)+' residentes · '+group.support+' % de apoyo estimado.'+
     (group.rate===null?'':' Paro del grupo · '+fmt(group.rate)+' %.')+' Los colectivos pueden solaparse.':'';
+  const weight=power[focus];
+  el('power-detail').innerHTML=weight?lines([['Poder institucional',weight.power+' / 100'],['Población · recursos · acceso',weight.population+' · '+weight.economy+' · '+sign(weight.access)],
+    ...(s.council?[['Satisfacción',weight.satisfaction+' / 100'],['Confianza',weight.confidence+' / 100']]:[])]):'';
   el('suggestion').replaceChildren();
+  el('suggestion').className='';
   if(focus==='state'){
     el('causes').innerHTML=lines([['Apoyo actual',s.support+' %'],['Previsto',r.support+' %'],['Saldo devengado',sign(r.result)+' u']])+
       '<p>Cada zona refleja su actividad y las presiones de jubilados, funcionarios y militares. El apoyo nacional se pondera por población.</p>';
@@ -100,15 +144,26 @@ function drawNetwork(s,r){
   el('causes').innerHTML=lines([...scores.map(e=>[e.reason,sign(e.points),tint(e.points)]),
     ...(clipped?[['Límite del grupo',sign(clipped)]]:[]),['Actual → previsto',sign(s.pressure[focus])+' → '+sign(r.pressure[focus])]])+
     '<small>Puntos de presión entre −30 y +30. El color representa el efecto sobre el grupo.</small>';
-  const requests={farm:'borders',industry:'industry',trade:'sports',retired:'pensions',staff:'wages',forest:'education',defense:'defense'};
-  const key=requests[focus];
-  const order=key?{type:'budget',key,value:Math.min(500,s.budget[key]+20)}:{type:'buy',key:'trucks',value:1};
+  const accepted=s.accepted?.[focus];
+  if(accepted){
+    el('suggestion').className='approved';
+    el('suggestion').textContent='✓ Aprobada · '+labels[accepted.key]+' '+accepted.before+' → '+accepted.after+
+      (accepted.type==='budget'?' u al mes. ':' unidades. ')+'Nueva petición tras el cierre.';
+    return;
+  }
+  const order=game.proposal(focus);
+  const key=order.type==='budget'?order.key:null;
   el('suggestion').textContent=key?'Petición · '+labels[key]+' de '+s.budget[key]+' a '+order.value+' u mensuales.':'Petición · Comprar un camión por 40 u.';
   if(key&&order.value===s.budget[key])return;
   try{
-    const trial=game.project(order);
-    el('suggestion').insertAdjacentHTML('beforeend',lines([['Cambio en caja al cierre',sign(trial.cash-r.cash)],['Puntos del grupo',sign(trial.pressure[focus]-r.pressure[focus])]]));
-    choice('suggestion','Aceptar propuesta',()=>send(order));
+    const trial=s.council?null:game.project(order);
+    if(s.council){
+      const a=game.advice(order);
+      el('suggestion').insertAdjacentHTML('beforeend',lines([['Efecto en caja · '+a.finance.name,spanBand(a.effect)+' u'],
+        ['Presión · '+a.society.name,spanBand(a.groups[focus])]])+
+        '<small>'+Object.entries(a.groups).filter(([,v])=>v.low>0||v.high<0).map(([k,v])=>names[k]+(v.low>0?' ↑':' ↓')).join(' · ')+'</small>');
+    }else el('suggestion').insertAdjacentHTML('beforeend',lines([['Cambio en caja al cierre',sign(trial.cash-r.cash)],['Puntos del grupo',sign(trial.pressure[focus]-r.pressure[focus])]]));
+    choice('suggestion','Aceptar propuesta',()=>send({type:'accept',key:focus}));
   }catch(e){el('suggestion').append(' '+e.message)}
 }
 
@@ -129,14 +184,15 @@ function treasury(s,r){
     el('tax-form').insertAdjacentHTML('beforeend','<small>Base '+t.base+' · Cuota '+t.expected+' · Cobro '+t.received+' · Brecha '+t.gap+'</small>');
   }
   for(const [key,n] of Object.entries(s.budget)){
-    numberOrder('budget-form',labels[key],n,0,500,value=>send({type:'budget',key,value}));
+    numberOrder('budget-form',labels[key]+(['firstChild','nextChild'].includes(key)?' · u / 100 menores':''),n,0,500,value=>send({type:'budget',key,value}));
   }
-  el('forecast').innerHTML=book(r,s);
+  el('forecast').innerHTML=s.council?
+    '<h3>Escenario de ejecución</h3><small>Cálculo contable con las órdenes actuales. No incluye el margen de previsión del gabinete.</small>'+book(r,s):book(r,s);
   const admin=r.administration;
   if(s.rules>=2){
     el('forecast').insertAdjacentHTML('beforeend','<h3>Actividad y recaudación</h3>'+lines([
       ['Actividad de partida',s.activity],['Actividad gravable',r.taxableActivity],
-      ['Efecto de los tipos sobre la actividad',sign(r.fiscalEffect)],['Actividad siguiente',r.activity]
+      ['Efecto de los tipos sobre la actividad',sign(r.fiscalEffect)],['Actividad siguiente',s.council?spanBand(game.advice().activity):r.activity]
     ])+'<small>Al subir impuestos la base puede caer de inmediato. La recuperación al bajarlos llega al mes siguiente.</small>');
   }
   el('sectors').replaceChildren();
@@ -162,8 +218,9 @@ function treasury(s,r){
   }
   el('goods').insertAdjacentHTML('beforeend','<small>Un camión mueve 10 t (máximo 100 t). Cada equipo suma 4 de fuerza y cada clínica 3 de cobertura al cierre.</small>');
   el('market').innerHTML=lines([['Cotización',s.price+' u'],['Títulos',s.shares],['Valor de cartera',fmt(s.shares*s.price)+' u'],['Dividendos previstos',r.income.dividends+' u']]);
+  el('rate-copy').textContent=s.council?'El tipo mensual depende de la deuda y del historial de pagos.':'Interés del 1 % mensual.';
   el('credit').innerHTML=lines([['Principal',s.debt],['Interés al cierre',r.due.interest]]);
-  if(s.rules>=2)el('credit').insertAdjacentHTML('beforeend',lines([['Interés fraccionario acumulado',s.interestCarry+' / 100 u']]));
+  if(s.rules>=2)el('credit').insertAdjacentHTML('beforeend',lines([['Interés fraccionario acumulado',s.council?s.council.carry+' / 10000 u':s.interestCarry+' / 100 u']]));
   for(const [parent,type,action,mult,max] of [['market','stock','Comprar',1,500-s.shares],['market','stock','Vender',-1,s.shares],
     ['credit','finance','Emitir deuda',1,3000-s.debt],['credit','finance','Amortizar',-1,s.debt]]){
     if(max)numberOrder(parent,action,1,1,max,value=>send({type,value:mult*value}));
@@ -226,7 +283,7 @@ function renderEconomy(s,r){
   el('import-order').replaceChildren();
   numberOrder('import-order','Tope mensual (t)',s.imports,0,100,value=>send({type:'imports',value}));
   el('macro-report').innerHTML=lines([
-    ['Actividad',s.activity+' → '+r.activity],['Población activa',fmt(40000)],['Ocupados',fmt(m.employment)],
+    ['Actividad',s.activity+' → '+(s.council?spanBand(game.advice().activity):r.activity)],['Población activa',fmt(40000)],['Ocupados',fmt(m.employment)],
     ['Paro',fmt(m.jobless/100)+' %'],['Inflación mensual',fmt(m.inflation/100)+' %'],
     ['Índice de precios (base 100)',fmt(m.index/100)],['Pensiones nominales',r.paid.pensions+' u'],
     ['Pensiones a precios iniciales',m.realPensions+' u']
@@ -283,10 +340,10 @@ el('try-politics').onclick=()=>{
 function nationalBrief(s,r,c,next){
   const shift=(a,b)=>fmt(a)+' → '+fmt(b);
   el('population-lines').innerHTML=lines([
-    ['Habitantes',fmt(c.people)],['Apoyo al gobierno',shift(c.support,next.support)+' %'],
+    ['Habitantes',fmt(c.people)],['Apoyo al gobierno',s.council?fmt(c.support)+' %':shift(c.support,next.support)+' %'],
     ...(c.active===null?[]:[['Población activa',fmt(c.active)],['Con empleo',shift(c.employed,next.employed)],
       ['Sin empleo',shift(c.unemployed,next.unemployed),tint(c.unemployed-next.unemployed)]]),
-    ['Caja disponible',shift(s.cash,r.cash)+' u'],['Próximas elecciones','En '+(24-s.month%24)+' meses']
+    ['Caja disponible',s.council?fmt(s.cash)+' u':shift(s.cash,r.cash)+' u'],['Próximas elecciones','En '+(24-s.month%24)+' meses']
   ]);
   const alerts=[];
   if(r.pending)alerts.push('Quedarían '+fmt(r.pending)+' u sin pagar.');
@@ -294,15 +351,15 @@ function nationalBrief(s,r,c,next){
   if(r.macro?.demandLoss)alerts.push('La caída de la demanda afecta especialmente al comercio.');
   if(r.macro?.alternative)alerts.push('El contrato aporta '+r.macro.alternative+' t por '+r.paid.imports+' u.');
   el('briefing').textContent=alerts.join(' ')||'Sin escasez ni impagos previstos. Consulta las peticiones de los grupos sociales.';
-  el('brief-action').textContent=r.pending?'Revisar presupuesto →':alerts.length?'Revisar suministro →':'Ver peticiones →';
-  el('brief-action').onclick=()=>desk(r.pending?'money':alerts.length?'economy':'society');
+  el('brief-action').textContent=r.pending?'Revisar presupuesto →':alerts.length?'Revisar economía →':'Ver peticiones →';
+  el('brief-action').onclick=()=>{desk(r.pending?'money':alerts.length?'economy':'society');el('notice').scrollIntoView({block:'nearest'})};
   const list=el('province-list');
   list.replaceChildren();
   for(const [id,p] of Object.entries(c.provinces)){
-    const after=next.provinces[id];
+    const after=s.council?p:next.provinces[id];
     const button=document.createElement('button');
-    button.innerHTML='<strong>'+p.name+'</strong><span>'+fmt(p.people)+' hab.</span><span>Apoyo '+shift(p.support,after.support)+' %</span>'+
-      '<i style="width:'+p.support+'%"></i>'+(p.rate===null?'':'<span>Paro '+shift(p.rate,after.rate)+' %</span>');
+    button.innerHTML='<strong>'+p.name+'</strong><span>'+fmt(p.people)+' hab.</span><span>Apoyo '+(s.council?p.support:shift(p.support,after.support))+' %</span>'+
+      '<i style="width:'+p.support+'%"></i>'+(p.rate===null?'':'<span>Paro '+(s.council?fmt(p.rate):shift(p.rate,after.rate))+' %</span>');
     button.onclick=()=>visit(id);
     list.append(button);
   }
@@ -315,12 +372,16 @@ function render(){
   el('gauges').innerHTML=[['Caja',fmt(s.cash)+' u'],['Deuda',fmt(s.debt)+' u'],['Apoyo',s.support+' %'],
     ['Sanidad',s.services+' %'],['Actividad',s.activity],['Fuerza',s.power],['Hierro',s.iron+' t'],...(s.macro?[[ 'Paro',fmt(s.macro.jobless/100)+' %'],['Inflación',fmt(s.macro.inflation/100)+' %']]:[])]
     .map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+  const gaugeTargets=['money','capital','society','money','economy','capital','economy','economy','economy'];
+  el('gauges').querySelectorAll('div').forEach((item,i)=>jump(item,gaugeTargets[i],s));
+  const prediction=s.council?game.advice():null;
   const election=s.lastElection?.month===s.month?
     'Elección ('+fmt(s.lastElection.support)+' %) · '+s.lastElection.outgoing+' → '+s.lastElection.incoming+'. ':
     s.rules>=2&&s.termSupport!==null?'Media electoral '+fmt(s.termSupport)+' % · ':'';
   const warning=r.macro?.disrupted?'Oferta de hierro limitada. ':'';
   const recession=r.macro?.demandLoss?'Recesión. ':'';
-  notice(warning+recession+election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
+  if(prediction)notice(warning+recession+election+'Estimación del gabinete · Saldo '+spanBand(prediction.result)+' u · Apoyo '+spanBand(prediction.support)+' %'+(r.pending?' · Riesgo de impagos':''),r.pending>0);
+  else notice(warning+recession+election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
   el('care-forecast').hidden=!r.care;
   if(r.care){
     const titles={education:'Educación',health:'Sanidad',security:'Seguridad',pensions:'Pensiones'};
@@ -333,12 +394,20 @@ function render(){
   const c=game.census();
   nationalBrief(s,r,c,game.census(true));
   renderMandate(s);
+  el('try-politics').hidden=s.rules===5;
+  if(s.council){el('try-politics').textContent='Comparar con campaña clásica →'}else el('try-politics').textContent='Preparar campaña electoral →';
+  el('team-tab').hidden=el('family-tab').hidden=!s.council;
+  if(s.council)renderCouncil(s,r);
+  const jumps=[s.council?'families':'atlas','society',...(s.macro?['economy','economy','economy']:[]),'money',s.politics?'mandates':'files'];
+  el('population-lines').querySelectorAll('.line').forEach((line,i)=>jump(line,jumps[i],s));
+  drawMap(c);
+  drawTrend(s);
   updateAtlas({...s.atlas,census:c});
   drawNetwork(s,r);treasury(s,r);diplomacy(s,r);accounts(s);
 }
 el('province-groups').onclick=e=>{
   if(!e.target.dataset.sector)return;
-  focus=e.target.dataset.sector;
+  el('lens').value='sectors';focus=e.target.dataset.sector;
   desk('society');
   drawNetwork(game.view(),game.preview());
   openView('cabinet',el('circuit').querySelector('[data-node="'+focus+'"]'));
@@ -347,7 +416,7 @@ el('open-network').onclick=()=>{desk('society');openView('cabinet')};
 el('month').onclick=()=>send({type:'month'});
 el('week').onclick=()=>send({type:'week'});
 function replaceGame(candidate){
-  game=candidate;
+  game=candidate;el('receipt').hidden=true;el('lens').value='sectors';
   el('partner').replaceChildren();
   nextId=JSON.parse(game.save()).orders.reduce((n,c)=>/^ui-\d{1,5}$/.test(c.id)?Math.max(n,Number(c.id.slice(3))):n,0);
   focus='retired';desk('summary');render();
@@ -373,7 +442,7 @@ el('load-game').onchange=async e=>{
   }catch{notice('No se pudo validar la partida. Se conserva el estado actual.',true)}
   e.target.value='';
 };
-desk('summary');render();
+// BOOT
 
 // A comparison always starts from two new games, never from the live cabinet.
 for(const [id,[name]] of Object.entries(policies)){
@@ -458,3 +527,153 @@ function comparePolicies(){
     el('trial-status').textContent=error.message;
   }
 };
+
+const spanBand=b=>fmt(b.low)+' a '+fmt(b.high);
+let seat='society';
+function jump(item,id,s){
+  const button=document.createElement('button');
+  button.className=item.className;
+  button.innerHTML=item.innerHTML;
+  if(id==='economy'&&!s.macro)id='money';
+  button.onclick=()=>{
+    if(id==='atlas')return openView('overview');
+    desk(id);
+    const target=el('cabinet-panel').querySelector('.desks [data-desk="'+id+'"]');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest'});
+  };
+  item.replaceWith(button);
+}
+function renderCouncil(s,r){
+  const a=game.advice(),minister=a[seat],c=s.council;
+  for(const key of ['finance','society']){
+    const b=el(key+'-seat');
+    b.setAttribute('aria-pressed',String(seat===key));
+    b.onclick=()=>{seat=key;renderCouncil(s,r)};
+  }
+  el('minister').innerHTML='<h2>'+minister.name+'</h2>'+minister.profile+
+    lines([['Conocimiento',minister.knowledge+' / 100'],['Práctica',fmt(minister.experience)+' meses equivalentes'],
+      ['Aprendizaje',minister.speed+'×'],['Competencia',minister.skill+' / 100']]);
+  const year=game.outlook();
+  el('predictions').innerHTML='<h3>Próximo cierre</h3>'+lines(seat==='society'?
+    [['Población',spanBand(a.population)],['Apoyo',spanBand(a.support)+' %']]:
+    [['Resultado',spanBand(a.result)+' u'],['Actividad',spanBand(a.activity)]])+
+    '<h3>En doce meses · sin nuevas medidas</h3>'+lines(seat==='society'?
+    [['Población',spanBand(year.population)],['Cambio',spanBand(year.growth)]]:[['Caja',spanBand(year.cash)+' u']]);
+  const list=el('candidates');
+  list.replaceChildren();
+  for(const person of minister.candidates){
+    const row=document.createElement('div');
+    row.className='candidate';
+    row.innerHTML='<b class="seal">'+person.name.split(' ').map(n=>n[0]).join('')+'</b><div><strong>'+person.name+
+      '</strong><br><small>'+person.profile+' · '+fmt(person.experience)+' meses</small><meter min="0" max="100" value="'+person.skill+'"></meter> '+person.skill+'</div>';
+    const appoint=document.createElement('button');
+    appoint.textContent=person.assigned?(person.assigned===seat?'En el cargo':'Otra cartera'):'Nombrar';
+    appoint.disabled=!!person.assigned;
+    appoint.onclick=()=>send({type:'appoint',key:seat,value:person.id});
+    row.append(appoint);list.append(row);
+  }
+  const last=s.last?.households,h=r.households;
+  el('family-advice').innerHTML='<h3>Horizonte de doce meses</h3>'+lines([
+    ['Cambio de población',spanBand(year.growth)],['Caja estimada',spanBand(year.cash)+' u']])+
+    (year.cash.low<=0?'<p class="down">Riesgo de agotar la caja con las medidas actuales.</p>':'');
+  el('children').innerHTML=lines([['Habitantes',fmt(c.population)],['Primeros hijos / siguientes',fmt(c.first)+' / '+fmt(c.next)],['Pensionistas',fmt(c.retired)],
+    ['Último mes · nacimientos / muertes',last?last.births+' / '+last.deaths:'—'],
+    ['Previsión · '+a.society.name,spanBand(a.population)],['Coste previsto',h.transfer+' u']]);
+  el('family-orders').replaceChildren();
+  for(const key of ['firstChild','nextChild'])numberOrder('family-orders',labels[key],s.budget[key],0,500,value=>send({type:'budget',key,value}));
+  el('baskets').innerHTML='<small>Previsión del próximo cierre · u</small>'+lines([['Empresas privadas',h.privateSales],
+    ['Ventas públicas',h.publicSales],['Coste público diferido',h.cost],['Ahorro',h.savings],['Saldo público de ventas',sign(h.publicSales-h.cost)+' u']])+
+    h.rows.map((row,i)=>'<h3>Renta '+['baja','media','alta'][i]+' · '+row.income+' u</h3>'+
+      '<div class="basket">'+['food','health','energy','transport','savings'].map(k=>'<i style="flex:'+row[k]+'"></i>').join('')+'</div>'+
+      '<small>Alimentos '+row.food+' · Sanidad '+row.health+' · Energía '+row.energy+' · Transporte '+row.transport+' · Ahorro '+row.savings+'</small>').join('');
+  el('credit').insertAdjacentHTML('beforeend',lines([['Historial crediticio',c.credit+' / 100'],['Tipo mensual',fmt(c.rate/100)+' %'],
+    ['Empresas activas',fmt(c.firms)],['Flujo de inversión',sign(c.investment)]]));
+}
+function drawMap(c){
+  const layer=el('mini-layer').value;
+  const points=[[109,65],[234,77],[91,126],[203,134],[166,184]];
+  const shapes=[...document.querySelectorAll('#game-panel [data-province]')];
+  let svg='<defs><pattern id="waves6" width="13" height="9" patternUnits="userSpaceOnUse"><path d="M1 4q3 2 7 0" stroke="#80c9cb" opacity=".23" fill="none" stroke-width=".6"/></pattern>'+
+    '<pattern id="land6" width="8" height="7" patternUnits="userSpaceOnUse"><path d="M1 5l2 -1" stroke="#162b26" opacity=".16" stroke-width=".8"/></pattern></defs>'+
+    '<rect width="350" height="230" fill="url(#waves6)"/>';
+  const labels=[];
+  for(const [i,shape] of shapes.entries()){
+    const id=shape.dataset.province,p=c.provinces[id],[x,y]=points[i],d=shape.getAttribute('d');
+    const value=p[layer]===null?'—':fmt(p[layer])+(layer==='people'?'':'%');
+    const fill=layer==='rate'?(p.rate>8?'#d78454':'#dac680'):layer==='people'?'hsl(160 36% '+(89-p.people/600)+'%)':
+      p.support>=60?'#72a976':p.support>=50?'#acbf7e':'#d7ad6e';
+    svg+='<path d="'+d+'" stroke="#8ad2cf" stroke-width="5" opacity=".5"/>';
+    labels.push('<g data-place="'+id+'" role="button" tabindex="0" aria-label="'+p.name+' '+value+'">'+
+      '<path d="'+d+'" fill="'+fill+'" stroke="#213e39" stroke-width="1.2"/><path d="'+d+'" fill="url(#land6)"/>'+
+      '<g transform="translate('+x+' '+y+')"><rect x="-32" y="-10" width="64" height="20" rx="3" fill="#132f35" stroke="#efd89e" stroke-width=".65"/>'+
+      '<text text-anchor="middle" y="3" font-size="9" fill="#fff5d5">'+p.name+' · '+value+'</text></g></g>');
+  }
+  svg+=labels.join('')+'<g pointer-events="none">';
+  for(const [id,x,y,scale] of [['forest',206,57,.29],['forest',274,84,.27],['farm',213,161,.28],['farm',172,118,.2],['works',72,108,.3],['port',106,153,.22],['town',222,199,.36],['port',119,193,.27],['town',115,88,.25]])
+    svg+='<use href="#'+id+'" transform="translate('+x+' '+y+') scale('+scale+')"/>';
+  for(const x of [88,103,120,139])svg+='<path d="M'+(x-12)+' 51l12 -17 13 17Z" fill="#69775d"/><path d="M'+(x-6)+' 43l6 -9 7 9 -7 -3Z" fill="#f7edce"/>';
+  svg+='<g transform="translate(309 173)"><circle r="13" fill="none" stroke="#d4cb97"/><path d="M0 -20L5 0 0 20 -5 0Z" fill="#ebcf83"/><path d="M0 -20L5 0H0Z" fill="#f9f2d4"/><text y="-23" text-anchor="middle" font-size="8" fill="#fdf2d4">N</text></g></g>';
+  el('mini-map').innerHTML=svg;
+  for(const name of el('mini-map').querySelectorAll('[data-place] g')){
+    name.style.pointerEvents='none';
+    el('mini-map').append(name);
+  }
+  for(const region of el('mini-map').querySelectorAll('[data-place]')){
+    region.onclick=()=>visit(region.dataset.place);
+    region.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();region.onclick()}};
+  }
+}
+function drawTrend(s){
+  const data=s.trend;
+  el('trajectory').dataset.desk=s.macro?'economy':'money';
+  el('trajectory').onclick=()=>desk(s.macro?'economy':'money');
+  if(data.length===1){
+    el('trajectory').innerHTML='<div class="dials">'+[['Apoyo',s.support,100],['Sanidad',s.services,100],['Actividad',s.activity,160]].map(([label,v,max])=>
+      '<span><i style="--level:'+v*100/max+'%">'+v+'</i>'+label+'</span>').join('')+'</div>';
+    return;
+  }
+  const line=(key,color,ceiling)=>{
+    const points=data.map((r,i)=>[8+304*i/Math.max(1,data.length-1),85-72*r[key]/ceiling]);
+    return '<polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+points.map(p=>p.join(',')).join(' ')+'"/>'+
+      '<circle cx="'+points.at(-1)[0]+'" cy="'+points.at(-1)[1]+'" r="3" fill="'+color+'"/>';
+  };
+  el('trajectory').innerHTML='<svg viewBox="0 0 320 96" aria-hidden="true"><path d="M8 13H312M8 49H312M8 85H312" stroke="#456168"/>'+
+    line('support','#f3c45f',100)+line('activity','#66d7be',160)+'</svg><span>Apoyo · '+s.support+' %</span>　<b>Actividad · '+s.activity+'</b><br><small>Últimos '+data.length+' registros · 0–100 % / 0–160</small>';
+}
+el('mini-layer').onchange=()=>drawMap(game.census());
+el('institution').onchange=()=>drawNetwork(game.view(),game.preview());
+let collective='workers';
+const collectiveNames={workers:'Trabajadores',owners:'Empresarios',pensioners:'Pensionistas',
+  army:'Militares',civil:'Funcionarios',students:'Estudiantes',green:'Ecologistas',regional:'Nacionalistas'};
+function drawCivic(){
+  const stats=game.constituencies(el('institution').value);
+  const keys=Object.keys(stats.groups);
+  const positions=keys.map((k,i)=>[270+194*Math.sin(i*Math.PI/4),242-178*Math.cos(i*Math.PI/4)]);
+  const links=positions.map(([x,y],i)=>'<path d="M270 242L'+x+' '+y+'" stroke="#9fc6b7" opacity=".58" stroke-width="'+(1+stats.groups[keys[i]].power/22)+'"/>');
+  el('circuit').innerHTML=links.join('')+'<circle cx="270" cy="242" r="52" stroke="#efbc5e" fill="#213738"/>'+
+    '<text x="270" y="238">Legitimidad</text><text x="270" y="263" class="value">'+stats.legitimacy+'</text>'+
+    keys.map((k,i)=>{
+      const [x,y]=positions[i],g=stats.groups[k],radius=33+g.power*.32;
+      const color=g.satisfaction>=50?'#8ce8af':'#ffaea1';
+      return '<g data-collective="'+k+'" transform="translate('+x+' '+y+')" role="button" aria-label="'+collectiveNames[k]+', poder '+g.power+'" tabindex="0" aria-pressed="'+(collective===k)+'">'+
+        '<circle r="'+radius+'" stroke="'+(k===collective?'#ffd27d':color)+'" stroke-width="'+(k===collective?4:1.6)+'" fill="'+(k===collective?'#4b4733':'#152f38')+'"/>'+
+        '<text y="-4" style="font-size:'+Math.min(15,2.9*radius/collectiveNames[k].length)+'px">'+collectiveNames[k]+'</text>'+
+        '<text y="20" class="value" style="fill:'+color+'">'+g.power+'</text></g>';
+    }).join('');
+  for(const node of el('circuit').querySelectorAll('[data-collective]')){
+    node.onclick=()=>{collective=node.dataset.collective;drawCivic();el('circuit').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+    node.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();node.onclick()}};
+  }
+  const g=stats.groups[collective];
+  el('actor').textContent=collectiveNames[collective];
+  el('membership').textContent=fmt(g.people)+' de '+fmt(stats.people)+' habitantes · Las afiliaciones pueden solaparse.';
+  el('causes').innerHTML=lines([['Poder institucional',g.power],['Peso demográfico',g.size],['Recursos',g.wealth],
+    ['Acceso institucional',sign(g.bonus)],['Base común',7],['Satisfacción',g.satisfaction],['Confianza',g.confidence],['Apoyo territorial',g.support+' %']]);
+  el('suggestion').className='';
+  el('suggestion').replaceChildren();
+  choice('suggestion','Ver canal · '+names[g.channel],()=>{focus=g.channel;el('lens').value='sectors';drawNetwork(game.view(),game.preview())});
+  el('power-detail').textContent='El número central mide legitimidad. En cada círculo figura el poder del colectivo y el color indica satisfacción. Los canales son aproximaciones experimentales.';
+}
+el('lens').onchange=()=>drawNetwork(game.view(),game.preview());
+desk('summary');render();

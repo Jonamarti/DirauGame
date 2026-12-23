@@ -1,13 +1,16 @@
 <section id="cabinet-panel" role="tabpanel" aria-labelledby="cabinet-tab" hidden>
+  <output id="receipt" role="status" aria-live="polite" hidden></output>
   <div class="mast">
     <div><small id="term"></small><h2 id="country"></h2></div>
-    <div class="buttons"><button id="week">+ 7 días</button><button class="gold" id="month">Cerrar mes →</button></div>
+    <div class="buttons"><button id="expand-nav" aria-expanded="false" aria-controls="gauges portfolios">☰ Menú</button><button id="week">+ 7 días</button><button class="gold" id="month">Cerrar mes →</button></div>
   </div>
   <div id="gauges"></div>
-  <div class="desks" aria-label="Áreas del gobierno">
+  <div class="desks" id="portfolios" aria-label="Áreas del gobierno">
     <button data-desk="summary">Resumen</button>
     <button data-desk="mandates" id="mandate-tab" hidden>Elecciones</button>
-    <button data-desk="society">Red social</button>
+    <button data-desk="team" id="team-tab">Gabinete</button>
+    <button data-desk="families" id="family-tab">Hogares</button>
+    <button data-desk="society">Influencia</button>
     <button data-desk="money">Presupuesto</button>
     <button data-desk="economy" id="economic-tab">Economía</button>
     <button data-desk="capital">Empresas y bolsa</button>
@@ -18,19 +21,39 @@
   <p id="notice" role="status"></p>
   <div id="summary" class="desk">
     <article class="paper">
-      <div class="kicker">HOY → PRÓXIMO CIERRE</div>
+      <div class="kicker">INFORME DEL MANDATO</div>
       <h2>Estado de la nación</h2>
       <div id="population-lines"></div>
+      <button id="trajectory" data-desk="economy" aria-label="Histórico de apoyo y actividad. Abrir economía"></button>
       <h3>Informe del gabinete</h3>
       <p id="briefing"></p>
       <button id="brief-action"></button>
       <button id="try-politics">Preparar campaña electoral →</button>
     </article>
-    <article class="paper">
-      <div class="kicker">TERRITORIO · PREVISIÓN MENSUAL</div>
-      <h2>Cinco provincias</h2>
+    <article id="map-room">
+      <div class="map-tools"><strong>Territorio</strong><select id="mini-layer" aria-label="Mapa del resumen"><option value="support">Apoyo</option><option value="rate">Paro</option><option value="people">Población</option></select></div>
+      <svg id="mini-map" viewBox="0 0 350 230" role="group" aria-label="Abrir una provincia"></svg>
+      <details><summary>Comparar las cinco provincias</summary>
       <div id="province-list"></div>
-      <small>Abre una provincia para ver sus zonas y su población actual.</small>
+      </details>
+    </article>
+  </div>
+  <div class="desk" id="team" hidden>
+    <article class="paper"><div class="kicker">CONSEJO DE MINISTROS</div><h2>Elegir cartera</h2>
+      <div class="buttons"><button id="finance-seat">Hacienda</button><button id="society-seat">Sociedad</button></div>
+      <div id="minister"></div><div id="predictions"></div>
+      <small>Bandas orientativas del próximo cierre. El conocimiento y la práctica reducen el margen. La decisión sigue siendo tuya.</small>
+    </article>
+    <article class="paper"><h2>Candidaturas</h2><div id="candidates"></div></article>
+  </div>
+  <div class="desk" id="families" hidden>
+    <article class="paper"><div class="kicker">POLÍTICA FAMILIAR</div><h2>Infancia y población</h2><div id="children"></div>
+      <p>Ayuda mensual por cada 100 menores durante los primeros 16 meses del modelo. El poder adquisitivo de los pagos influye en la natalidad nueve meses después.</p>
+      <div id="family-orders"></div><div id="family-advice"></div><button data-desk="money">Ver presupuesto →</button>
+    </article>
+    <article class="paper"><h2>Destino de las ayudas</h2><div id="baskets"></div>
+      <p>Las ventas públicas y sus costes se liquidan el mes siguiente. El consumo alimentario es privado en este ensayo.</p>
+      <button data-desk="capital">Propiedad de sectores →</button>
     </article>
   </div>
   <div id="mandates" class="desk" hidden>
@@ -51,16 +74,18 @@
   </div>
   <div id="society" class="desk">
     <div class="chart">
-      <div class="kicker">PREVISIÓN DEL PRÓXIMO CIERRE</div>
+      <label id="lens-row">Red <select id="lens"><option value="sectors">Sectores y peticiones</option><option value="civic">Clases y colectivos</option></select></label>
+      <label>Influencia según <select id="institution"><option value="democracy">Democracia</option><option value="military">Gobierno militar</option><option value="oligarchy">Oligarquía</option><option value="crown">Monarquía agraria</option></select></label>
+      <small>El tamaño representa poder. Comparar escenarios no cambia el régimen.</small>
       <svg id="circuit" viewBox="0 0 540 485" role="group" aria-label="Red de efectos sobre el apoyo al gobierno"></svg>
-      <small><span class="up">+ Favorable</span>　<span class="down">− Adverso</span>　· Sin efecto</small>
+      <small id="network-key"><span class="up">+ Favorable</span>　<span class="down">− Adverso</span>　· Sin efecto</small>
     </div>
     <aside class="paper">
       <div class="kicker">CONSEJO DE MINISTROS</div>
       <h2 id="actor"></h2><p id="membership"></p>
       <div id="causes"></div>
-      <div id="suggestion"></div>
-      <p>Selecciona un grupo para ver qué decisiones le afectan. Las flechas entre grupos transmiten el efecto del mes anterior.</p>
+      <div id="suggestion" aria-live="polite"></div><div id="power-detail"></div>
+      <p id="edge-help">Selecciona un grupo para ver qué decisiones le afectan. Las flechas entre grupos transmiten el efecto del mes anterior.</p>
       <button data-desk="money">Ajustar presupuesto →</button>
     </aside>
   </div>
@@ -106,7 +131,7 @@
     <section class="paper">
       <h2>Fondo soberano</h2><div id="market"></div>
       <h2>Crédito público</h2><div id="credit"></div>
-      <p>Límite de 3.000 u. Interés del 1 % mensual. Si falta caja, se solicita crédito automáticamente hasta el límite. El resto queda pendiente.</p>
+      <p>Límite de 3.000 u. <span id="rate-copy">Interés del 1 % mensual.</span> Si falta caja, se solicita crédito automáticamente hasta el límite. El resto queda pendiente.</p>
     </section>
   </div>
   <div id="foreign" class="desk" hidden>
@@ -131,7 +156,7 @@
       <h2>Nueva partida</h2>
       <p>Desde las reglas 2 necesitas un apoyo medio de al menos el 50 % en los 24 cierres del mandato. Las partidas originales usan solo el mes electoral. Si pierdes, cambia el gobierno y continúas dirigiendo el Estado.</p>
       <label>Escenario<select id="setting"><option value="republic">República de Dirau</option><option value="autonomy">Euskadi · Autonomía alternativa</option></select></label>
-      <label>Reglas de campaña<select id="game-rules"><option value="3">3 · Crisis y empleo</option><option value="4">4 · Servicios y bienestar</option><option value="5">5 · Promesas y elecciones</option></select></label>
+      <label>Reglas de campaña<select id="game-rules"><option value="6">6 · Gabinete y hogares</option><option value="3">3 · Crisis y empleo</option><option value="4">4 · Servicios y bienestar</option><option value="5">5 · Promesas y elecciones</option></select></label>
       <label>Entorno económico<select id="shock"><option value="combined">Crisis combinada</option><option value="supply">Escasez de hierro</option><option value="demand">Recesión</option><option value="none">Sin crisis</option></select></label>
       <label>Semilla<input id="seed" value="42" type="number" min="0" max="4294967295"></label>
       <p>La autonomía parte de una transferencia de 40 u mensuales y puede negociar la independencia. Es una ficción, sin valor jurídico ni datos políticos reales.</p>
