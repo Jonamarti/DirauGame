@@ -227,3 +227,7 @@ main:has(#cabinet-panel:not([hidden])) .tabs [aria-selected=true]{color:#ffe09b;
 #ports progress{display:block;width:100%;accent-color:#287069;height:.6rem;margin:.25rem 0}
 @media(max-width:760px){.port-body{display:block}#ports .port-head svg{display:none}#ports footer{position:static}#ports .buttons{gap:.22rem}#ports button{padding:.4rem}#ports .port-head{flex-wrap:wrap}}
 #ports .port-head small,#ports footer small{color:#f5e7c7}
+#cabinet-panel .pace{display:flex;justify-content:center;gap:3px;padding:.35rem;background:#132a31;border-top:1px solid #536566}
+#cabinet-panel .pace button{flex:1 1 0;max-width:5rem;min-height:44px;padding:0;font-size:.88rem;font-variant-numeric:tabular-nums}
+#cabinet-panel .pace button:first-child{flex-grow:1.45}
+#civil-date,#port-date{font-variant-numeric:tabular-nums}

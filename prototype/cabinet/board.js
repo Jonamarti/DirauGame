@@ -369,7 +369,8 @@ function nationalBrief(s,r,c,next){
 
 function render(){
   const s=game.view(),r=game.preview();
-  el('term').textContent=s.day+'/'+s.period+'/'+s.year+' · Mandato '+s.term+' · Gobierno '+s.government+' · Reglas '+s.rules;
+  showCabinetTime();
+  el('term-info').textContent=' · Mandato '+s.term+' · Gobierno '+s.government+' · Reglas '+s.rules;
   el('country').textContent=s.scenario==='republic'?'República de Dirau':s.independent?'Euskadi · Independiente':'Euskadi · Autonomía';
   el('gauges').innerHTML=[['Caja',fmt(s.cash)+' u'],['Deuda',fmt(s.debt)+' u'],['Apoyo',s.support+' %'],
     ['Sanidad',s.services+' %'],['Actividad',s.activity],['Fuerza',s.power],['Hierro',s.iron+' t'],...(s.macro?[[ 'Paro',fmt(s.macro.jobless/100)+' %'],['Inflación',fmt(s.macro.inflation/100)+' %']]:[])]
@@ -417,9 +418,52 @@ el('province-groups').onclick=e=>{
   openView('cabinet',el('circuit').querySelector('[data-node="'+focus+'"]'));
 };
 el('open-network').onclick=()=>{desk('society');openView('cabinet')};
-el('month').onclick=()=>send({type:'month'});
-el('week').onclick=()=>send({type:'week'});
+function clockControls(container,advance,onError){
+  let timer;
+  const speeds=[0,0.5,1,2,4,10];
+  const buttons=speeds.map(speed=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=speed?speed+'×':'Pausa';
+    button.dataset.speed=speed;
+    button.title=speed?speed+' horas de juego por segundo':'Detener el reloj';
+    button.onclick=()=>setSpeed(speed);
+    container.append(button);
+    return button;
+  });
+  function setSpeed(speed){
+    clearInterval(timer);
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(speeds[i]===speed)));
+    if(speed)timer=setInterval(()=>run(1),1000/speed);
+  }
+  function run(hours){
+    try{advance(hours)}
+    catch(error){pause();onError(error.message)}
+  }
+  const pause=()=>setSpeed(0);
+  pause();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  window.addEventListener('pagehide',pause);
+  new MutationObserver(()=>{
+    if(el('cabinet-panel').hidden)pause();
+  }).observe(el('cabinet-panel'),{attributes:true,attributeFilter:['hidden']});
+  return {pause,jump(hours){pause();run(hours)}};
+}
+const hourText=t=>String(t.hour).padStart(2,'0')+':00';
+function showCabinetTime(){
+  const t=game.time();
+  el('civil-date').textContent=t.day+'/'+t.period+'/'+t.year+' · '+hourText(t);
+}
+const cabinetClock=clockControls(el('speed'),hours=>{
+  const closing=hours>=game.time().remaining;
+  game.elapse(hours);
+  if(closing)render();
+  else showCabinetTime();
+},message=>notice(message,true));
+el('month').onclick=()=>cabinetClock.jump(game.time().remaining);
+el('week').onclick=()=>cabinetClock.jump(168);
 function replaceGame(candidate){
+  cabinetClock.pause();
   game=candidate;el('trade-month').replaceChildren();el('receipt').hidden=true;el('lens').value='sectors';
   el('partner').replaceChildren();
   nextId=JSON.parse(game.save()).orders.reduce((n,c)=>/^ui-\d{1,5}$/.test(c.id)?Math.max(n,Number(c.id.slice(3))):n,0);
@@ -782,7 +826,7 @@ desk('summary');render();
   function paint(){
     const policy=options(),plan=ports.step(state,policy);
     const r=last||plan,s=r.state;
-    ui('date').textContent='Turno · '+date(state.month);
+    showPortTime();
     for(const btn of tabs){
       const active=btn.dataset.port===tab;
       btn.setAttribute('aria-pressed',String(active));ui(btn.dataset.port).hidden=!active;
@@ -839,17 +883,30 @@ desk('summary');render();
         (x.exports?' · Exportación '+x.exports+' u':'')+(x.tax?' · Tributo '+x.tax+' kg':'')+'</small></div>';
     }).join('');
   }
-  ui('open').onclick=()=>{paint();el('ports').showModal()};
+  ui('open').onclick=()=>{cabinetClock.pause();paint();el('ports').showModal()};
   ui('exit').onclick=()=>el('ports').close();
   for(const btn of tabs)btn.onclick=()=>{tab=btn.dataset.port;paint()};
   for(const select of el('ports').querySelectorAll('select'))select.onchange=paint;
-  ui('next').onclick=()=>{
-    last=ports.step(state,options());state=last.state;
-    history=[{month:state.month,households:last.households},...history.slice(0,11)];
+  function showPortTime(){
+    const t=ports.time(state);
+    ui('date').textContent=t.day+' de '+date(state.month)+' · '+hourText(t);
+  }
+  const portClock=clockControls(ui('speed'),hours=>{
+    const result=ports.elapse(state,hours,options());
+    state=result.state;
+    if(!result.reports.length){showPortTime();return}
+    for(const report of result.reports){
+      last=report;
+      history=[{month:last.state.month,households:last.households},...history.slice(0,11)];
+    }
     ui('message').textContent='✓ '+date(state.month-1)+' · '+last.reason+' · '+last.jobs+' puestos';
     paint();
-  };
+  },message=>ui('message').textContent=message);
+  el('ports').addEventListener('close',portClock.pause);
+  ui('week').onclick=()=>portClock.jump(168);
+  ui('next').onclick=()=>portClock.jump(ports.time(state).remaining);
   ui('reset').onclick=()=>{
+    portClock.pause();
     state=ports.start();last=null;
     for(const k of ['tax','preserve','stop','aid'])ui(k).value=ports.defaults[k];
     ui('route').value='yes';ui('release').value='no';

@@ -1,3 +1,4 @@
+import {civilTime,checkHours} from './clock.mjs';
 import {marketModel} from './market.mjs';
 // Cabinet v1. All inputs are serializable. Only the adapter reads a wall clock or UI.
 const sum = values => values.reduce((a,b)=>a+b,0);
@@ -120,7 +121,7 @@ function initial(scenario,seed,rules,shock){
     ...(rules>=5?{politics:newPolitics()}:{}),
     ...(rules>=4?{care:{queued:{...baselineCare},delivered:{...baselineCare},welfare:75,productivity:0}}:{}),
     ...(rules>=3?{shock,imports:0,macro:{jobless:600,employment:37600,inflation:0,index:10000}}:{}),
-    scenario,seed,rules,interestCarry:0,potential:100,week:0,month:0,year:2028,day:1,period:1,term:1,government:'Unión',
+    scenario,seed,rules,interestCarry:0,potential:100,hour:0,weekHour:0,week:0,month:0,year:2028,day:1,period:1,term:1,government:'Unión',
     cash:1500,debt:0,backlog:[],activity:100,price:25,shares:0,
     rates:{income:18,consumption:10,corporate:20},budget:{...budgets,...(rules>=6?{firstChild:0,nextChild:0}:{}),...(rules===7?{inspection:10}:{})},
     ownership:{health:75,energy:50,transport:25},assets:{trucks:4,defense:0,clinics:0},
@@ -250,14 +251,24 @@ function decide(s,c){
     default:throw Error('Orden desconocida');
   }
 }
-function advance(s){
-  const leap=s.year%4===0&&(s.year%100!==0||s.year%400===0);
-  const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][s.period-1];
-  s.week++; s.day+=7;
-  if(s.day>days){
-    closeMonth(s);
-    s.day-=days;
-    if(++s.period===13){s.year++;s.period=1}
+function cabinetTime(s){
+  return civilTime(s.year,s.period,(s.day-1)*24+s.hour);
+}
+function advance(s,hours=168){
+  while(hours){
+    const {remaining}=cabinetTime(s);
+    const n=Math.min(hours,remaining);
+    s.weekHour+=n;
+    s.week+=Math.floor(s.weekHour/168);
+    s.weekHour%=168;
+    hours-=n;
+    s.day+=Math.floor((s.hour+n)/24);
+    s.hour=(s.hour+n)%24;
+    if(n===remaining){
+      closeMonth(s);
+      s.day=1;
+      if(++s.period===13){s.year++;s.period=1}
+    }
   }
 }
 
@@ -546,6 +557,21 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
   let state=initial(scenario,integer(seed,0xffffffff),integer(rules,7,1),shock);
   if(state.council)for(const other of Object.values(state.foreign))other.anchor=other.trust;
   const log=new Map();
+  // Unaddressed clock spans never share IDs with player decisions.
+  let span=null;
+  function elapse(hours){
+    checkHours(hours);
+    const extend=Math.min(hours,span?744-span.hours:0);
+    requireRule(extend===hours||log.size<10000,'Límite del prototipo');
+    const next=fork(state);
+    advance(next,hours);
+    state=next;
+    if(extend)span.hours+=extend;
+    if(extend<hours){
+      span={hours:hours-extend};
+      log.set(Symbol(),span);
+    }
+  }
   function dispatch(input){
     const c=canonical(input);
     if(log.has(c.id)){
@@ -556,6 +582,7 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
     const next=fork(state);
     decide(next,c);
     state=next;
+    span=null;
     log.set(c.id,c);
     return 'accepted';
   }
@@ -574,7 +601,7 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
     return forecast(next);
   }
   const save=()=>JSON.stringify({version:rules,scenario,seed,...(rules>=3?{shock}:{}),orders:[...log.values()]});
-  return Object.freeze({dispatch,preview,project,save,
+  return Object.freeze({dispatch,elapse,time:()=>cabinetTime(state),preview,project,save,
     demographics:(filter,months)=>marketModel.demographics(state,filter,months),
     constituencies:(model='democracy')=>{requireRule(state.council,'Requiere gabinete');return constituencies(state,model)},
     proposal:key=>proposal(state,key),influence:(model='democracy')=>influence(state,model),
@@ -598,7 +625,10 @@ export function restore(text){
   const saved=JSON.parse(text);
   requireRule([1,2,3,4,5,6,7].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
   const game=createGame(saved.scenario,saved.seed,saved.version,saved.shock);
-  for(const c of saved.orders)requireRule(game.dispatch(c)==='accepted','Orden duplicada en guardado');
+  for(const c of saved.orders){
+    if(c&&Object.hasOwn(c,'hours'))game.elapse(c.hours);
+    else requireRule(game.dispatch(c)==='accepted','Orden duplicada en guardado');
+  }
   requireRule(game.save()===JSON.stringify(saved),'Registro modificado o incompleto');
   return game;
 }

@@ -1,3 +1,4 @@
+import {civilTime,checkHours} from './clock.mjs';
 // Independent laboratory. The browser and headless tests use the same transitions.
 export const ports=(()=>{
   const names={
@@ -57,17 +58,39 @@ export const ports=(()=>{
     const stock=map(()=>0),foreign=map(()=>0);
     Object.assign(stock,{grain:6000,salt:130,bran:300});
     Object.assign(foreign,{grain:90000,wood:36000});
-    return {month:0,stock,foreign,granary:0,sown:1500,cash:{crown:6000,village:40500,inland:200,coast:1300,city:3000,yard:3000,outside:600000},
+    return {month:0,offset:0,stock,foreign,granary:0,sown:1500,cash:{crown:6000,village:40500,inland:200,coast:1300,city:3000,yard:3000,outside:600000},
       debt:0,share:0,idle:0,forest:1200000,mine:100000,quarry:180000};
   }
   const defaults={imports:true,badHarvest:false,relief:false,tax:10,release:false,aid:'none',route:true,stop:'',preserve:40};
-  function step(input,policy={}){
+  function validate(policy){
     const p={...defaults,...policy};
     check(Object.keys(policy).every(k=>Object.hasOwn(defaults,k))&&
       ['none','loan','grant','stake'].includes(p.aid)&&(p.stop===''||keys.includes(p.stop))&&
       [p.imports,p.badHarvest,p.relief].every(x=>typeof x==='boolean')&&typeof p.route==='boolean'&&typeof p.release==='boolean'&&
       Number.isInteger(p.tax)&&p.tax>=0&&p.tax<=40&&Number.isInteger(p.preserve)&&p.preserve>=0&&p.preserve<=100,'Política no válida');
+    return p;
+  }
+  function time(s){
+    return civilTime(1450+Math.floor(s.month/12),s.month%12+1,s.offset);
+  }
+  function elapse(input,hours,policy={}){
+    checkHours(hours);
+    validate(policy);
+    let state=structuredClone(input);
+    const reports=[];
+    while(hours>=time(state).remaining){
+      hours-=time(state).remaining;
+      const report=step(state,policy);
+      reports.push(report);
+      state=structuredClone(report.state);
+    }
+    state.offset+=hours;
+    return {state,reports};
+  }
+  function step(input,policy={}){
+    const p=validate(policy);
     const s=structuredClone(input),month=s.month++%12+1;
+    s.offset=0;
     const stock=s.stock,rows=[],payments=[],cash=s.cash;
     const households=Object.fromEntries(Object.entries(groups).map(([id,g])=>
       [id,{title:g.title,units:g.units,open:cash[id],wage:0,jobs:0,relief:0}]));
@@ -183,9 +206,7 @@ export const ports=(()=>{
       households.inland.relief=Math.min(500,cash.crown);
       pay('crown','inland',households.inland.relief,'Socorro');
     }
-    const year=1450+Math.floor(input.month/12);
-    const leap=year%4===0&&(year%100!==0||year%400===0);
-    const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
+    const {days}=time(input);
     feed(households,stock,days,cash,change,pay);
     // Small export order after naval demand. No advance against future sales.
     const iron=rows.find(r=>r.key==='iron');
@@ -249,5 +270,5 @@ export const ports=(()=>{
       return {mode,series,totals,state};
     });
   }
-  return {start,step,forecast,compare,names:{...names},defaults:{...defaults}};
+  return {start,step,time,elapse,forecast,compare,names:{...names},defaults:{...defaults}};
 })();

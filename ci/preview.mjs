@@ -41,11 +41,13 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
   if (!input.includes('<main>')) throw new Error('unexpected preview source');
   const marker='<script id="catalog" type="application/json">[]</script>';
   if(!input.includes(marker))throw Error('Missing catalog marker');
-  const files=['board.css','board.html','engine.mjs','board.js','balance.mjs','balance.html','market.mjs','medieval.mjs'];
-  const [css,board,source,adapter,balance,lab,market,medieval]=await Promise.all(files.map(name=>
+  const files=['board.css','board.html','engine.mjs','board.js','balance.mjs','balance.html','market.mjs','medieval.mjs','clock.mjs'];
+  const [css,board,source,adapter,balance,lab,market,portsSource,clock]=await Promise.all(files.map(name=>
     readFile(new URL('../prototype/cabinet/'+name,import.meta.url),'utf8')));
-  const engine=source.replace("import {marketModel} from './market.mjs';",()=>market);
-  if(engine===source)throw Error('Missing market module');
+  const clockImport="import {civilTime,checkHours} from './clock.mjs';";
+  const medieval=portsSource.replace(clockImport,'');
+  const engine=source.replace(clockImport,()=>clock).replace("import {marketModel} from './market.mjs';",()=>market);
+  if(!engine.includes(market)||!engine.includes(clock)||medieval===portsSource)throw Error('Missing cabinet module');
   if(/<\/script/i.test(engine+balance+medieval+adapter))throw Error('Unsafe inline module');
   const packaged=input.replace(marker, marker.replace('[]', JSON.stringify(await catalog(directory))))
     .replace('</style>',()=>css+'\n</style>')

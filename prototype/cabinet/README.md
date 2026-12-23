@@ -66,3 +66,9 @@ Las [reglas 4 de servicios y bienestar](SERVICES.md) se activan desde Partida o 
 El [ensayo político de dos mandatos](TERMS.md) añade reglas 5 opcionales y partidas reproducibles antes de las elecciones.
 
 En Gobierno → Economía se abre [Puertos y ferrerías](MEDIEVAL.md), una simulación histórica independiente con empleo por oficio y sector.
+
+## Reloj horario experimental (#101, #34)
+
+El motor recibe horas enteras. `game.elapse(n)` avanza de 1 a 744 h, `game.time()` da fecha y horas hasta el siguiente cierre. En Puertos y ferrerías usar `ports.elapse(state,n,policy)` y `ports.time(state)`. Las horas sin eventos se agrupan hasta la siguiente medianoche de cierre. Cada frontera aplica la política vigente una vez. No hay producción fraccionaria. +7 días conserva la hora y Cerrar mes llega al primer día a las 00:00. El comando histórico month sigue avanzando semanas completas para reproducir guardados anteriores.
+
+El visor arranca en pausa. A 1× pasa una hora por segundo. El ritmo es local y no se guarda. Saltar, ocultar la pestaña, cambiar de experimento o sustituir la partida pausa la marcha. El guardado moderno agrupa horas contiguas sin atravesar decisiones. El ensayo medieval sigue siendo temporal.
