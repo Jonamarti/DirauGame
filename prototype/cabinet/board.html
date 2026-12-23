@@ -156,6 +156,66 @@
     </aside>
   </div>
   <div id="economy" class="desk" hidden>
+    <section class="paper port-entry">
+      <div class="kicker">LABORATORIO · SIGLO XV</div>
+      <h2>Puertos y ferrerías</h2>
+      <p>El astillero de Bilbao necesita roble. Decide si financias la compra y sigue la producción y el empleo mes a mes.</p>
+      <button id="port-open">Explorar la economía medieval →</button>
+    </section>
+    <dialog id="ports" aria-labelledby="port-title">
+      <div class="port-head">
+        <svg viewBox="0 0 360 120" aria-hidden="true">
+          <circle cx="252" cy="48" r="36" fill="#dbab55"/>
+          <path fill="#486566" d="M0 66L35 40 77 57 155 18 204 62 274 74 315 40 360 66V99H0"/>
+          <path fill="#172f35" d="M0 83L43 65 96 77 151 54 233 90 300 67 360 81V116H0"/>
+          <path stroke="#e1ae55" fill="none" d="M24 89h130m38 12h52m-102 8h90m22-9h90M286 87h58"/>
+          <path fill="#c28951" d="M18 82V58l14-10 14 10v24m5 0V39h15v43m5 0V65l14-12 14 12v17m5 0V61l13-10 13 10v21"/>
+          <path fill="#e7d8ac" d="M174 81q32 8 106-2l-16 16h-78zM219 76h-38l37-48q-7 24 1 48M229 27q9 25 0 49l42-4q-3-24-42-45"/>
+          <path stroke="#f9d999" stroke-width="3" d="M224 16v70"/>
+          <path fill="#d55b38" d="M224 13l-25 6 25 5"/>
+        </svg>
+        <div><small>BIZKAIA Y ÁLAVA · EXPERIMENTO</small><h2 id="port-title">Puertos y ferrerías</h2><strong id="port-date"></strong></div>
+        <button id="port-exit">Volver</button>
+      </div>
+      <div class="buttons" id="port-nav">
+        <button data-port="yard">Astillero</button><button data-port="goods">Abastos</button><button data-port="jobs">Oficios</button>
+      </div>
+      <div class="port-body">
+        <section id="port-yard">
+          <div class="kicker">BILBAO · SEIS PUESTOS EN JUEGO</div>
+          <h3 id="port-risk"></h3>
+          <p>La corta de invierno baja de 3.000 a 1.800 kg al mes. El horno, las carboneras y las obras tienen prioridad. Tras tres meses sin botaduras el astillero cierra.</p>
+          <label>Intervención mensual<select id="port-aid"><option value="none">Sin ayuda</option><option value="grant">Subvención</option><option value="loan">Préstamo</option><option value="stake">Comprar participación</option></select></label>
+          <label>Rutas de abastecimiento<select id="port-route"><option value="yes">Abiertas</option><option value="no">Bloqueadas</option></select></label>
+          <div id="port-plan"></div>
+          <p>Se cubre sólo la caja que falta. El préstamo se devuelve con la mitad del margen positivo. Cada 50 u de inversión o fracción compra un punto de propiedad, con derecho a dividendos.</p>
+        </section>
+        <section id="port-goods" hidden>
+          <h3>Del campo a la mesa</h3>
+          <label>Tributo sobre la cosecha<select id="port-tax"><option>0</option><option selected>10</option><option>20</option><option>40</option></select> %</label>
+          <label>Trigo público<select id="port-release"><option value="no">Guardar</option><option value="yes">Suplir al molino</option></select></label>
+          <label>Pesca para salazón<select id="port-preserve"><option>0</option><option selected>40</option><option>80</option><option>100</option></select> %</label>
+          <label>Interrumpir oficio<select id="port-stop"><option value="">Ninguno</option></select></label>
+          <div id="port-meals"></div>
+          <label>Balance del producto<select id="port-product"></select></label>
+          <div id="port-flow"></div>
+        </section>
+        <section id="port-jobs" hidden>
+          <h3>Economía · empleo y producción</h3>
+          <label>Agrupar<select id="port-group"><option value="rows">Oficios</option><option value="sectors">Sectores</option></select></label>
+          <label>Ordenar<select id="port-sort"><option value="jobs">Ocupación</option><option value="value">Valor añadido</option><option value="margin">Margen</option><option value="area">Zona</option><option value="exports">Exportaciones</option><option value="trend">Variación prevista</option></select></label>
+          <p id="port-skill"></p><div id="port-list"></div>
+        </section>
+        <aside>
+          <div class="kicker" id="port-mode"></div>
+          <div id="port-book"></div>
+          <h3>Pagos del mes</h3><div id="port-pay"></div>
+          <p>Precios de ensayo en unidades de cuenta. Los oficios familiares comparten caja. Las ventas al exterior ya están incluidas en la producción.</p>
+          <details><summary>Qué se ha modelado</summary><p>Escenario ficticio de escala reducida. La salmuera de Añana aporta unos 210 g de sal por litro. Plantillas, cosechas y precios son supuestos. El tributo en grano es una decisión del escenario. Se agrupan las explotaciones familiares y se distingue el astillero.</p></details>
+        </aside>
+      </div>
+      <footer class="buttons"><button class="gold" id="port-next">Cerrar mes medieval</button><button id="port-reset">Reiniciar ensayo</button><small id="port-status" role="status">Independiente de tu partida. Dura hasta recargar la página.</small></footer>
+    </dialog>
     <section class="paper">
       <div class="kicker" id="shock-title"></div>
       <h2>Hierro para la industria</h2>
