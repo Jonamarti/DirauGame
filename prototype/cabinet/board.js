@@ -273,6 +273,14 @@ function render(){
   const warning=r.macro?.disrupted?'Oferta de hierro limitada. ':'';
   const recession=r.macro?.demandLoss?'Recesión. ':'';
   notice(warning+recession+election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
+  el('care-forecast').hidden=!r.care;
+  if(r.care){
+    const titles={education:'Educación',health:'Sanidad',security:'Seguridad',pensions:'Pensiones'};
+    el('care-forecast').innerHTML='<h3>Servicios y bienestar</h3><small>Cobertura al cierre → entrega programada para el mes siguiente</small>'+
+      lines(Object.entries(titles).map(([k,label])=>[label,r.care.delivered[k]+' → '+r.care.queued[k]+' %']))+
+      lines([['Bienestar al cierre',r.care.welfare+' / 100'],['Productividad educativa',sign(r.care.productivity)]])+
+      '<p>La educación admite hasta 90 plazas por cada 100. La productividad reacciona un mes después de recibir el servicio.</p>';
+  }
   renderEconomy(s,r);
   const c=game.census();
   nationalBrief(s,r,c,game.census(true));
@@ -297,7 +305,7 @@ function replaceGame(candidate){
 }
 el('restart').onclick=()=>{
   try{
-    const candidate=createGame(el('setting').value,el('seed').valueAsNumber,3,el('shock').value);
+    const candidate=createGame(el('setting').value,el('seed').valueAsNumber,Number(el('game-rules').value),el('shock').value);
     if(!game.view().orderCount||confirm('¿Sustituir la partida actual?'))replaceGame(candidate);
   }catch(e){notice(e.message,true)}
 };
@@ -325,7 +333,16 @@ for(const [id,[name]] of Object.entries(policies)){
 el('plan-a').value='flat';
 el('plan-b').value='swing';
 function resetComparison(){
-  el('trial-stress').hidden=el('trial-rules').value!=='3';
+  el('trial-stress').hidden=Number(el('trial-rules').value)<3;
+  for(const id of ['plan-a','plan-b']){
+    const select=el(id),option=select.querySelector('[value="school85"]');
+    if(el('trial-rules').value==='4'){
+      if(!option)select.add(new Option('Educación a 85 u','school85'));
+    }else if(option){
+      if(select.value==='school85')select.value='base';
+      option.remove();
+    }
+  }
   el('trial-result').hidden=true;
   el('trial-status').textContent='Selecciona las políticas y pulsa Simular ambos gobiernos.';
 }
@@ -347,22 +364,42 @@ function plotPair(a,b){
   }
   chart.innerHTML=svg+'<text x="98" y="195">Mes 1</text><text x="623" y="195" text-anchor="end">Mes '+a.rows.length+'</text>';
 }
-el('simulate-pair').onclick=()=>{
+el('school-trial').onclick=()=>{
+  const preset={'trial-rules':'4','trial-country':'republic','trial-length':'12','trial-shock':'none',
+    'trial-seed':'42','plan-a':'base','plan-b':'base','extra-a':'0','extra-b':'0'};
+  for(const [id,value] of Object.entries(preset))el(id).value=value;
+  resetComparison();
+  el('plan-b').value='school85';
+  comparePolicies();
+};
+el('simulate-pair').onclick=comparePolicies;
+function comparePolicies(){
   const opts={scenario:el('trial-country').value,rules:Number(el('trial-rules').value),
     months:Number(el('trial-length').value),seed:el('trial-seed').valueAsNumber};
   try{
-    const [a,b]=['a','b'].map(id=>playPolicy(createGame,{...opts,policy:el('plan-'+id).value,
-      ...(opts.rules===3?{shock:el('trial-shock').value,imports:el('extra-'+id).valueAsNumber}:{})}));
+    const [a,b]=['a','b'].map(id=>{
+      const plan=el('plan-'+id).value;
+      const policy=plan==='school85'?{policy:'base',education:85}:{policy:plan};
+      return playPolicy(createGame,{...opts,...policy,
+        ...(opts.rules>=3?{shock:el('trial-shock').value,imports:el('extra-'+id).valueAsNumber}:{})});
+    });
+    el('trial-services').hidden=opts.rules!==4;
+    if(opts.rules===4){
+      const series=[['paidSchool','Pago escolar (u)'],['school','Cobertura escolar (%)'],['welfare','Bienestar'],['support','Apoyo (%)'],['productivity','Productividad educativa']];
+      el('trial-services').innerHTML='<h3>Primeros tres cierres · A / B</h3>'+series.map(([k,label])=>
+        '<p><strong>'+label+'</strong><br>'+a.rows.slice(0,3).map((row,i)=>['Ene','Feb','Mar'][i]+' '+row[k]+' / '+b.rows[i][k]).join(' · ')+'</p>').join('');
+    }
     const first=a.rows.findIndex((r,i)=>r.wealth!==b.rows[i].wealth);
     const outcome=dominates(a.summary,b.summary)?'A':dominates(b.summary,a.summary)?'B':null;
     el('trial-status').textContent=(first===-1?'Mismo patrimonio mes a mes. ':'Primera diferencia patrimonial en el mes '+(first+1)+'. ')+
       (outcome?outcome+' mejora al menos un indicador sin empeorar los demás en patrimonio, apoyo, actividad, sanidad, fuerza y meses con atrasos.':'Ninguna política domina en todos los indicadores evaluados.');
-    el('key-plans').innerHTML=[a,b].map((trial,i)=>'<span>'+(i?'B':'A')+' · '+policies[trial.summary.policy][0]+(opts.rules===3?' · '+trial.summary.imports+' t/mes':'')+'</span>').join('');
+    el('key-plans').innerHTML=[a,b].map((trial,i)=>'<span>'+(i?'B':'A')+' · '+(trial.summary.education?'Educación '+trial.summary.education+' u':policies[trial.summary.policy][0])+(opts.rules>=3?' · '+trial.summary.imports+' t/mes':'')+'</span>').join('');
     plotPair(a,b);
     const metrics=[['wealth','Patrimonio final'],['cash','Caja final'],['minCash','Caja mínima'],['debt','Deuda'],
       ['pending','Pendiente'],['arrearsMonths','Meses con atrasos'],['support','Apoyo medio (%)'],['activity','Actividad media'],
       ['services','Sanidad media (%)'],['power','Fuerza media'],...(opts.months>=24?[['renewals','Reelecciones de '+Math.floor(opts.months/24)]]:[])];
-    if(opts.rules===3)metrics.push(['totalGap','Hierro faltante (t)'],['importsPaid','Compra urgente (u)'],
+    if(opts.rules===4)metrics.push(['school','Cobertura escolar media (%)'],['welfare','Bienestar medio']);
+    if(opts.rules>=3)metrics.push(['totalGap','Hierro faltante (t)'],['importsPaid','Compra urgente (u)'],
       ['peakJobless','Paro máximo (%)'],['peakInflation','Inflación máxima (%)'],['prices','Índice final']);
     el('trial-values').innerHTML=metrics.map(([key,title])=>'<tr><th scope="row">'+title+'</th>'+
       [a,b].map(t=>'<td>'+fmt(Math.round(t.summary[key]*100)/100)+'</td>').join('')+'</tr>').join('');

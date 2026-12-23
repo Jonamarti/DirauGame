@@ -27,12 +27,16 @@ export const policies={
   }]
 };
 
-export function playPolicy(createGame,{scenario='republic',rules=2,seed=42,months=120,policy='base',shock='none',imports=0}={}){
+export function playPolicy(createGame,{scenario='republic',rules=2,seed=42,months=120,policy='base',shock='none',imports=0,education}={}){
   if(!Object.hasOwn(policies,policy)||!Number.isInteger(months)||months<1||months>120)throw Error('Ensayo inválido');
   const game=createGame(scenario,seed,rules,shock);
   const rows=[];
   let id=0, renewals=0, minCash=game.view().cash;
   const dispatch=order=>game.dispatch({...order,id:'trial-'+ ++id});
+  if(education!==undefined){
+    if(rules!==4||policy!=='base')throw Error('La comparación educativa requiere continuidad con reglas 4');
+    dispatch({type:'budget',key:'education',value:education});
+  }
   if(imports!==0)dispatch({type:'imports',value:imports});
   for(let m=0;m<months;m++){
     for(const order of policies[policy][1](m,game)){
@@ -48,16 +52,17 @@ export function playPolicy(createGame,{scenario='republic',rules=2,seed=42,month
     minCash=Math.min(minCash,cash);
     const stress=r.macro?{gap:r.macro.gap,jobless:r.macro.jobless/100,prices:r.macro.index/100,
       importsPaid:r.paid.imports,inflation:r.macro.inflation/100}:{};
-    rows.push({cash,debt,pending,wealth,support,activity,services,power,...stress});
+    rows.push({cash,debt,pending,wealth,support,activity,services,power,...(r.care?{school:r.education,welfare:r.care.welfare,productivity:r.care.productivity,paidSchool:r.paid.education}:{}),...stress});
   }
   const {cash,debt,pending,wealth}=rows.at(-1);
   const mean=key=>rows.reduce((n,r)=>n+r[key],0)/months;
   const summary={scenario,rules,seed,months,policy,cash,minCash,debt,pending,wealth,renewals,
     support:mean('support'),activity:mean('activity'),services:mean('services'),power:mean('power'),
     arrearsMonths:rows.filter(r=>r.pending>0).length};
-  if(rules===3)Object.assign(summary,{shock,imports,prices:rows.at(-1).prices,
+  if(rules>=3)Object.assign(summary,{shock,imports,prices:rows.at(-1).prices,
     peakJobless:Math.max(...rows.map(r=>r.jobless)),peakInflation:Math.max(...rows.map(r=>r.inflation)),
     totalGap:rows.reduce((n,r)=>n+r.gap,0),importsPaid:rows.reduce((n,r)=>n+r.importsPaid,0)});
+  if(rules===4)Object.assign(summary,{school:mean('school'),welfare:mean('welfare'),education:education??null});
   return {summary,rows};
 }
 

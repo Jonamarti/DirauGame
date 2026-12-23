@@ -4,7 +4,7 @@
     <p>Ambos empiezan en enero de 2028 con 1.500 u, la misma población y la misma semilla. Cada ejecución es independiente de tu partida.</p>
     <div class="policy-controls">
       <label>Escenario<select id="trial-country"><option value="republic">República de Dirau</option><option value="autonomy">Euskadi · Autonomía</option></select></label>
-      <label>Reglas<select id="trial-rules"><option value="2">2 · Revisión económica</option><option value="3">3 · Crisis y empleo</option><option value="1">1 · Originales</option></select></label>
+      <label>Reglas<select id="trial-rules"><option value="2">2 · Revisión económica</option><option value="3">3 · Crisis y empleo</option><option value="4">4 · Servicios y bienestar</option><option value="1">1 · Originales</option></select></label>
       <label>Plazo<select id="trial-length"><option value="120">10 años</option><option value="24">2 años</option><option value="12">1 año</option></select></label>
       <label>Semilla<input id="trial-seed" type="number" min="0" max="4294967295" value="42"></label>
       <label>Política A<select id="plan-a"></select></label>
@@ -15,9 +15,11 @@
       <label>Canal alternativo A (t/mes)<input type="number" id="extra-a" min="0" max="100" value="0"></label>
       <label>Canal alternativo B (t/mes)<input type="number" id="extra-b" min="0" max="100" value="25"></label>
     </div>
+    <button id="school-trial">Comparar educación · 65 frente a 85 u</button>
     <button id="simulate-pair">Simular ambos gobiernos</button>
     <p id="trial-status" role="status"></p>
     <div id="trial-result" hidden>
+      <div id="trial-services" hidden></div>
       <h3>Patrimonio financiero neto · u</h3>
       <div id="key-plans"></div>
       <svg id="trial-chart" viewBox="0 0 640 205" role="img" aria-label="Patrimonio neto al cierre de cada mes de ambas simulaciones"></svg>
