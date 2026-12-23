@@ -86,6 +86,9 @@ function drawNetwork(s,r){
     node.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();node.onclick()}};
   }
   el('actor').textContent=names[focus];
+  const group=game.census().memberships[focus];
+  el('membership').textContent=group?.people?fmt(group.people)+' residentes · '+group.support+' % de apoyo estimado.'+
+    (group.rate===null?'':' Paro del grupo · '+fmt(group.rate)+' %.')+' Los colectivos pueden solaparse.':'';
   el('suggestion').replaceChildren();
   if(focus==='state'){
     el('causes').innerHTML=lines([['Apoyo actual',s.support+' %'],['Previsto',r.support+' %'],['Saldo devengado',sign(r.result)+' u']])+
@@ -229,6 +232,34 @@ function renderEconomy(s,r){
     ['Pensiones a precios iniciales',m.realPensions+' u']
   ]);
 }
+function nationalBrief(s,r,c,next){
+  const shift=(a,b)=>fmt(a)+' → '+fmt(b);
+  el('population-lines').innerHTML=lines([
+    ['Habitantes',fmt(c.people)],['Apoyo al gobierno',shift(c.support,next.support)+' %'],
+    ...(c.active===null?[]:[['Población activa',fmt(c.active)],['Con empleo',shift(c.employed,next.employed)],
+      ['Sin empleo',shift(c.unemployed,next.unemployed),tint(c.unemployed-next.unemployed)]]),
+    ['Caja disponible',shift(s.cash,r.cash)+' u'],['Próximas elecciones','En '+(24-s.month%24)+' meses']
+  ]);
+  const alerts=[];
+  if(r.pending)alerts.push('Quedarían '+fmt(r.pending)+' u sin pagar.');
+  if(r.macro?.gap)alerts.push('Faltan '+r.macro.gap+' t de hierro. Las zonas industriales concentran más desempleo.');
+  if(r.macro?.demandLoss)alerts.push('La caída de la demanda afecta especialmente al comercio.');
+  if(r.macro?.alternative)alerts.push('El contrato aporta '+r.macro.alternative+' t por '+r.paid.imports+' u.');
+  el('briefing').textContent=alerts.join(' ')||'Sin escasez ni impagos previstos. Consulta las peticiones de los grupos sociales.';
+  el('brief-action').textContent=r.pending?'Revisar presupuesto →':alerts.length?'Revisar suministro →':'Ver peticiones →';
+  el('brief-action').onclick=()=>desk(r.pending?'money':alerts.length?'economy':'society');
+  const list=el('province-list');
+  list.replaceChildren();
+  for(const [id,p] of Object.entries(c.provinces)){
+    const after=next.provinces[id];
+    const button=document.createElement('button');
+    button.innerHTML='<strong>'+p.name+'</strong><span>'+fmt(p.people)+' hab.</span><span>Apoyo '+shift(p.support,after.support)+' %</span>'+
+      '<i style="width:'+p.support+'%"></i>'+(p.rate===null?'':'<span>Paro '+shift(p.rate,after.rate)+' %</span>');
+    button.onclick=()=>visit(id);
+    list.append(button);
+  }
+}
+
 function render(){
   const s=game.view(),r=game.preview();
   el('term').textContent=s.day+'/'+s.period+'/'+s.year+' · Mandato '+s.term+' · Gobierno '+s.government+' · Reglas '+s.rules;
@@ -243,9 +274,18 @@ function render(){
   const recession=r.macro?.demandLoss?'Recesión. ':'';
   notice(warning+recession+election+'Próximo cierre · Resultado '+sign(r.result)+' u · Caja '+fmt(r.cash)+' u · Apoyo '+r.support+' % · Pendiente '+fmt(r.pending)+' u',r.pending>0);
   renderEconomy(s,r);
-  updateAtlas(s.atlas);
+  const c=game.census();
+  nationalBrief(s,r,c,game.census(true));
+  updateAtlas({...s.atlas,census:c});
   drawNetwork(s,r);treasury(s,r);diplomacy(s,r);accounts(s);
 }
+el('province-groups').onclick=e=>{
+  if(!e.target.dataset.sector)return;
+  focus=e.target.dataset.sector;
+  desk('society');
+  drawNetwork(game.view(),game.preview());
+  openView('cabinet',el('circuit').querySelector('[data-node="'+focus+'"]'));
+};
 el('open-network').onclick=()=>{desk('society');openView('cabinet')};
 el('month').onclick=()=>send({type:'month'});
 el('week').onclick=()=>send({type:'week'});
@@ -253,7 +293,7 @@ function replaceGame(candidate){
   game=candidate;
   el('partner').replaceChildren();
   nextId=JSON.parse(game.save()).orders.reduce((n,c)=>/^ui-\d{1,5}$/.test(c.id)?Math.max(n,Number(c.id.slice(3))):n,0);
-  focus='retired';desk('society');render();
+  focus='retired';desk('summary');render();
 }
 el('restart').onclick=()=>{
   try{
@@ -276,7 +316,7 @@ el('load-game').onchange=async e=>{
   }catch{notice('No se pudo validar la partida. Se conserva el estado actual.',true)}
   e.target.value='';
 };
-desk('society');render();
+desk('summary');render();
 
 // A comparison always starts from two new games, never from the live cabinet.
 for(const [id,[name]] of Object.entries(policies)){

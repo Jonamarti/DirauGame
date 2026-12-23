@@ -58,3 +58,5 @@ El método dispatch exige un id único de hasta 60 letras ASCII, números, guion
 ## Fuentes de diseño
 
 Se consultaron las guías de Positech sobre [políticas](https://www.positech.co.uk/democracy4/mod_policies.html), [indicadores](https://www.positech.co.uk/democracy4/mod_simulation.html) y [situaciones](https://www.positech.co.uk/democracy4/mod_situations.html). Distinguen costes e ingresos, entradas y salidas de indicadores y condiciones de activación. En DIRAU se usan reglas y cifras propias. Las conexiones muestran contribuciones con signo, los casos de impago dependen de la tesorería y las señales entre colectivos tienen un mes de retardo.
+
+El [resumen provincial y las cohortes](POPULATION.md) están disponibles desde Gobierno y mediante `game.census()`.

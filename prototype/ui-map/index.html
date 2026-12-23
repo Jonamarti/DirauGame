@@ -215,6 +215,8 @@
       <use id="west" x="99" y="104"/><use id="east" x="253" y="104"/>
     </svg>
     <div id="zones"></div>
+    <p id="province-jobs" hidden></p>
+    <div id="province-groups"></div>
     <dl>
       <div><dt>Población de muestra</dt><dd id="population">12.400 personas</dd></div>
       <div><dt>Cobertura de servicios</dt><dd id="services">72 %</dd></div>
@@ -292,10 +294,16 @@
     const mean = field => rows.reduce((sum,z)=>sum+z.people*z[field],0)/people;
     return {people,gov:mean('gov'),reb:mean('reb'),coverage:mean('coverage')};
   }
-  let zones,regions;
+  const sectorLabels={industry:'Industria',trade:'Comercio',ports:'Puertos',farm:'Agricultura',forest:'Forestal'};
+  let zones,regions,census;
   function updateAtlas(data){
     if(data){
+      census=data.census;
+      const layer=byId('layer');
+      if(census.active!==null&&!layer.querySelector('[value="5"]'))layer.add(new Option('Desempleo','5'));
+      if(census.active===null)layer.querySelector('[value="5"]')?.remove();
       for(const [key,areas] of Object.entries(data.survey)){
+        provinces[key][1]=census.provinces[key].people;
         survey[key]=areas;
         provinces[key][2]=data.coverage[key];
       }
@@ -312,7 +320,7 @@
     byId('split').textContent='Insurgencia '+percent(national.reb)+' · Sin alinear '+percent(100-national.gov-national.reb);
     byId('total').textContent=number(national.people);
     byId('coverage').textContent=percent(national.coverage);
-    if(data)byId('mandate').textContent=percent(Math.round(national.gov));
+    if(data)byId('mandate').textContent=percent(census.support);
     drawListings();
     if(data){
       paintMap();
@@ -380,11 +388,12 @@
     const column = Number(byId('layer').value);
     shapes.forEach((shape,i)=>{
       const key = shape.dataset.province;
-      const share = column===3?regions[key].gov:regions[key].reb;
-      shape.style.fill = column === 3 ? 'hsl(160 38% '+(99-share*.8)+'%)'
+      const share = column===5?census.provinces[key].rate:column===3?regions[key].gov:regions[key].reb;
+      const formatted=column===5?share.toLocaleString('es-ES'):number(share);
+      shape.style.fill = column===5?'hsl(32 80% '+Math.max(45,99-share*2)+'%)':column === 3 ? 'hsl(160 38% '+(99-share*.8)+'%)'
         : 'hsl(14 74% '+(98-share*1.9)+'%)';
-      controls[i].setAttribute('aria-description',byId('layer').selectedOptions[0].text+' '+number(share)+' %');
-      labels[i].textContent = provinces[key][0]+' '+number(share)+'%';
+      controls[i].setAttribute('aria-description',byId('layer').selectedOptions[0].text+' '+formatted+' %');
+      labels[i].textContent = provinces[key][0]+' '+formatted+'%';
     });
   }
   byId('layer').onchange = paintMap;
@@ -483,6 +492,19 @@
     if(!Object.hasOwn(provinces,id))return;
     showZones(id);
     const [name,people,coverage,land]=provinces[id];
+    const jobs=byId('province-jobs'),p=census?.provinces[id];
+    jobs.hidden=!p?.active;
+    jobs.textContent=jobs.hidden?'':number(p.employed)+' con empleo · '+number(p.unemployed)+' en paro · '+p.rate.toLocaleString('es-ES')+' % de la población activa';
+    const shortcuts=byId('province-groups');
+    shortcuts.replaceChildren();
+    if(census){
+      for(const sector of new Set(census.rows.filter(r=>r.province===id).map(r=>r.sector))){
+        const button=document.createElement('button');
+        button.textContent=sectorLabels[sector]+' →';
+        button.dataset.sector=sector;
+        shortcuts.append(button);
+      }
+    }
     const values=[name,number(people)+' personas',percent(coverage),land];
     fields.forEach((field,i)=>field.textContent=values[i]);
     controls.forEach(input=>input.checked=input.value===id);
