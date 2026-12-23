@@ -1,0 +1,17 @@
+# Población, ciudadanía e integración
+
+Propuesta para [#18](https://github.com/Jonamarti/DirauGame/issues/18), [#25](https://github.com/Jonamarti/DirauGame/issues/25), [#19](https://github.com/Jonamarti/DirauGame/issues/19) y el censo [#46](https://github.com/Jonamarti/DirauGame/issues/46). Primero se contrasta el mercado de #45. El visor experimental de reglas 7 usa una población cerrada con datos inventados. Las decisiones migratorias quedan para una fase posterior.
+
+## Qué ve quien gobierna
+
+Un anillo y una tabla con cifras, porcentajes y variación absoluta por periodo. Separar el cambio en personas del cambio en cuota. La tabla mantiene las categorías con cero habitantes y usa signos además del color. Alternar entre país de nacimiento, ciudadanía y vía de adquisición, cultura principal declarada y familias culturales. El nacimiento local no implica ciudadanía, una persona naturalizada no cambia de lugar de nacimiento y una ciudadanía no determina cultura. En el caso autonómico de Euskadi, el emisor es España. La independencia requiere una regla de transición propia, sin atribuir otra ciudadanía automáticamente. Registrar nacionalidades múltiples, situaciones sin ciudadanía y datos desconocidos al ampliar el modelo. Para un gráfico de sectores se elige una clasificación exclusiva. En una consulta multirrespuesta mostrar solapamientos fuera del anillo.
+
+Casos de prueba propuestos con residentes nacidos localmente, en Francia, Marruecos y Alemania, incluidos naturalizados y descendientes nacidos localmente. Filtrar por provincia, cohorte de llegada y generación. Comparar mes, año y desde el inicio. Mostrar por separado nacimientos, defunciones, llegadas, salidas, naturalizaciones y cambios de identificación. Población final = inicial + nacimientos + entradas − muertes − salidas. Las entradas internacionales se descuentan en origen.
+
+## Integración y concentración residencial
+
+Modelar por separado acceso a derechos, vínculos sociales, dominio de lenguas y cambios voluntarios de identificación. Medir cercanía por competencias compartidas y exposición a instituciones, escuelas y empleo, con parámetros editables. Una misma ciudadanía admite perfiles distintos. Las familias culturales son un agrupamiento de visualización. Evitar jerarquías fijas entre países.
+
+Sin simular barrios, cada zona provincial puede tener una matriz de contactos y concentración residencial. Redes de acogida, precio de vivienda, segregación y barreras de movilidad alteran la probabilidad de contacto entre grupos. Ensayar una llegada a una población de 1.000 con una lengua común frente a otra de 500/400/100 con lenguas distintas. Repetir con escolarización común y con segregación residencial. La exposición a la lengua más extendida puede variar y también pueden persistir identidades múltiples.
+
+Probar consecuencias sobre participación sindical, coaliciones y estabilidad por condiciones observables como competencia por vivienda, exclusión, acceso a servicios, organización y confianza institucional. La diversidad por sí sola no determina conflicto, corrupción o productividad. Contrastar políticas de acceso, mediación lingüística, vivienda y educación usando controles con igual composición y distinto acceso. El coste y el plazo se registran por cohorte. La economía informal depende de incentivos, fiscalización, confianza y antecedentes institucionales. Cambiar sólo la etiqueta de origen debe dejar el resultado económico intacto.

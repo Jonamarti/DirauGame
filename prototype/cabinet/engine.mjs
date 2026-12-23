@@ -1,3 +1,4 @@
+import {marketModel} from './market.mjs';
 // Cabinet v1. All inputs are serializable. Only the adapter reads a wall clock or UI.
 const sum = values => values.reduce((a,b)=>a+b,0);
 const total = object => sum(Object.values(object));
@@ -53,7 +54,7 @@ export function commitBudget(approved,capacity){
   return Object.fromEntries(Object.entries(approved).map(([key,amount])=>[key,
     Math.min(integer(amount,500),integer(member(capacity,key),500))]));
 }
-const capacity={firstChild:500,nextChild:500,pensions:250,wages:240,health:220,education:200,defense:300,borders:120,
+const capacity={inspection:100,firstChild:500,nextChild:500,pensions:250,wages:240,health:220,education:200,defense:300,borders:120,
   aid:100,industry:160,parties:50,sports:80};
 const groups=['farm','industry','ports','trade','forest','retired','staff','defense'];
 const relations=(name,power,trust,ally=false,guarantor=null)=>({
@@ -114,13 +115,14 @@ function initial(scenario,seed,rules,shock){
   const autonomy=scenario==='autonomy';
   requireRule(autonomy||scenario==='republic','Escenario desconocido');
   return {
-    ...(rules===6?{council:newCouncil()}:{}),
+    ...(rules===7?{market:marketModel.initial(autonomy)}:{}),
+    ...(rules>=6?{council:newCouncil()}:{}),
     ...(rules>=5?{politics:newPolitics()}:{}),
     ...(rules>=4?{care:{queued:{...baselineCare},delivered:{...baselineCare},welfare:75,productivity:0}}:{}),
     ...(rules>=3?{shock,imports:0,macro:{jobless:600,employment:37600,inflation:0,index:10000}}:{}),
     scenario,seed,rules,interestCarry:0,potential:100,week:0,month:0,year:2028,day:1,period:1,term:1,government:'Unión',
     cash:1500,debt:0,backlog:[],activity:100,price:25,shares:0,
-    rates:{income:18,consumption:10,corporate:20},budget:{...budgets,...(rules===6?{firstChild:0,nextChild:0}:{})},
+    rates:{income:18,consumption:10,corporate:20},budget:{...budgets,...(rules>=6?{firstChild:0,nextChild:0}:{}),...(rules===7?{inspection:10}:{})},
     ownership:{health:75,energy:50,transport:25},assets:{trucks:4,defense:0,clinics:0},
     power:54,services:70,education:65,iron:40,independent:!autonomy,
     foreign:autonomy?{parent:relations('España',100,40),west:relations('Francia',85,55,false,'union'),
@@ -191,6 +193,7 @@ function negotiate(s,{action,key,value}){
 function decide(s,c){
   const {type,key,value}=c;
   switch(type){
+    case 'market':marketModel.command(s,key,value);break;
     case 'accept':{
       requireRule(!s.accepted?.[key],'Petición ya aprobada este mes');
       const order=proposal(s,key);
@@ -314,9 +317,10 @@ function economy(s){
   const disrupted=['supply','combined'].includes(s.shock)&&month>=4&&month<=9;
   const demandLoss=['demand','combined'].includes(s.shock)&&month>=7&&month<=12?22:0;
   const capacity=Math.min(100,s.assets.trucks*10);
-  const regular=Math.min(capacity,disrupted?15:100);
+  const offer=s.market?marketModel.ironOffer(s,disrupted):null;
+  const regular=Math.min(capacity,offer?.normal??(disrupted?15:100));
   const freeCash=Math.max(0,s.cash-backlogTotal(s));
-  const alternative=Math.min(s.imports,capacity-regular,Math.max(0,40-regular),Math.floor(freeCash/2));
+  const alternative=Math.min(s.imports,offer?.emergency??100,capacity-regular,Math.max(0,40-regular),Math.floor(freeCash/2));
   const gap=Math.max(0,40-regular-alternative);
   const previous=s.macro;
   // Half steps round towards the target so a one-point gap eventually closes.
@@ -350,6 +354,14 @@ function closeMonth(s){
   const taxableActivity=s.rules===1?s.activity:Math.min(s.activity,clamp(s.potential+fiscalEffect,30,160));
   const bases={income:20*taxableActivity,consumption:12*taxableActivity,corporate:3*taxableActivity+privateProfit};
   if(macro)bases.income=Math.floor(bases.income*macro.priorEmployment/37600);
+  const market=s.market?marketModel.close(s,macro,bases.income):null;
+  if(market){
+    const food=market.food;
+    bases.consumption=market.otherConsumption+food.publicSales+food.declared;
+    bases.corporate+=food.taxableProfit;
+    income.foodSales=food.publicSales;
+    due.foodCost=food.publicCost;
+  }
   const taxes={};
   for(const [key,base] of Object.entries(bases)){
     taxes[key]={base,...tax(base,s.rates[key])};
@@ -464,6 +476,12 @@ function closeMonth(s){
   s.iron=iron;
   if(council){
     r.households=householdClose(s,paid.firstChild+paid.nextChild+familyArrears);
+    if(market){
+      const {population,births,deaths}=r.households;
+      market.demography={population,births,deaths};
+      marketModel.finish(s,paid,market);
+      r.market=market;
+    }
     for(const [role,id] of Object.entries(council.posts))council.training[id][role]+=advisers[id][5];
     council.credit=clamp(council.credit+(r.pending?-8:s.debt?1:0));
     council.rate=100+Math.floor(s.debt/30)+(80-council.credit)*3;
@@ -478,7 +496,7 @@ function closeMonth(s){
     for(const k of groups)council.confidence[k]=Math.round((5*council.confidence[k]+50+s.pressure[k])/6);
     council.legitimacy=clamp(Math.round((council.legitimacy*5+70-(r.pending?40:0))/6));
   }
-  s.potential=100+(council?Math.trunc((council.firms-1000)/40):0)+Math.trunc((iron-40)/4)+(s.care?.productivity??Math.trunc((s.education-65)/(s.rules===1?3:6)))
+  s.potential=100+(market?.impact??0)+(council?Math.trunc((council.firms-1000)/40):0)+Math.trunc((iron-40)/4)+(s.care?.productivity??Math.trunc((s.education-65)/(s.rules===1?3:6)))
     +Math.trunc((s.services-70)/4)+Math.trunc((paid.industry-20)/5)
     -Math.floor(damage/3)-(r.pending?20:0)-administration.activityLoss-(macro?.demandLoss??0);
   s.activity=clamp(s.potential+fiscalEffect,30,160);
@@ -512,7 +530,7 @@ function canonical(c){
   requireRule(typeof c.id==='string'&&/^[a-zA-Z0-9_-]{1,60}$/.test(c.id),'ID inválido');
   const keys=['id','type'];
   if(c.type==='diplomacy')keys.push('action','key');
-  else if(['budget','rates','ownership','buy','promise','campaign','accept','appoint'].includes(c.type))keys.push('key');
+  else if(['budget','rates','ownership','buy','promise','campaign','accept','appoint','market'].includes(c.type))keys.push('key');
   if(!['week','month','diplomacy','campaign','accept'].includes(c.type)||(c.type==='diplomacy'&&['protect','demand'].includes(c.action)))keys.push('value');
   requireRule(Object.keys(c).length===keys.length&&keys.every(k=>Object.hasOwn(c,k)),'Campos inválidos');
   for(const key of keys)requireRule(key==='value'?Number.isSafeInteger(c[key]):typeof c[key]==='string','Tipo inválido');
@@ -525,7 +543,7 @@ function fork(s){
 }
 export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
   requireRule(['none','supply','demand','combined'].includes(shock)&&(rules>=3||shock==='none'),'Crisis incompatible');
-  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,6,1),shock);
+  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,7,1),shock);
   if(state.council)for(const other of Object.values(state.foreign))other.anchor=other.trust;
   const log=new Map();
   function dispatch(input){
@@ -557,6 +575,7 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
   }
   const save=()=>JSON.stringify({version:rules,scenario,seed,...(rules>=3?{shock}:{}),orders:[...log.values()]});
   return Object.freeze({dispatch,preview,project,save,
+    demographics:(filter,months)=>marketModel.demographics(state,filter,months),
     constituencies:(model='democracy')=>{requireRule(state.council,'Requiere gabinete');return constituencies(state,model)},
     proposal:key=>proposal(state,key),influence:(model='democracy')=>influence(state,model),
     outlook:()=>{
@@ -577,7 +596,7 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
 export function restore(text){
   requireRule(typeof text==='string'&&text.length<=2000000,'Archivo inválido');
   const saved=JSON.parse(text);
-  requireRule([1,2,3,4,5,6].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
+  requireRule([1,2,3,4,5,6,7].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
   const game=createGame(saved.scenario,saved.seed,saved.version,saved.shock);
   for(const c of saved.orders)requireRule(game.dispatch(c)==='accepted','Orden duplicada en guardado');
   requireRule(game.save()===JSON.stringify(saved),'Registro modificado o incompleto');

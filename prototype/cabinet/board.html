@@ -7,6 +7,9 @@
   <div id="gauges"></div>
   <div class="desks" id="portfolios" aria-label="Áreas del gobierno">
     <button data-desk="summary">Resumen</button>
+    <button data-desk="market-desk" id="domestic-tab">Mercado</button>
+    <button data-desk="resources-desk" id="supply-tab">Recursos</button>
+    <button data-desk="residents" id="residents-tab">Población</button>
     <button data-desk="mandates" id="mandate-tab" hidden>Elecciones</button>
     <button data-desk="team" id="team-tab">Gabinete</button>
     <button data-desk="families" id="family-tab">Hogares</button>
@@ -36,6 +39,69 @@
       <details><summary>Comparar las cinco provincias</summary>
       <div id="province-list"></div>
       </details>
+    </article>
+  </div>
+  <div id="market-desk" class="desk" hidden>
+    <section class="chart supply-view">
+      <div class="kicker">MERCADO INTERNO · PRÓXIMO CIERRE</div>
+      <h2>¿Quién abastece a los hogares?</h2>
+      <div id="food-chart"></div>
+      <div id="fiscal-flow"></div>
+      <button data-desk="resources-desk">Seguir materias primas →</button>
+    </section>
+    <article class="paper">
+      <h2>Red de alimentación</h2>
+      <div id="food-orders"></div>
+      <small>El cupo reparte la capacidad de venta. Cada operador paga por su capacidad, aunque queden alimentos sin vender.</small>
+      <div id="food-result"></div>
+      <h3>Inspección y economía sumergida</h3>
+      <div id="audit-orders"></div>
+      <div id="audit-result"></div>
+      <small>La inspección pagada cambia la corrupción del mes siguiente. El consumo oculto y su beneficio quedan fuera de las bases fiscales.</small>
+      <button data-desk="money">Ver la liquidación →</button>
+    </article>
+  </div>
+  <div id="resources-desk" class="desk" hidden>
+    <section class="chart supply-view">
+      <div class="kicker">PRODUCCIÓN · MOVIMIENTOS · EXISTENCIAS</div>
+      <h2>Recursos y comercio</h2>
+      <label>Periodo<select id="trade-month"></select></label>
+      <div id="goods-picker"></div>
+      <div id="resource-route"></div>
+      <div id="shipment-log"></div>
+    </section>
+    <article class="paper">
+      <h2>Fábrica de Ría</h2>
+      <div id="line-flow"></div>
+      <div id="copper-order"></div>
+      <small>Una tonelada de cobre y otra de aluminio forman un lote de chips de dos toneladas. La compra se limita por las existencias del vendedor, los fondos y el espacio en la terminal.</small>
+      <div id="port-status"></div>
+      <button data-desk="economy">Contrato de hierro →</button>
+      <button data-desk="market-desk">Mercado interno →</button>
+    </article>
+  </div>
+  <div id="residents" class="desk" hidden>
+    <section class="chart supply-view">
+      <div class="kicker">RESIDENTES · CENSO FICTICIO</div>
+      <h2>Población</h2>
+      <label>Distribución<select id="population-filter">
+        <option value="origin">País de nacimiento</option><option value="citizenship">Ciudadanía</option>
+        <option value="culture">Cultura principal</option><option value="family">Familia cultural</option>
+      </select></label>
+      <label>Comparar con<select id="population-window">
+        <option value="1">Mes anterior</option><option value="12">Hace un año</option><option value="10000">Inicio de partida</option>
+      </select></label>
+      <div id="population-wheel"></div>
+      <small>Clasificación ilustrativa de una sola categoría por persona en cada vista.</small>
+    </section>
+    <article class="paper">
+      <div class="kicker">EVOLUCIÓN DEL CENSO</div>
+      <h2 id="resident-title"></h2>
+      <div id="resident-legend"></div>
+      <div id="resident-trend"></div>
+      <p id="citizen-note"></p>
+      <small>La población cambia por nacimientos y defunciones. No hay migración ni nuevas naturalizaciones en esta prueba. Las categorías culturales son ficticias.</small>
+      <button data-desk="families">Ayudas y natalidad →</button>
     </article>
   </div>
   <div class="desk" id="team" hidden>
@@ -156,7 +222,7 @@
       <h2>Nueva partida</h2>
       <p>Desde las reglas 2 necesitas un apoyo medio de al menos el 50 % en los 24 cierres del mandato. Las partidas originales usan solo el mes electoral. Si pierdes, cambia el gobierno y continúas dirigiendo el Estado.</p>
       <label>Escenario<select id="setting"><option value="republic">República de Dirau</option><option value="autonomy">Euskadi · Autonomía alternativa</option></select></label>
-      <label>Reglas de campaña<select id="game-rules"><option value="6">6 · Gabinete y hogares</option><option value="3">3 · Crisis y empleo</option><option value="4">4 · Servicios y bienestar</option><option value="5">5 · Promesas y elecciones</option></select></label>
+      <label>Reglas de campaña<select id="game-rules"><option value="7">7 · Mercado y recursos</option><option value="6">6 · Gabinete y hogares</option><option value="3">3 · Crisis y empleo</option><option value="4">4 · Servicios y bienestar</option><option value="5">5 · Promesas y elecciones</option></select></label>
       <label>Entorno económico<select id="shock"><option value="combined">Crisis combinada</option><option value="supply">Escasez de hierro</option><option value="demand">Recesión</option><option value="none">Sin crisis</option></select></label>
       <label>Semilla<input id="seed" value="42" type="number" min="0" max="4294967295"></label>
       <p>La autonomía parte de una transferencia de 40 u mensuales y puede negociar la independencia. Es una ficción, sin valor jurídico ni datos políticos reales.</p>

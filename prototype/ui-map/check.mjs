@@ -449,3 +449,44 @@ test('cabinet receipt survives double click, linked gauges, ministers, map and p
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });
+
+test('market, copper bottleneck, household purchases and census at 320px',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-market-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'f'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780},reducedMotion:'reduce'});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    await p.goto(packaged);
+    const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.locator('#population-lines button').first().click();
+    assert.match(await p.locator('#resident-legend').textContent(),/Francia.*Marruecos.*Alemania/);
+    for(const filter of ['culture','family','citizenship']){
+      await p.locator('#population-filter').selectOption(filter);
+      assert.match(await p.locator('#population-wheel').textContent(),/78.600/);
+      await fits();
+    }
+    await p.locator('#domestic-tab').click();
+    await p.locator('#audit-orders input').fill('30');
+    await p.locator('#audit-orders button').click();
+    assert.match(await p.locator('#audit-result').textContent(),/32 → 28/);
+    await fits();
+    await p.locator('#supply-tab').click();
+    assert.match(await p.locator('#line-flow').textContent(),/8 lotes/);
+    assert.match(await p.locator('#shipment-log').textContent(),/Oria/);
+    await p.locator('#copper-order input').fill('0');
+    await p.locator('#copper-order button').click();
+    assert.match(await p.locator('#line-flow').textContent(),/Chips0 lotes/);
+    await p.locator('#month').click();
+    await p.locator('#trade-month').selectOption('0');
+    assert.match(await p.locator('#line-flow').textContent(),/Chips0 lotes/);
+    await p.locator('#goods-picker button').first().click();
+    assert.match(await p.locator('#resource-route').textContent(),/Alto.*Bosque/);
+    await fits();
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});
