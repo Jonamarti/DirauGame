@@ -457,7 +457,7 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
     return forecast(next);
   }
   const save=()=>JSON.stringify({version:rules,scenario,seed,...(rules===3?{shock}:{}),orders:[...log.values()]});
-  return Object.freeze({dispatch,preview,project,save,report:index=>clone(state.reports[integer(index,state.month-1)]),read:()=>clone(state),
+  return Object.freeze({dispatch,preview,project,save,census:(upcoming=false)=>populationView(upcoming?preview():state),report:index=>clone(state.reports[integer(index,state.month-1)]),read:()=>clone(state),
     view:()=>{const {reports,trades,...live}=state;return clone({...live,last:reports.at(-1)??null,
       termSupport:state.month%24?sum(reports.slice(-(state.month%24)).map(r=>r.support))/(state.month%24):null,
       financialWealth:state.cash-state.debt-backlogTotal(state)+state.shares*state.price+
@@ -472,4 +472,65 @@ export function restore(text){
   for(const c of saved.orders)requireRule(game.dispatch(c)==='accepted','Orden duplicada en guardado');
   requireRule(game.save()===JSON.stringify(saved),'Registro modificado o incompleto');
   return game;
+}
+
+// #46. Pure read models, rebuilt from the same survey as the election.
+export function countOverlap(people,a,b,both){
+  integer(people,1e9);
+  integer(a,people);integer(b,people);integer(both,Math.min(a,b));
+  const union=a+b-both;
+  requireRule(union<=people,'Solape imposible');
+  return {onlyA:a-both,onlyB:b-both,both,neither:people-union,union};
+}
+
+function distribute(people,weights){
+  const denominator=sum(weights);
+  const counts=weights.map(w=>Math.floor(people*w/denominator));
+  const order=weights.map((w,i)=>({i,rest:people*w%denominator})).sort((a,b)=>b.rest-a.rest);
+  const remaining=people-sum(counts);
+  for(let i=0;i<remaining;i++)counts[order[i].i]++;
+  return counts;
+}
+export function splitPopulation(people,weights){
+  integer(people,1e9);
+  requireRule(Array.isArray(weights)&&weights.every(w=>Number.isInteger(w)&&w>=0&&w<=100)&&sum(weights)===100,'Pesos inválidos');
+  return distribute(people,weights);
+}
+
+function populationView(s){
+  const {survey}=poll(s);
+  const sector={forest:'forest',farm:'farm',works:'industry',port:'ports',town:'trade'};
+  const areas=Object.entries(survey).flatMap(([province,zones])=>{
+    const people=splitPopulation(baseProvinces[province][1],zones.map(z=>z[2]));
+    return zones.map(([art,zone,,support],i)=>({province,zone,sector:sector[art],support,people:people[i]}));
+  });
+  const active=s.macro&&distribute(40000,areas.map(z=>z.people));
+  const unemployed=s.macro&&distribute(40000-s.macro.employment,areas.map((z,i)=>{
+    const exposed=(z.sector==='industry'&&s.macro.gap>0)||(z.sector==='trade'&&s.macro.demandLoss>0);
+    return active[i]*(exposed?2:1);
+  }));
+  const rows=[];
+  for(const [i,z] of areas.entries()){
+    const add=(role,people)=>rows.push({...z,id:[z.province,z.sector,role].join('/'),role,people,
+      groups:[z.sector,...(['retired','staff','defense'].includes(role)?[role]:[])]});
+    if(!active){add('resident',z.people);continue}
+    const idle=z.people-active[i],working=active[i]-unemployed[i];
+    const retired=pct(idle,40),staff=pct(working,15),defense=pct(working,4);
+    add('retired',retired);add('inactive',idle-retired);
+    add('unemployed',unemployed[i]);add('staff',staff);add('defense',defense);
+    add('local',working-staff-defense);
+  }
+  function summarize(part){
+    const people=sum(part.map(r=>r.people));
+    const support=people?Math.round(sum(part.map(r=>r.people*r.support))/people):null;
+    const count=roles=>sum(part.filter(r=>roles.includes(r.role)).map(r=>r.people));
+    const employed=active?count(['local','staff','defense']):null;
+    const unemployed=active?count(['unemployed']):null;
+    const workforce=active?employed+unemployed:null;
+    return {people,support,employed,unemployed,active:workforce,rate:workforce?Math.round(10000*unemployed/workforce)/100:null};
+  }
+  const provinces=Object.fromEntries(Object.entries(baseProvinces).map(([id,[name]])=>
+    [id,{name,...summarize(rows.filter(r=>r.province===id))}]));
+  const memberships=Object.fromEntries(groups.map(id=>[id,summarize(rows.filter(r=>r.groups.includes(id)))]));
+  return {...summarize(rows),rows,provinces,memberships};
 }

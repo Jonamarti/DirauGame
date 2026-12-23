@@ -5,6 +5,7 @@
   </div>
   <div id="gauges"></div>
   <div class="desks" aria-label="Áreas del gobierno">
+    <button data-desk="summary">Resumen</button>
     <button data-desk="society">Red social</button>
     <button data-desk="money">Presupuesto</button>
     <button data-desk="economy" id="economic-tab">Economía</button>
@@ -14,6 +15,22 @@
     <button data-desk="files">Partida</button>
   </div>
   <p id="notice" role="status"></p>
+  <div id="summary" class="desk">
+    <article class="paper">
+      <div class="kicker">HOY → PRÓXIMO CIERRE</div>
+      <h2>Estado de la nación</h2>
+      <div id="population-lines"></div>
+      <h3>Informe del gabinete</h3>
+      <p id="briefing"></p>
+      <button id="brief-action"></button>
+    </article>
+    <article class="paper">
+      <div class="kicker">TERRITORIO · PREVISIÓN MENSUAL</div>
+      <h2>Cinco provincias</h2>
+      <div id="province-list"></div>
+      <small>Abre una provincia para ver sus zonas y su población actual.</small>
+    </article>
+  </div>
   <div id="society" class="desk">
     <div class="chart">
       <div class="kicker">PREVISIÓN DEL PRÓXIMO CIERRE</div>
@@ -22,7 +39,7 @@
     </div>
     <aside class="paper">
       <div class="kicker">CONSEJO DE MINISTROS</div>
-      <h2 id="actor"></h2>
+      <h2 id="actor"></h2><p id="membership"></p>
       <div id="causes"></div>
       <div id="suggestion"></div>
       <p>Selecciona un grupo para ver qué decisiones le afectan. Las flechas entre grupos transmiten el efecto del mes anterior.</p>

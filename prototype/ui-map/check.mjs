@@ -318,8 +318,12 @@ test('economic shocks in Pages: forecast, intervention, comparison and isolation
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
     await p.goto(packaged);
-    await p.locator('#economic-tab').click();
+    assert.equal(await p.locator('#province-list button').count(),5);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     for(let i=0;i<3;i++)await p.locator('#month').click();
+    assert.match(await p.locator('#population-lines').textContent(),/Sin empleo2400 → 2900/);
+    assert.match(await p.locator('#province-list').textContent(),/Ría.*9,61 %/);
+    await p.locator('#brief-action').click();
     assert.match(await p.locator('#shipments').textContent(),/Déficit esencial25 t/);
     assert.match(await p.locator('#macro-report').textContent(),/Paro7,25 %.*Inflación mensual1,25 %/);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
@@ -329,6 +333,14 @@ test('economic shocks in Pages: forecast, intervention, comparison and isolation
     await p.locator('#month').click();
     const before=await p.locator('#gauges').textContent();
     assert.match(before,/Hierro40 tParo6 %Inflación0 %/);
+    await p.locator('[data-desk=summary]').click();
+    assert.match(await p.locator('#population-lines').textContent(),/Sin empleo2400 → 2400/);
+    await p.locator('#province-list button').filter({hasText:'Ría'}).click();
+    await p.locator('#layer').selectOption('5');
+    assert.match(await p.locator('#province-jobs').textContent(),/660 en paro · 6 %/);
+    await p.locator('#province-groups [data-sector=industry]').click();
+    assert.match(await p.locator('#membership').textContent(),/16.360 residentes/);
+    assert.equal(await p.locator('#actor').textContent(),'Industria');
     await p.locator('#lab-tab').click();
     await p.locator('#trial-rules').selectOption('3');
     await p.locator('#trial-length').selectOption('12');

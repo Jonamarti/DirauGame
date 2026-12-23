@@ -67,3 +67,10 @@ header h1{letter-spacing:.13em}
 #policy-lab th,#policy-lab td{text-align:right;border-bottom:1px solid #dcd7ca;padding:.3rem .15rem}
 #policy-lab th:first-child{text-align:left}
 #policy-lab tbody th{font-weight:500}
+#province-list{display:grid;gap:.45rem;margin:.5rem 0}
+#province-list button{display:grid;grid-template-columns:1fr auto;gap:.25rem;text-align:left;background:#f8f2e3;color:#19363b;border:1px solid #c9c1ad;padding:.55rem .7rem}
+#province-list button:hover{background:#eee3c5}
+#province-list button span{font-size:.84rem;font-weight:400;text-align:right}
+#province-list button span:nth-child(3){text-align:left;grid-column:1/-1}
+#province-list i{align-self:center;background:#287364;height:6px}
+#briefing{line-height:1.55;border-left:3px solid #b17a24;padding-left:.8rem}
