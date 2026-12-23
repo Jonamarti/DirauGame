@@ -510,6 +510,15 @@ test('medieval port, jobs and crisis controls at 320px',async t=>{
     await p.locator('#port-aid').selectOption('loan');
     await p.locator('#port-next').click();
     assert.match(await p.locator('#port-book').textContent(),/830 u.*Barca exportada/);
+    await p.locator('[data-port=families]').click();
+    await p.locator('#port-relief').selectOption('yes');
+    await p.locator('#port-harvest').selectOption('bad');
+    await p.locator('#port-imports').selectOption('no');
+    assert.match(await p.locator('#port-observed').textContent(),/Enero de 1450.*Falta por renta/);
+    await p.locator('#port-next').click();
+    assert.match(await p.locator('#port-observed').textContent(),/Febrero de 1450.*Socorro500 u/);
+    assert.equal(await p.locator('#port-history details').count(),2);
+    assert.ok(await p.locator('#ports').evaluate(d=>d.scrollWidth<=d.clientWidth));
     await p.locator('[data-port=goods]').click();
     await p.locator('#port-stop').selectOption('flour');
     assert.match(await p.locator('#port-meals').textContent(),/Pan · 0/);

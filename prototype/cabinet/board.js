@@ -770,13 +770,14 @@ desk('summary');render();
 {
   const ui=k=>el('port-'+k);
   const tabs=[...el('port-nav').querySelectorAll('button')];
-  let state=ports.start(),last=null,tab='yard';
+  let state=ports.start(),last=null,history=[],tab='yard';
   const months='Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ');
   const date=n=>months[n%12]+' de '+(1450+Math.floor(n/12));
   for(const [k,name] of Object.entries(ports.names))ui('product').add(new Option(name,k));
   ui('product').value='bread';
   for(const r of ports.step(state).rows)ui('stop').add(new Option(r.title,r.key));
   const options=()=>({tax:+ui('tax').value,preserve:+ui('preserve').value,aid:ui('aid').value,
+    imports:ui('imports').value==='yes',relief:ui('relief').value==='yes',badHarvest:ui('harvest').value==='bad',
     release:ui('release').value==='yes',route:ui('route').value==='yes',stop:ui('stop').value});
   function paint(){
     const policy=options(),plan=ports.step(state,policy);
@@ -792,10 +793,24 @@ desk('summary');render();
       ['Desembolso autorizado',plan.aid+' u'],['Inactividad al cierre',plan.state.idle+' / 3 meses']]);
     ui('mode').textContent=(last?'Cierre · ':'Simulación · ')+date(s.month-1);
     ui('book').innerHTML=lines([['Empleo',r.jobs+' / '+r.capacity],['Valor añadido',fmt(r.value)+' u'],
-      ['Tesoro',fmt(s.cash.crown)+' u'],['Granero público',fmt(s.granary)+' kg'],
+      ['Tesoro',fmt(s.cash.crown)+' u'],['Productores',fmt(s.cash.village)+' u'],['Granero público',fmt(s.granary)+' kg'],
       ['Caja del astillero',fmt(s.cash.yard)+' u'],['Crédito pendiente',s.debt+' u'],['Capital público',s.share+' %'],
       ['Situación naval',r.reason]]);
-    const who={crown:'Tesoro',yard:'Astillero',village:'Comarca',outside:'Exterior'};
+    ui('observed').innerHTML=last?'<h3>Cierre de '+date(state.month-1)+'</h3>'+
+      Object.values(last.households).map(h=>{
+        const gap=x=>fmt(x.kcal)+' kcal · '+fmt(x.protein)+' g proteína';
+        return '<article class="guild"><b>'+h.title+'</b> · '+h.jobs+' puestos'+
+          lines([['Salarios',fmt(h.wage)+' u'],['Socorro',fmt(h.relief)+' u'],['Comida',fmt(h.spent)+' u'],['Reparaciones',fmt(h.repairCost)+' u'],
+            ['Ahorro del mes',sign(h.saving)+' u'],['Saldo',fmt(h.end)+' u'],
+            ['Energía',fmt(h.actual.kcal)+' / '+fmt(h.target.kcal)+' kcal'],
+            ['Proteína',fmt(h.actual.protein)+' / '+fmt(h.target.protein)+' g'],
+            ['Falta por oferta',gap(h.supply)],['Falta por renta',gap(h.income)]])+
+          '<small>'+Object.entries(h.eaten).map(([k,n])=>ports.names[k]+' '+n+(k==='eggs'?' ud':' kg')+
+            (h.home[k]?' (propio)':'')).join(' · ')+'</small></article>';
+      }).join(''):'<p>Cierra el primer mes para ver los consumos observados.</p>';
+    ui('history').innerHTML=history.map(({month,households})=>'<details><summary>'+date(month-1)+'</summary>'+
+      lines(Object.values(households).map(h=>[h.title,fmt(h.end)+' u · déficit '+fmt(h.supply.kcal+h.income.kcal)+' kcal']))+'</details>').join('');
+    const who={inland:'Interior',city:'Villas',coast:'Costa',crown:'Tesoro',yard:'Astillero',village:'Productores',outside:'Exterior'};
     ui('pay').innerHTML=lines(r.payments.map(x=>[x.label+' · '+who[x.from]+' → '+who[x.to],fmt(x.n)+' u']))||'Sin pagos';
     ui('meals').innerHTML='<h3>Abastos previstos · '+date(state.month)+'</h3>'+
       Object.entries(plan.needs).map(([k,n])=>{
@@ -808,7 +823,7 @@ desk('summary');render();
     const rows=plan.rows.filter(x=>x.outputs[key]||x.inputs[key]);
     ui('flow').innerHTML=(key==='grain'?'<p>Sembrado en noviembre · '+fmt(plan.state.sown)+' kg en el campo. La cosecha llega en agosto.</p>':'')+rows.map(x=>'<div class="guild"><b>'+x.title+' · '+x.area+'</b><small>'+
       [x.inputs,x.outputs].map(io=>Object.entries(io).map(([k,n])=>n*x.batches+unit(k)+' '+ports.names[k]).join(' + ')||'Extracción o cosecha').join(' → ')+'</small></div>').join('')+
-      lines(['Apertura','Producción','Importación','Del granero','Insumos utilizados','Consumo familiar','Merma','Tributo','Exportación','Cierre']
+      lines(['Apertura','Producción','Importación','Del granero','Transformación y uso','Consumo familiar','Merma','Tributo','Exportación','Cierre']
         .map((label,i)=>[label,fmt(g[['open','made','bought','released','used','eaten','waste','tax','sold','end'][i]])+unit(key)]));
     const adviser=game.view().council?game.advice().finance:{skill:30,name:'Escribano'};
     const bands=ports.forecast(r,policy,adviser.skill);
@@ -830,13 +845,15 @@ desk('summary');render();
   for(const select of el('ports').querySelectorAll('select'))select.onchange=paint;
   ui('next').onclick=()=>{
     last=ports.step(state,options());state=last.state;
-    ui('status').textContent='✓ '+date(state.month-1)+' · '+last.reason+' · '+last.jobs+' puestos';
+    history=[{month:state.month,households:last.households},...history.slice(0,11)];
+    ui('message').textContent='✓ '+date(state.month-1)+' · '+last.reason+' · '+last.jobs+' puestos';
     paint();
   };
   ui('reset').onclick=()=>{
     state=ports.start();last=null;
     for(const k of ['tax','preserve','stop','aid'])ui(k).value=ports.defaults[k];
     ui('route').value='yes';ui('release').value='no';
-    ui('status').textContent='Ensayo reiniciado';paint();
+    history=[];ui('harvest').value='normal';ui('imports').value='yes';ui('relief').value='no';
+    ui('message').textContent='Ensayo reiniciado';paint();
   };
 }

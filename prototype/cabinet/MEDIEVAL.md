@@ -22,7 +22,7 @@ Controles previos. Sin molino no se puede hacer pan sin reservas de harina. Sin 
 
 Todos los volúmenes del escenario, capacidades, precios, meses de cosecha, salarios y rendimientos agrícolas se calibran para provocar decisiones. Siembra en noviembre hasta 1.500 kg, cosecha en agosto a seis por uno. Se empieza con la primera siembra hecha. La tasa sólo grava la nueva cosecha. El molino separa cuatro kg de grano en tres de harina y uno de salvado. El horno usa tres de harina, dos litros de agua y uno de leña para cuatro de pan. El salvado complementa pastos y piensos externos al perímetro. Se agregan los rebaños. No se sigue cada animal. La contabilidad cubre existencias de productos y recetas, sin registrar gases, vapor, escorias o salmueras residuales. La obra se valora por kg de material instalado.
 
-La comarca consolida hogares y pequeños talleres. El autoconsumo se mide en cantidades. Sólo se liquidan en dinero las transacciones entre la comarca, el astillero, el tesoro y el exterior. Se imputan 60 u por puesto ocupado al estimar margen. Sólo el astillero paga salarios explícitos a la comarca. El valor añadido incluye variación de inventarios a precios de referencia, de modo que no equivale a ingreso disponible. Trabajos agrarios concentrados en siembra y cosecha. Las bandas de empleo son intervalos de juego, sin calibración estadística. El cierre financiero del astillero es definitivo tras tres meses de inactividad. No se modelan el concurso, los intereses ni el riesgo de precios futuros.
+La cooperativa consolida los talleres salvo el astillero. El valor añadido incluye variación de inventarios a precios de referencia, de modo que no equivale a ingreso disponible. Trabajos agrarios concentrados en siembra y cosecha. Las bandas de empleo son intervalos de juego, sin calibración estadística. El cierre financiero del astillero es definitivo tras tres meses de inactividad. No se modelan el concurso, los intereses ni el riesgo de precios futuros.
 
 ## Reproducción
 
@@ -46,4 +46,43 @@ Primer invierno con rutas abiertas. Faltan 850 kg de roble. El astillero necesit
 | Crédito | 12 | 6.000 | 0 % |
 | Capital | 12 | 6.213 | 27 % |
 
-El primer mes distingue las ayudas. Con la ruta cortada no se gira dinero. La participación resulta muy favorable en la prueba base por la existencia de comprador estable. Antes de extraer conclusiones de equilibrio, variar pedidos externos, riesgo, valoración de la empresa y coste de oportunidad. Después añadir consumo monetario por renta, cría y sacrificio, matanza y curado, caza y más cultivos. Reservar mecenazgo, encargos y atracción cultural para después de modelar excedentes sostenidos.
+El primer mes distingue las ayudas. Con la ruta cortada no se gira dinero. La participación resulta muy favorable en la prueba base por la existencia de comprador estable. Antes de extraer conclusiones de equilibrio, variar pedidos externos, riesgo, valoración de la empresa y coste de oportunidad. Después añadir cría y sacrificio, matanza y curado, caza y más cultivos. Reservar mecenazgo, encargos y atracción cultural para después de modelar excedentes sostenidos.
+
+## Contrato de cierre #101
+
+Desde enero de 1450, tres grupos residentes con caja propia y una cooperativa de productores (village). Plazas equivalentes a tareas mensuales, no un censo. Unidades de consumo ponderadas por edad y carga, 46 en total. Objetivo por unidad y día civil de 2.100 kcal y 50 g de proteína. Umbrales de ensayo, no dietas medievales observadas.
+
+1. Sembrar o cosechar, tributar, liberar reservas, importar sólo lo que falta para sembrar o moler si hay autorización, caja, ruta y proveedor. Un mal agosto reduce el rendimiento de seis a dos.
+2. Reservar la nómina de cada oficio antes de producir, limitando lotes a plazas financiables. Liquidar el astillero por separado. Pagar sólo puestos efectivos.
+3. Transferencia opcional del tesoro a jornaleros del interior. Repartir cupos de la cesta por unidades de consumo. Autoconsumo de productos locales y compra del resto. Sustituir pescado por salazón. Comparar con el mismo cupo gratuito para atribuir el déficit físico y el adicional por renta, por nutriente. Liquidar perecederos sobrantes como merma.
+4. Conciliar cada cuenta y cada flujo. Comparar al menos dos años con rutas abiertas y bloqueadas. Comprobar que la ayuda no fabrica pan y que el paro naval retira exactamente una nómina.
+
+### Parámetros y límites
+
+- [ACNUR, estimación de necesidades, p. 6](https://www.unhcr.org/sites/default/files/legacy-pdf/3b9cbef7a.pdf#page=6) propone 2.100 kcal para una ración de emergencia moderna y un 10–12 % de energía en proteínas. Con 4 kcal/g el extremo inferior equivale a 52,5 g. Se redondea a 50 para el ensayo. No se infieren necesidades laborales medievales. Calendario gregoriano proléptico. Energía y proteína por kg de ensayo (por unidad en huevos) en la constante nutrients. No se modelan grasas ni micronutrientes.
+- Interior, costa y villas tienen 12, 8 y 26 unidades, cajas de 200, 1.300 y 3.000 u y jornales por plaza mensual de 130, 150 y 110 u. Extracción pertenece al tercer grupo por convenio. El astillero mantiene 60 u por plaza. Caja inicial de productores de 40.500 u. No hay serie salarial local contrastada. Los oficios cobran en orden de producción. La siembra usa una plaza por 150 kg, con un máximo de 1.500 kg.
+- Cupos mensuales de 1.000 kg de pan, 300 de pescado, 850 huevos, 350 kg de hortalizas y 75 de carne en ese orden de compra. Reparto proporcional con redondeo acumulado. El interior retiene hortalizas y huevos y la costa pescado. La salazón cubre kg de pescado ausente. El sobrante de salazón se conserva. No se reasignan cupos impagados. El déficit de oferta es relativo al cupo, incluso si hay excedente fuera de él.
+- Tras atender al astillero, vender hasta 20 kg de hierro al exterior con ruta y fondos. Tras comer, gastar el saldo superior a 100 u por unidad en hasta 13 kg de obra por unidad, a 3 u/kg. La obra se retira de existencias como uso final. Son supuestos de demanda para ensayar la circulación de la caja. Sin estas dos salidas y sin importar semilla, el escenario de importación se quedó sin empleo en el mes 31. No se cuentan ventas como nueva producción.
+
+### Comparación reproducible
+
+```js
+import {ports} from './prototype/cabinet/medieval.mjs';
+for(const route of [true,false]){
+  console.table(ports.compare(24,route).map(r=>({mode:r.mode,...r.totals})));
+}
+```
+
+Primeros siete meses iguales con compras abiertas. Desde agosto, sin compras de trigo salvo en imports. Sólo el control conserva el rendimiento normal ese agosto. Sin rescate naval. El granero cubre faltas de molienda y el socorro dura hasta agotar caja. Rutas abiertas en la tabla. Puestos sumados en meses de trabajo. Déficits acumulados en kcal.
+
+| Caso | Puestos-mes | Trigo comprado kg | Pan comido kg | Oferta | Renta | Socorro u |
+|---|---:|---:|---:|---:|---:|---:|
+| Control | 1485 | 1000 | 18229 | 12519200 | 1850380 | 0 |
+| Crisis | 1329 | 1000 | 9402 | 34898300 | 1347630 | 0 |
+| Granero | 1332 | 1000 | 9670 | 34165200 | 1471060 | 0 |
+| Importar | 1518 | 11800 | 23231 | 125100 | 3253270 | 0 |
+| Socorro | 1329 | 1000 | 9402 | 34898300 | 1301130 | 6000 |
+
+Agosto de 1450 cambia cosecha y empleo (9.000 frente a 3.000 kg y 85 frente a 75 plazas). Octubre cambia el horno (1.000 frente a 700 kg). La ayuda reduce en 46.500 kcal el déficit de renta sin aumentar el pan consumido. La importación cuesta 21.600 u adicionales a productores y permite sembrar en noviembre. Con bloqueo, importar equivale a esperar. El control también afronta escasez al renunciar a compras. A mayor disponibilidad puede subir el déficit atribuido a renta aunque baje el total.
+
+Probar 1.200 meses por caso y ruta comprueba conservación, no equilibrio secular. Los recursos y socios se agotan. La crisis aislada puede paralizar el empleo al vaciarse la caja de productores. Revisar demanda, reasignación de sobrantes, financiación de semilla y sensibilidad de salarios antes de inferir efectos políticos o ampliar ganadería.

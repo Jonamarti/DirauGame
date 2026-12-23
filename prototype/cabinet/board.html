@@ -178,7 +178,7 @@
         <button id="port-exit">Volver</button>
       </div>
       <div class="buttons" id="port-nav">
-        <button data-port="yard">Astillero</button><button data-port="goods">Abastos</button><button data-port="jobs">Oficios</button>
+        <button data-port="yard">Astillero</button><button data-port="goods">Abastos</button><button data-port="jobs">Oficios</button><button data-port="families">Hogares</button>
       </div>
       <div class="port-body">
         <section id="port-yard">
@@ -200,6 +200,17 @@
           <label>Balance del producto<select id="port-product"></select></label>
           <div id="port-flow"></div>
         </section>
+        <section id="port-families" hidden>
+          <h3>Hogares y alimentación</h3>
+          <label>Rendimiento de agosto<select id="port-harvest"><option value="normal">Normal · ×6</option><option value="bad">Mala cosecha · ×2</option></select></label>
+          <label>Trigo de Castilla<select id="port-imports"><option value="yes">Comprar si falta</option><option value="no">Sin compras</option></select></label>
+          <label>Socorro al interior<select id="port-relief"><option value="no">Sin transferencia</option><option value="yes">Hasta 500 u al mes</option></select></label>
+          <p>Las órdenes se mantienen hasta cambiarlas. En Abastos puedes abrir el granero y en Astillero, bloquear las rutas.</p>
+          <div id="port-observed"></div>
+          <h3>Últimos 12 cierres</h3>
+          <div id="port-history"></div>
+          <details><summary>Cómo leer el déficit</summary><p>Por unidad de consumo y día se buscan 2.100 kcal y 50 g de proteína. Oferta mide lo que faltaría incluso con el cupo gratuito. Renta mide el resto. Puede sobrar comida en otro cupo.</p></details>
+        </section>
         <section id="port-jobs" hidden>
           <h3>Economía · empleo y producción</h3>
           <label>Agrupar<select id="port-group"><option value="rows">Oficios</option><option value="sectors">Sectores</option></select></label>
@@ -210,11 +221,11 @@
           <div class="kicker" id="port-mode"></div>
           <div id="port-book"></div>
           <h3>Pagos del mes</h3><div id="port-pay"></div>
-          <p>Precios de ensayo en unidades de cuenta. Los oficios familiares comparten caja. Las ventas al exterior ya están incluidas en la producción.</p>
+          <p>Precios de ensayo en unidades de cuenta. Los productores comparten caja y pagan a tres grupos de hogares. Las ventas al exterior ya están incluidas en la producción.</p>
           <details><summary>Qué se ha modelado</summary><p>Escenario ficticio de escala reducida. La salmuera de Añana aporta unos 210 g de sal por litro. Plantillas, cosechas y precios son supuestos. El tributo en grano es una decisión del escenario. Se agrupan las explotaciones familiares y se distingue el astillero.</p></details>
         </aside>
       </div>
-      <footer class="buttons"><button class="gold" id="port-next">Cerrar mes medieval</button><button id="port-reset">Reiniciar ensayo</button><small id="port-status" role="status">Independiente de tu partida. Dura hasta recargar la página.</small></footer>
+      <footer class="buttons"><button class="gold" id="port-next">Cerrar mes medieval</button><button id="port-reset">Reiniciar ensayo</button><small id="port-message" role="status">Independiente de tu partida. Dura hasta recargar la página.</small></footer>
     </dialog>
     <section class="paper">
       <div class="kicker" id="shock-title"></div>

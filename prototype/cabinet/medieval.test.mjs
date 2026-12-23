@@ -87,3 +87,84 @@ test('the harvest requires autumn sowing and avoids taxing residual grain',()=>{
     a=r.state;b=control.state;
   }
 });
+
+test('households receive effective wages once and relief cannot mill grain',()=>{
+  const s=ports.start();
+  const idle=ports.step(s),active=ports.step(s,{aid:'loan'});
+  assert.equal(active.households.city.wage-idle.households.city.wage,360);
+  assert.equal(active.payments.filter(x=>x.from==='yard'&&x.to==='city').length,1);
+  const poor=ports.step(s,{stop:'grain',relief:true});
+  assert.equal(poor.state.cash.crown,5500);
+  assert.ok(poor.households.inland.income.kcal<idle.households.inland.income.kcal);
+  assert.equal(ports.step(s,{stop:'flour',relief:true}).goods.bread.eaten,0);
+  for(const policy of [{relief:1},{badHarvest:'yes'},{imports:0}])assert.throws(()=>ports.step(s,policy));
+  assert.deepEqual(s,ports.start());
+});
+
+test('harvest, rationing and counterfactuals over two years and a century',()=>{
+  const results=ports.compare();
+  assert.deepEqual(results,ports.compare());
+  const [base,crisis,reserve,trade,relief]=results;
+  assert.equal(base.series.findIndex((r,i)=>r.grain!==crisis.series[i].grain)+1,8);
+  assert.equal(base.series.findIndex((r,i)=>r.produced!==crisis.series[i].produced)+1,10);
+  assert.ok(base.totals.jobs>crisis.totals.jobs);
+  assert.ok(crisis.totals.supply>reserve.totals.supply&&reserve.totals.supply>trade.totals.supply);
+  assert.equal(trade.state.foreign.grain+trade.totals.imports,ports.start().foreign.grain);
+  assert.ok(relief.totals.income<crisis.totals.income);
+  assert.equal(relief.totals.aid,6000-relief.state.cash.crown);
+  assert.equal(relief.totals.bread,crisis.totals.bread);
+  const blocked=ports.compare(24,false);
+  assert.deepEqual(blocked[1].series,blocked[3].series);
+  assert.deepEqual(blocked[1].state,blocked[3].state);
+  for(const route of [true,false]){
+    for(const run of ports.compare(1200,route)){
+      assert.equal(sum(Object.values(run.state.cash)),sum(Object.values(ports.start().cash)));
+      assert.ok(run.state.foreign.grain>=0);
+    }
+  }
+});
+
+test('each ration, protein gap and household balance reconciles',()=>{
+  let s=ports.start(),substitution=false;
+  for(let i=0;i<48;i++){
+    const r=ports.step(s,{relief:i%2===0,aid:'loan'});
+    const families=Object.values(r.households);
+    assert.equal(sum(families.map(h=>h.jobs)),r.jobs);
+    for(const [id,h] of Object.entries(r.households)){
+      assert.equal(h.wage,sum(r.rows.filter(x=>x.group===id).map(x=>x.wage)));
+      assert.equal(h.open+h.wage+h.relief-h.spent-h.repairCost,r.state.cash[id]);
+      for(const k of ['protein','kcal'])
+        assert.equal(h.supply[k]+h.income[k],Math.max(0,h.target[k]-h.actual[k]));
+      for(const k of Object.keys(h.eaten))assert.equal(h.home[k]+h.bought[k],h.eaten[k]);
+      substitution ||= h.eaten.cured>0;
+    }
+    for(const k of Object.keys(families[0].eaten))
+      assert.equal(sum(families.map(h=>h.eaten[k])),r.goods[k].eaten);
+    if(i===25)assert.equal(r.days,29);
+    s=r.state;
+  }
+  assert.ok(substitution);
+});
+
+test('trade finances seed and discretionary repairs draw on real stocks',()=>{
+  let s=ports.start();
+  for(let i=1;i<=240;i++){
+    const r=ports.step(s,{badHarvest:i===8});
+    assert.ok(r.jobs>0);
+    if(i===11){
+      assert.equal(r.goods.grain.bought,2500);
+      assert.equal(r.state.sown,1500);
+      const blocked=ports.step(s,{route:false});
+      assert.equal(blocked.state.sown,0);
+      assert.equal(blocked.goods.iron.sold,0);
+    }
+    assert.equal(r.goods.walls.used,sum(Object.values(r.households).map(h=>h.repairs)));
+    assert.equal(r.goods.iron.sold*54,sum(r.payments.filter(x=>x.from==='outside'&&x.to==='village').map(x=>x.n)));
+    s=r.state;
+  }
+  const poor=ports.start();
+  poor.cash.village=0;
+  const r=ports.step(poor);
+  assert.equal(r.jobs,0);
+  assert.equal(r.goods.bread.made,0);
+});
