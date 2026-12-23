@@ -111,7 +111,8 @@ function initial(scenario,seed,rules,shock){
   const autonomy=scenario==='autonomy';
   requireRule(autonomy||scenario==='republic','Escenario desconocido');
   return {
-    ...(rules===4?{care:{queued:{...baselineCare},delivered:{...baselineCare},welfare:75,productivity:0}}:{}),
+    ...(rules===5?{politics:newPolitics()}:{}),
+    ...(rules>=4?{care:{queued:{...baselineCare},delivered:{...baselineCare},welfare:75,productivity:0}}:{}),
     ...(rules>=3?{shock,imports:0,macro:{jobless:600,employment:37600,inflation:0,index:10000}}:{}),
     scenario,seed,rules,interestCarry:0,potential:100,week:0,month:0,year:2028,day:1,period:1,term:1,government:'Unión',
     cash:1500,debt:0,backlog:[],activity:100,price:25,shares:0,
@@ -186,6 +187,7 @@ function negotiate(s,{action,key,value}){
 function decide(s,c){
   const {type,key,value}=c;
   switch(type){
+    case 'promise':case 'campaign':politicalOrder(s,c);break;
     case 'budget':case 'rates':
       member(s[type],key);
       s[type][key]=integer(value,type==='budget'?500:60);
@@ -420,11 +422,17 @@ function closeMonth(s){
   const drift=s.rules===1?Math.trunc((s.activity-100)/15):Math.trunc((s.activity/4-s.price)/6);
   s.price=clamp(s.price+(s.seed%7)-3+drift,2,200);
   s.month++;
+  if(s.politics)evaluatePledge(s,paid);
   if(s.month%24===0){
     const outgoing=s.government;
     const support=s.rules===1?s.support:(sum(s.reports.slice(-23).map(r=>r.support))+s.support)/24;
-    if(support<50)s.government=outgoing==='Unión'?'Pacto':'Unión';
-    s.lastElection={month:s.month,outgoing,incoming:s.government,support};
+    if(s.politics){
+      s.lastElection=election(s,support);
+      s.government=s.lastElection.incoming;
+    }else{
+      if(support<50)s.government=outgoing==='Unión'?'Pacto':'Unión';
+      s.lastElection={month:s.month,outgoing,incoming:s.government,support};
+    }
     s.term++;
   }
   s.reports.push({...r,...(s.care?{care:s.care}:{}),...(macro?{macro}:{}),month:s.month,year:s.year,period:s.period,openingBeforeOrders:opening,
@@ -439,8 +447,8 @@ function canonical(c){
   requireRule(typeof c.id==='string'&&/^[a-zA-Z0-9_-]{1,60}$/.test(c.id),'ID inválido');
   const keys=['id','type'];
   if(c.type==='diplomacy')keys.push('action','key');
-  else if(['budget','rates','ownership','buy'].includes(c.type))keys.push('key');
-  if(!['week','month','diplomacy'].includes(c.type)||(c.type==='diplomacy'&&['protect','demand'].includes(c.action)))keys.push('value');
+  else if(['budget','rates','ownership','buy','promise','campaign'].includes(c.type))keys.push('key');
+  if(!['week','month','diplomacy','campaign'].includes(c.type)||(c.type==='diplomacy'&&['protect','demand'].includes(c.action)))keys.push('value');
   requireRule(Object.keys(c).length===keys.length&&keys.every(k=>Object.hasOwn(c,k)),'Campos inválidos');
   for(const key of keys)requireRule(key==='value'?Number.isSafeInteger(c[key]):typeof c[key]==='string','Tipo inválido');
   return Object.fromEntries(keys.map(k=>[k,c[k]]));
@@ -452,7 +460,7 @@ function fork(s){
 }
 export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
   requireRule(['none','supply','demand','combined'].includes(shock)&&(rules>=3||shock==='none'),'Crisis incompatible');
-  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,4,1),shock);
+  let state=initial(scenario,integer(seed,0xffffffff),integer(rules,5,1),shock);
   const log=new Map();
   function dispatch(input){
     const c=canonical(input);
@@ -487,12 +495,12 @@ export function createGame(scenario='republic',seed=42,rules=2,shock='none'){
       termSupport:state.month%24?sum(reports.slice(-(state.month%24)).map(r=>r.support))/(state.month%24):null,
       financialWealth:state.cash-state.debt-backlogTotal(state)+state.shares*state.price+
         sum(Object.entries(state.ownership).map(([key,share])=>share*sectors[key].price)),
-      atlas:poll(state),operations:trades.filter(x=>x.month===state.month),pending:backlogTotal(state),orderCount:log.size})}});
+      ...(state.politics?{politicalOptions:politicalOptions(state)}:{}),atlas:poll(state),operations:trades.filter(x=>x.month===state.month),pending:backlogTotal(state),orderCount:log.size})}});
 }
 export function restore(text){
   requireRule(typeof text==='string'&&text.length<=2000000,'Archivo inválido');
   const saved=JSON.parse(text);
-  requireRule([1,2,3,4].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
+  requireRule([1,2,3,4,5].includes(saved?.version)&&Array.isArray(saved.orders)&&saved.orders.length<=10000,'Versión o registro inválido');
   const game=createGame(saved.scenario,saved.seed,saved.version,saved.shock);
   for(const c of saved.orders)requireRule(game.dispatch(c)==='accepted','Orden duplicada en guardado');
   requireRule(game.save()===JSON.stringify(saved),'Registro modificado o incompleto');
@@ -558,4 +566,82 @@ function populationView(s){
     [id,{name,...summarize(rows.filter(r=>r.province===id))}]));
   const memberships=Object.fromEntries(groups.map(id=>[id,summarize(rows.filter(r=>r.groups.includes(id)))]));
   return {...summarize(rows),rows,provinces,memberships};
+}
+
+function newPolitics(){
+  return {parties:{
+    'Unión':{id:'union',candidate:'Iria Sol',program:'Servicios y educación',trust:50},
+    'Pacto':{id:'pacto',candidate:'Telmo Mar',program:'Empleo y alivio fiscal',trust:50}
+  },pledges:[],elections:[],focus:null};
+}
+const campaignSectors=['industry','trade','ports','farm','forest'];
+function politicalOrder(s,c){
+  const p=s.politics;
+  requireRule(p,'Requiere reglas de mandatos');
+  if(c.type==='campaign'){
+    requireRule(s.month%24>=18&&!p.focus,'Campaña cerrada o prioridad ya elegida');
+    requireRule(campaignSectors.includes(c.key),'Sector desconocido');
+    p.focus=c.key;
+    return;
+  }
+  requireRule(s.month%24<18&&!p.pledges.some(x=>x.term===s.term),'Plazo cerrado o promesa ya registrada');
+  requireRule(['education','defense'].includes(c.key),'Partida no admisible');
+  const base=s.reports.at(-1)?.paid[c.key]??budgets[c.key];
+  const target=integer(c.value,capacity[c.key]);
+  requireRule(c.key==='education'?target>base:target<base,'El objetivo debe mejorar la referencia');
+  p.pledges.push({id:c.id,author:s.government,term:s.term,key:c.key,target,base,due:s.month+3,status:'pendiente'});
+}
+export function verdict(p,actual){
+  const sign=p.key==='education'?1:-1;
+  return (actual-p.target)*sign>=0?'cumplida':(actual-p.base)*sign>0?'parcial':'incumplida';
+}
+function evaluatePledge(s,paid){
+  const p=s.politics.pledges.at(-1);
+  if(!p||p.status!=='pendiente'||p.due!==s.month)return;
+  p.actual=paid[p.key];
+  p.status=verdict(p,p.actual);
+  const party=s.politics.parties[p.author];
+  const after=clamp(party.trust+({cumplida:6,parcial:-2,incumplida:-8})[p.status]);
+  p.change=after-party.trust;
+  party.trust=after;
+}
+export function ballots(eligible,share){
+  integer(eligible,1e9);integer(share);
+  const turnout=Math.round(eligible*74/100),valid=Math.round(turnout*96/100);
+  const incumbent=Math.round(valid*share/100);
+  return {eligible,turnout,abstentions:eligible-turnout,invalid:turnout-valid,valid,incumbent,opposition:valid-incumbent};
+}
+function election(s,support){
+  const p=s.politics,outgoing=s.government,challenger=outgoing==='Unión'?'Pacto':'Unión';
+  const reputation=(p.parties[outgoing].trust-p.parties[challenger].trust)/4;
+  const provinces={},totals=ballots(0,0);
+  for(const row of populationView(s).rows){
+    if(row.role==='inactive')continue;
+    const boost=p.focus?(row.sector===p.focus?3:-1):0;
+    const share=clamp(Math.round(.75*support+.25*row.support+reputation+boost));
+    const votes=ballots(row.people,share);
+    const local=provinces[row.province]??=ballots(0,0);
+    for(const k of Object.keys(votes)){
+      local[k]+=votes[k];
+      totals[k]+=votes[k];
+    }
+  }
+  const incoming=totals.incumbent>=totals.opposition?outgoing:challenger;
+  const result={month:s.month,outgoing,challenger,incoming,support,reputation,focus:p.focus,totals,provinces};
+  p.elections.push(result);
+  p.focus=null;
+  return result;
+}
+
+function politicalOptions(s){
+  const elapsed=s.month%24;
+  const open=elapsed>=18,targets=[];
+  if(!open&&!s.politics.pledges.some(x=>x.term===s.term)){
+    for(const key of ['education','defense']){
+      const base=s.reports.at(-1)?.paid[key]??budgets[key];
+      const min=key==='education'?base+1:0,max=key==='defense'?base-1:capacity[key];
+      if(min<=max)targets.push({key,base,min,max,value:clamp(base+(key==='education'?20:-10),min,max)});
+    }
+  }
+  return {open,targets,untilCampaign:Math.max(0,18-elapsed),remaining:24-elapsed,sectors:campaignSectors};
 }

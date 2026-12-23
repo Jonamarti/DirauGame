@@ -365,3 +365,37 @@ test('economic shocks in Pages: forecast, intervention, comparison and isolation
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });
+
+test('election campaign: education pledge, delivery, campaign focus and five returns',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-election-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'e'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780},reducedMotion:'reduce'});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    await p.goto(packaged);
+    await p.locator('#try-politics').click();
+    await p.locator('#shock').selectOption('none');
+    await p.locator('#restart').click();
+    await p.locator('#mandate-tab').click();
+    await p.locator('#campaign-orders form').first().locator('button').click();
+    assert.match(await p.locator('#pledge-history').textContent(),/pendiente/);
+    await p.locator('#mandates [data-desk=money]').click();
+    const budget=p.locator('#budget-form form').filter({hasText:'Educación'});
+    await budget.locator('input').fill('85');
+    await budget.locator('button').click();
+    await p.locator('#mandate-tab').click();
+    for(let i=0;i<18;i++)await p.locator('#month').click();
+    assert.match(await p.locator('#pledge-history').textContent(),/cumplida.*\+6/);
+    await p.locator('#campaign-orders button').first().click();
+    assert.match(await p.locator('#campaign-orders').textContent(),/Industria/);
+    for(let i=0;i<6;i++)await p.locator('#month').click();
+    assert.match(await p.locator('#ballot-history').textContent(),/Abstenciones.*Válidos.*Alto.*Bosque.*Ría.*Valle.*Costa/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});

@@ -62,3 +62,5 @@ Se consultaron las guías de Positech sobre [políticas](https://www.positech.co
 El [resumen provincial y las cohortes](POPULATION.md) están disponibles desde Gobierno y mediante `game.census()`.
 
 Las [reglas 4 de servicios y bienestar](SERVICES.md) se activan desde Partida o en la comparación educativa del Laboratorio.
+
+El [ensayo político de dos mandatos](TERMS.md) añade reglas 5 opcionales y partidas reproducibles antes de las elecciones.
