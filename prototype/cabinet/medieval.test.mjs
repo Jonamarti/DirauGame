@@ -168,3 +168,19 @@ test('trade finances seed and discretionary repairs draw on real stocks',()=>{
   assert.equal(r.jobs,0);
   assert.equal(r.goods.bread.made,0);
 });
+
+test('hourly medieval calendar closes only at midnight and retains the weekly remainder',()=>{
+  let s=ports.start();
+  for(let i=0;i<4;i++)s=ports.elapse(s,168).state;
+  const before=ports.elapse(s,71);
+  assert.equal(before.reports.length,0);
+  assert.equal(ports.time(before.state).hour,23);
+  const after=ports.elapse(before.state,168,{aid:'loan'});
+  assert.deepEqual(after.reports,[ports.step(ports.start(),{aid:'loan'})]);
+  assert.equal(ports.time(after.state).day,7);
+  assert.equal(ports.time(after.state).hour,23);
+  assert.equal(ports.elapse(before.state,744).reports.length,2);
+  assert.throws(()=>ports.elapse(s,0));
+  assert.throws(()=>ports.elapse(s,1,{tax:-1}));
+  assert.equal(s.month,0);
+});

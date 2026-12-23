@@ -267,3 +267,41 @@ test('a decade of mixed operations, identical replay and bounded market risk',()
   assert.equal(g.view().term,6);
   assert.deepEqual(restore(g.save()).read(),g.read());
 });
+
+test('hourly play groups idle hours, preserves decisions and crosses leap day once',()=>{
+  const g=createGame(),weekly=createGame();
+  for(let i=0;i<168;i++)g.elapse(1);
+  weekly.dispatch({type:'week',id:'w'});
+  assert.deepEqual(g.read(),weekly.read());
+  assert.equal(JSON.parse(g.save()).orders.length,1);
+  g.elapse(g.time().remaining-1);
+  assert.equal(g.time().hour,23);
+  assert.equal(g.view().month,0);
+  g.dispatch({type:'budget',id:'jan',key:'health',value:150});
+  g.elapse(1);
+  assert.equal(g.time().remaining,29*24);
+  g.elapse(29*24-1);
+  assert.equal(g.time().day,29);
+  assert.equal(g.view().month,1);
+  const resumed=restore(g.save());
+  resumed.elapse(1);g.elapse(1);
+  assert.deepEqual(resumed.read(),g.read());
+  assert.equal(g.read().reports.length,2);
+  const before=g.save();
+  for(const n of [0,-1,0.5,NaN,745])assert.throws(()=>g.elapse(n));
+  assert.equal(g.save(),before);
+});
+
+test('hour batches and exact month jumps agree through New Year and reload',()=>{
+  const a=createGame('republic',42,7),b=createGame('republic',42,7);
+  for(let i=0;i<24;i++){
+    let left=a.time().remaining;
+    a.elapse(left);
+    while(left>168){b.elapse(168);left-=168}
+    b.elapse(left);
+    assert.deepEqual(a.time(),b.time());
+  }
+  assert.equal(a.time().year,2030);
+  assert.equal(a.save(),b.save());
+  assert.deepEqual(restore(a.save()).read(),b.read());
+});

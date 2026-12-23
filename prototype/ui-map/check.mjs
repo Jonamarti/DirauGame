@@ -528,6 +528,30 @@ test('medieval port, jobs and crisis controls at 320px',async t=>{
     assert.ok(await p.locator('#ports').evaluate(d=>d.scrollWidth<=d.clientWidth));
     await p.locator('#port-exit').click();
     assert.match(await p.locator('#term').textContent(),/1.1.2028/);
+    await p.clock.install({time:new Date('2028-01-01T00:00:00Z')});
+    await p.clock.pauseAt(new Date('2028-01-01T00:01:00Z'));
+    const click=selector=>p.locator(selector).evaluate(button=>button.click());
+    for(const speed of [0.5,1,2,4,10]){
+      await click('#speed [data-speed="'+speed+'"]');
+      await p.clock.runFor(1000/speed);
+    }
+    await click('#speed [data-speed="0"]');
+    await p.clock.runFor(3000);
+    assert.equal(await p.locator('#civil-date').textContent(),'1/1/2028 · 05:00');
+    await click('#week');
+    assert.equal(await p.locator('#civil-date').textContent(),'8/1/2028 · 05:00');
+    await click('#month');
+    assert.equal(await p.locator('#civil-date').textContent(),'1/2/2028 · 00:00');
+    await click('#speed [data-speed="10"]');
+    await click('#port-open');
+    await click('#port-reset');
+    await click('#port-speed [data-speed="10"]');
+    await p.clock.runFor(2500);
+    assert.match(await p.locator('#port-date').textContent(),/^2 de Enero de 1450 · 01:00/);
+    await click('#port-week');
+    await p.clock.runFor(2000);
+    assert.match(await p.locator('#port-date').textContent(),/^9 de Enero de 1450 · 01:00/);
+    assert.equal(await p.locator('#civil-date').textContent(),'1/2/2028 · 00:00');
     await fits();
     assert.deepEqual(errors,[]);
   }finally{await b.close()}

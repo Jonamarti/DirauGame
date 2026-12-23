@@ -1,9 +1,10 @@
 <section id="cabinet-panel" role="tabpanel" aria-labelledby="cabinet-tab" hidden>
   <output id="receipt" role="status" aria-live="polite" hidden></output>
   <div class="mast">
-    <div><small id="term"></small><h2 id="country"></h2></div>
+    <div><small id="term"><span id="civil-date"></span><span id="term-info"></span></small><h2 id="country"></h2></div>
     <div class="buttons"><button id="expand-nav" aria-expanded="false" aria-controls="gauges portfolios">☰ Menú</button><button id="week">+ 7 días</button><button class="gold" id="month">Cerrar mes →</button></div>
   </div>
+  <div id="speed" class="pace" role="group" aria-label="Ritmo de Gobierno en horas por segundo"></div>
   <div id="gauges"></div>
   <div class="desks" id="portfolios" aria-label="Áreas del gobierno">
     <button data-desk="summary">Resumen</button>
@@ -177,6 +178,7 @@
         <div><small>BIZKAIA Y ÁLAVA · EXPERIMENTO</small><h2 id="port-title">Puertos y ferrerías</h2><strong id="port-date"></strong></div>
         <button id="port-exit">Volver</button>
       </div>
+      <div id="port-speed" class="pace" role="group" aria-label="Ritmo medieval en horas por segundo"></div>
       <div class="buttons" id="port-nav">
         <button data-port="yard">Astillero</button><button data-port="goods">Abastos</button><button data-port="jobs">Oficios</button><button data-port="families">Hogares</button>
       </div>
@@ -225,7 +227,7 @@
           <details><summary>Qué se ha modelado</summary><p>Escenario ficticio de escala reducida. La salmuera de Añana aporta unos 210 g de sal por litro. Plantillas, cosechas y precios son supuestos. El tributo en grano es una decisión del escenario. Se agrupan las explotaciones familiares y se distingue el astillero.</p></details>
         </aside>
       </div>
-      <footer class="buttons"><button class="gold" id="port-next">Cerrar mes medieval</button><button id="port-reset">Reiniciar ensayo</button><small id="port-message" role="status">Independiente de tu partida. Dura hasta recargar la página.</small></footer>
+      <footer class="buttons"><button id="port-week">+ 7 días</button><button class="gold" id="port-next">Cerrar mes medieval</button><button id="port-reset">Reiniciar ensayo</button><small id="port-message" role="status">Independiente de tu partida. Dura hasta recargar la página.</small></footer>
     </dialog>
     <section class="paper">
       <div class="kicker" id="shock-title"></div>
