@@ -206,3 +206,24 @@ main:has(#cabinet-panel:not([hidden])) .tabs [aria-selected=true]{color:#ffe09b;
   #cabinet-panel .supply-view{padding:.75rem}
   #cabinet-panel .assembly{font-size:.77rem}
 }
+.port-entry{grid-column:1/-1;border-left:5px solid #bc812e}
+#ports{color:#172e32;background:#fbf3dd;border:1px solid #b18b53;padding:0;width:min(960px,95vw);max-height:94dvh;overscroll-behavior:contain}
+#ports::backdrop{background:#07151bef}
+#ports .port-head{position:relative;overflow:hidden;padding:1rem;background:#102e36;color:#f5dc9b;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+#ports .port-head svg{position:absolute;background:none;width:45%;height:100%;right:12%;top:0}
+#ports .port-head>*:not(svg){position:relative}
+#ports .buttons{padding:.6rem;background:#1a383c;color:#f9eacf}
+#ports footer{position:sticky;bottom:0}
+#ports footer small{flex:1 1 13rem}
+.port-body{display:grid;grid-template-columns:1.55fr 1fr}
+.port-body>*{min-width:0;padding:1rem;overflow-wrap:anywhere}
+.port-body aside{background:#ece0bf}
+#ports label,#ports .line{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem;border-bottom:1px solid #bdaa80;padding:.55rem 0}
+#ports select{background:#fffaf0;color:#14282f;border:1px solid #907a51;min-height:44px;font:inherit}
+#ports .kicker{color:#81591f}
+#ports .guild{padding:.65rem 0;border-bottom:1px solid #bdaa80}
+#ports .guild small{display:block;line-height:1.6}
+#ports .guild b{color:#1e514e}
+#ports progress{display:block;width:100%;accent-color:#287069;height:.6rem;margin:.25rem 0}
+@media(max-width:760px){.port-body{display:block}#ports .port-head svg{display:none}#ports footer{position:static}#ports .buttons{gap:.22rem}#ports button{padding:.4rem}#ports .port-head{flex-wrap:wrap}}
+#ports .port-head small,#ports footer small{color:#f5e7c7}

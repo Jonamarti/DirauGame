@@ -490,3 +490,36 @@ test('market, copper bottleneck, household purchases and census at 320px',async 
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });
+
+test('medieval port, jobs and crisis controls at 320px',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-market-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'f'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780},reducedMotion:'reduce'});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    await p.goto(packaged);
+    const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.locator('#economic-tab').click();
+    await p.locator('#port-open').click();
+    assert.match(await p.locator('#port-risk').textContent(),/Falta financiación/);
+    await p.locator('#port-aid').selectOption('loan');
+    await p.locator('#port-next').click();
+    assert.match(await p.locator('#port-book').textContent(),/830 u.*Barca exportada/);
+    await p.locator('[data-port=goods]').click();
+    await p.locator('#port-stop').selectOption('flour');
+    assert.match(await p.locator('#port-meals').textContent(),/Pan · 0/);
+    await p.locator('[data-port=jobs]').click();
+    await p.locator('#port-group').selectOption('sectors');
+    assert.match(await p.locator('#port-list').textContent(),/Naval · 6/);
+    assert.ok(await p.locator('#ports').evaluate(d=>d.scrollWidth<=d.clientWidth));
+    await p.locator('#port-exit').click();
+    assert.match(await p.locator('#term').textContent(),/1.1.2028/);
+    await fits();
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});

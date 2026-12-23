@@ -64,3 +64,5 @@ El [resumen provincial y las cohortes](POPULATION.md) están disponibles desde G
 Las [reglas 4 de servicios y bienestar](SERVICES.md) se activan desde Partida o en la comparación educativa del Laboratorio.
 
 El [ensayo político de dos mandatos](TERMS.md) añade reglas 5 opcionales y partidas reproducibles antes de las elecciones.
+
+En Gobierno → Economía se abre [Puertos y ferrerías](MEDIEVAL.md), una simulación histórica independiente con empleo por oficio y sector.
