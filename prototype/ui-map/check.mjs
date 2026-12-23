@@ -284,8 +284,11 @@ test('cabinet in Pages: proposals, purchase, atlas, budget, save, autonomy and d
     await p.locator('#load-game').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')});
     await p.locator('#notice.error').waitFor();
     assert.equal(await p.locator('#gauges').textContent(),original);
+    await p.locator('#game-rules').selectOption('4');
     await p.locator('#setting').selectOption('autonomy');
     await p.locator('#restart').click();
+    await tab('money');
+    assert.match(await p.locator('#care-forecast').textContent(),/Educación65 → 65/);
     await tab('foreign');
     const propose=name=>p.locator('#proposals').getByRole('button',{name}).click();
     await propose('Independencia');
@@ -350,6 +353,13 @@ test('economic shocks in Pages: forecast, intervention, comparison and isolation
     assert.deepEqual(await values('Hierro faltante'),['150','0']);
     assert.deepEqual(await values('Paro máximo'),['16,78','14,6']);
     assert.deepEqual(await values('Compra urgente'),['0','300']);
+    await p.locator('#school-trial').click();
+    assert.match(await p.locator('#trial-services').textContent(),/Ene 65 \/ 65 · Feb 65 \/ 85/);
+    assert.match(await p.locator('#trial-services').textContent(),/Mar 0 \/ 3/);
+    assert.match(await p.locator('#key-plans').textContent(),/Educación 85 u/);
+    const trial=await p.locator('#trial-services').textContent();
+    await p.locator('#simulate-pair').click();
+    assert.equal(await p.locator('#trial-services').textContent(),trial);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     assert.equal(await p.locator('#gauges').textContent(),before);
     assert.deepEqual(errors,[]);

@@ -54,3 +54,4 @@ import '../prototype/cabinet/check.mjs';
 import '../prototype/cabinet/balance.test.mjs';
 import '../prototype/cabinet/crisis.test.mjs';
 import '../prototype/cabinet/population.test.mjs';
+import '../prototype/cabinet/services.test.mjs';
