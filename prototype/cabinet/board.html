@@ -189,6 +189,12 @@
           <p>La corta de invierno baja de 3.000 a 1.800 kg al mes. El horno, las carboneras y las obras tienen prioridad. Tras tres meses sin botaduras el astillero cierra.</p>
           <label>Intervención mensual<select id="port-aid"><option value="none">Sin ayuda</option><option value="grant">Subvención</option><option value="loan">Préstamo</option><option value="stake">Comprar participación</option></select></label>
           <label>Rutas de abastecimiento<select id="port-route"><option value="yes">Abiertas</option><option value="no">Bloqueadas</option></select></label>
+          <label>Mineral de hierro<select id="port-source"><option value="local">Mina local</option><option value="mixed">Mina e importación</option></select></label>
+          <div id="port-embargo" hidden>
+            <p>La ferrería necesita 120 kg de mineral al mes. Cada vía admite 40 kg. Si falta mineral, la mina intenta extraer 15 kg más el mes siguiente.</p>
+            <label>Embargo de mineral<select id="port-ban"><option value="none">Sin embargo</option><option value="land">Cerrar frontera terrestre</option><option value="sea">Cerrar acceso marítimo</option><option value="both">Cerrar ambas vías</option></select></label>
+            <div id="port-supply"></div>
+          </div>
           <div id="port-plan"></div>
           <p>Se cubre sólo la caja que falta. El préstamo se devuelve con la mitad del margen positivo. Cada 50 u de inversión o fracción compra un punto de propiedad, con derecho a dividendos.</p>
         </section>

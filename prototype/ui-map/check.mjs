@@ -506,6 +506,14 @@ test('medieval port, jobs and crisis controls at 320px',async t=>{
     const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     await p.locator('#economic-tab').click();
     await p.locator('#port-open').click();
+    await p.locator("#port-source").selectOption("mixed");
+    for(const [ban,kg] of [["land",33],["both",20],["none",40]]){
+      await p.locator("#port-ban").selectOption(ban);
+      assert.ok((await p.locator("#port-supply").textContent()).includes(kg+" / 40 kg"));
+      await fits();
+    }
+    await p.locator("#port-reset").click();
+    assert.ok(await p.locator("#port-embargo").isHidden());
     assert.match(await p.locator('#port-risk').textContent(),/Falta financiación/);
     await p.locator('#port-aid').selectOption('loan');
     await p.locator('#port-next').click();

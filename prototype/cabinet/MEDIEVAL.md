@@ -86,3 +86,22 @@ Primeros siete meses iguales con compras abiertas. Desde agosto, sin compras de 
 Agosto de 1450 cambia cosecha y empleo (9.000 frente a 3.000 kg y 85 frente a 75 plazas). Octubre cambia el horno (1.000 frente a 700 kg). La ayuda reduce en 46.500 kcal el déficit de renta sin aumentar el pan consumido. La importación cuesta 21.600 u adicionales a productores y permite sembrar en noviembre. Con bloqueo, importar equivale a esperar. El control también afronta escasez al renunciar a compras. A mayor disponibilidad puede subir el déficit atribuido a renta aunque baje el total.
 
 Probar 1.200 meses por caso y ruta comprueba conservación, no equilibrio secular. Los recursos y socios se agotan. La crisis aislada puede paralizar el empleo al vaciarse la caja de productores. Revisar demanda, reasignación de sobrantes, financiación de semilla y sensibilidad de salarios antes de inferir efectos políticos o ampliar ganadería.
+
+### Ensayo de bloqueo selectivo (#101, versión 1)
+
+Parámetros ficticios. El modo mixto busca 120 kg de mineral al mes para obtener 40 kg de hierro.
+Primero usa reservas y extracción local (60 kg iniciales), después compra por tierra y luego por mar
+(hasta 40 kg por vía, a 2 u/kg, con un proveedor común de 3600 kg y caja limitada).
+Cada cierre con déficit amplía el objetivo local del mes siguiente en 15 kg hasta 120.
+Cuando vuelve a haber suministro se retira gradualmente el refuerzo si la capacidad abierta cubre la diferencia.
+Cada lote sigue exigiendo 3 kg de mineral y 6 de carbón. Se conservan salarios, límite de mina y cierres del astillero.
+
+En Astillero, elegir «Mina e importación» y subvención. Con las rutas generales abiertas,
+cerrar sólo la frontera desvía 40 kg al mar y deja 33 kg de hierro en enero. Cerrar ambas
+vías desde el inicio da 20, 25, 30, 35 y 40 kg de hierro en cinco cierres si hay insumos.
+La primera diferencia se ve en enero. El embargo no impide comprar roble o trigo.
+La opción «Mina local» recupera el escenario de referencia sin dependencia exterior.
+No se modelan países, negociación diplomática ni proveedores independientes.
+
+Pruebas con Node 24.22.3: `node --test --test-isolation=none prototype/cabinet/*.test.mjs ci/preview.test.mjs`.
+El caso de navegador está en `prototype/ui-map/check.mjs` (medieval port, 320 px).

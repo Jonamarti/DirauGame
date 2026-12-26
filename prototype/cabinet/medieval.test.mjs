@@ -184,3 +184,43 @@ test('hourly medieval calendar closes only at midnight and retains the weekly re
   assert.throws(()=>ports.elapse(s,1,{tax:-1}));
   assert.equal(s.month,0);
 });
+test('selective ore blockade, rerouting and local recovery',()=>{
+  const s=ports.start(), mixed={mixed:true,aid:'grant'};
+  const open=ports.step(s,mixed);
+  assert.deepEqual(open.cargo,{land:40,sea:20});
+  const partial=ports.step(s,{...mixed,land:false});
+  assert.deepEqual(partial.cargo,{land:0,sea:40});
+  assert.equal(partial.goods.iron.made,33);
+  assert.equal(partial.state.stock.ore,1);
+  const closed={...mixed,land:false,sea:false};
+  let state=s;
+  for(const n of [20,25,30,35,40]){
+    const r=ports.step(state,closed);
+    assert.equal(r.goods.ore.bought,0);
+    assert.equal(r.goods.iron.made,n);
+    assert.equal(r.goods.boat.made,Number(n>=30));
+    state=r.state;
+  }
+  assert.equal(ports.step(ports.step(s,closed).state,mixed).goods.iron.made,40);
+  assert.deepEqual(s,ports.start());
+  assert.throws(()=>ports.step(s,{land:1}));
+});
+test('ore reserves, exhausted mine, finite supplier and total closure',()=>{
+  const s=ports.start(), mixed={mixed:true,aid:'grant'};
+  s.mine=0;
+  s.stock.ore=120;
+  s.foreign.ore=17;
+  const first=ports.step(s,{...mixed,route:false});
+  assert.equal(first.goods.iron.made,40);
+  assert.equal(first.goods.ore.bought,0);
+  const closed=ports.step(first.state,{...mixed,land:false,sea:false});
+  assert.equal(closed.goods.iron.made,0);
+  assert.equal(closed.goods.wood.bought,700); // Remaining iron still permits a boat.
+  const limited=ports.step(first.state,{...mixed,sea:false});
+  assert.equal(limited.cargo.land,17);
+  assert.equal(limited.state.foreign.ore,0);
+  assert.equal(limited.goods.iron.made,5);
+  assert.equal(limited.state.stock.ore,2);
+  assert.equal(ports.step(first.state,{...mixed,route:false}).goods.ore.bought,0);
+  assert.equal(ports.step(s,{...mixed,land:false,sea:false}).goods.wood.bought,850);
+});
