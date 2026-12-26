@@ -462,6 +462,8 @@ const cabinetClock=clockControls(el('speed'),hours=>{
 },message=>notice(message,true));
 el('month').onclick=()=>cabinetClock.jump(game.time().remaining);
 el('week').onclick=()=>cabinetClock.jump(168);
+// A pending file read belongs to the most recent selection, never to the next game.
+let fileSelection=0;
 function replaceGame(candidate){
   cabinetClock.pause();
   game=candidate;el('trade-month').replaceChildren();el('receipt').hidden=true;el('lens').value='sectors';
@@ -472,7 +474,9 @@ function replaceGame(candidate){
 el('restart').onclick=()=>{
   try{
     const candidate=createGame(el('setting').value,el('seed').valueAsNumber,Number(el('game-rules').value),el('shock').value);
-    if(!game.view().orderCount||confirm('¿Sustituir la partida actual?'))replaceGame(candidate);
+    if(!game.view().orderCount||confirm('¿Sustituir la partida actual?')){
+      ++fileSelection;el('load-game').value='';replaceGame(candidate);
+    }
   }catch(e){notice(e.message,true)}
 };
 el('save-game').onclick=()=>{
@@ -482,13 +486,19 @@ el('save-game').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 el('load-game').onchange=async e=>{
+  const selection=++fileSelection;
   const file=e.target.files[0];if(!file)return;
   try{
     if(file.size>2000000)throw Error('Archivo demasiado grande');
-    const candidate=restore(await file.text());
+    const text=await file.text();
+    if(selection!==fileSelection)return;
+    const candidate=restore(text);
     if(!game.view().orderCount||confirm('¿Cargar el archivo y sustituir la partida?'))replaceGame(candidate);
-  }catch{notice('No se pudo validar la partida. Se conserva el estado actual.',true)}
-  e.target.value='';
+  }catch{
+    if(selection===fileSelection)notice('No se pudo validar la partida. Se conserva el estado actual.',true);
+  }finally{
+    if(selection===fileSelection)e.target.value='';
+  }
 };
 // BOOT
 

@@ -556,3 +556,82 @@ test('medieval port, jobs and crisis controls at 320px',async t=>{
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });
+
+// The experimental cabinet import adapter must never let a stale file read
+// replace (or report an error over) the latest user selection or a new game.
+// This does not certify G1 persistence or the later physical-mobile gate.
+test('cabinet file selection owns only its latest pending read',async t=>{
+  const {createGame}=await import('../cabinet/engine.mjs');
+  const output=await mkdtemp(join(tmpdir(),'dirau-save-order-browser-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'e'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const files={};
+  for(const [name,seed,hours] of [['baseline',10,3],['A',11,10],['B',22,25]]){
+    const game=createGame('republic',seed,7,'combined');game.elapse(hours);files[name]=game.save();
+  }
+  files.fresh=createGame('republic',42,7,'combined').save();
+  files.restart=createGame('republic',99,7,'combined').save();files.bad='{ invalid';
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
+  try{
+    for(const name of ['valid-valid','bad-old','bad-new','restart','decline-latest','fresh','old-first'])await t.test(name,async()=>{
+      const c=await b.newContext({viewport:{width:320,height:740},isMobile:true,hasTouch:true,acceptDownloads:true,reducedMotion:'reduce'});
+      try{
+        const p=await c.newPage(),errors=[],dialogs=[];let decline=false;
+        p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(String(e)));
+        p.on('dialog',d=>{dialogs.push(d.message());return decline?d.dismiss():d.accept()});
+        await p.addInitScript(()=>{
+          window.__pendingReads={};window.__savedBytes=[];
+          const read=File.prototype.text;
+          File.prototype.text=function(){
+            if(!this.name.startsWith('queued-'))return read.call(this);
+            const f=this;return new Promise((resolve,reject)=>{
+              window.__pendingReads[f.name]=async()=>{try{resolve(await read.call(f))}catch(e){reject(e)}};
+            });
+          };
+          const create=URL.createObjectURL;
+          URL.createObjectURL=function(b){
+            if(b instanceof Blob&&b.type==='application/json')b.text().then(x=>window.__savedBytes.push(x));
+            return create.call(this,b);
+          };
+        });
+        await p.goto(packaged);await p.locator('#cabinet-tab').click();await p.locator('[data-desk="files"]').click();
+        const select=async(label,key,queued=true)=>{
+          const filename=(queued?'queued-':'direct-')+label+'.json';
+          await p.locator('#load-game').setInputFiles({name:filename,mimeType:'application/json',buffer:Buffer.from(files[key])});
+          if(queued)await p.waitForFunction(f=>!!window.__pendingReads[f],filename);
+          else await p.waitForFunction(()=>document.getElementById('load-game').value==='');
+          return filename;
+        };
+        const release=async filename=>p.evaluate(async f=>{await window.__pendingReads[f]();await Promise.resolve()},filename);
+        const saved=async()=>{
+          const n=await p.evaluate(()=>window.__savedBytes.length);
+          await p.locator('#save-game').evaluate(btn=>btn.click());
+          await p.waitForFunction(n=>window.__savedBytes.length>n,n);
+          return p.evaluate(()=>window.__savedBytes.at(-1));
+        };
+        if(name!=='fresh'){await select('baseline','baseline',false);assert.equal(await saved(),files.baseline)}
+        const before=await saved();dialogs.length=0;const earlier=await select('A',name==='bad-old'?'bad':'A');
+        let expected;
+        if(name==='restart'){
+          await p.locator('[data-desk="files"]').click();await p.locator('#seed').fill('99');
+          await p.locator('#restart').click();expected=files.restart;await release(earlier);
+        }else{
+          const later=await select('B',name==='bad-new'?'bad':'B');decline=name==='decline-latest';
+          if(name==='old-first'){
+            await release(earlier);
+            assert.equal(await saved(),before);assert.equal(dialogs.length,0);
+            assert.match(await p.locator('#load-game').inputValue(),/queued-B\.json$/);
+            await release(later);
+          }else{await release(later);decline=false;await release(earlier)}
+          expected=name==='bad-new'||name==='decline-latest'?before:files.B;
+        }
+        assert.equal(await saved(),expected);
+        assert.equal(dialogs.length,name==='bad-new'||name==='fresh'?0:1);
+        const notice=await p.locator('#notice').textContent();
+        assert.equal(notice.includes('No se pudo validar la partida'),name==='bad-new');
+        assert.equal(await p.locator('#load-game').inputValue(),'');assert.deepEqual(errors,[]);
+      }finally{await c.close()}
+    });
+  }finally{await b.close()}
+});
