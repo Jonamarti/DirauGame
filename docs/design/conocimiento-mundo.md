@@ -67,3 +67,122 @@ Cada issue detalla positivos/negativos/límites. Añadir prueba metamórfica de 
 
 ## Límites de esta entrega
 Sólo documentación y backlog. No se crean módulos, no se modifican contratos vigentes, no se ejecutan pruebas de mecánica inexistente, no se aprueba ninguna puerta. Las decisiones de balance, granularidad geográfica, latencia, fusión de evidencias, seguridad multijugador y presupuestos de rendimiento quedan pendientes de revisión.
+
+
+## Plan de implementación para agentes
+
+Propuesta de ejecución, 27/12/2026. La mecánica sigue en backlog posterior al POC. No autoriza construir módulos ahora ni altera las puertas de #1/#56. El SHA revisado de main es b56a1930d3928a318f724306ed3e27e60bfc4a6b; antes de cada encargo volver a comprobar la base y las PR. Los bancos actuales `prototype/g1-contract/contract.ts`, `prototype/g1-state/snapshot.ts`, `prototype/g1-rng/rng.ts`, `prototype/g1-contract-lab/example.json` y `docs/lab/fixture-contract.md` son referencias experimentales, no contratos de producto aprobados. No duplicar su calendario, RNG, persistencia ni runner. El atlas experimental está en `prototype/ui-map`; sus cinco provincias fijas no son el mapa mundial final.
+
+### Secuencia y entregas
+
+| Oleada | Tarea | Entrega revisable que desbloquea la siguiente |
+| --- | --- | --- |
+| 0 | #105a | Contrato de observador/registro/proyección, frontera de imports y política de guardado aprobados. Acordarlo antes de IA #14; no depende de IA ni de espionaje avanzado. |
+| 1 | #105b–c | Banco aislado: dos observadores, no interferencia, ingestión, publicación, save/replay; adaptar al motor cuando se habilite. |
+| 2 | #106a–c y #107a–d | Cartografía parcial y evaluación de informes, en paralelo tras contrato #105. |
+| 3 | #108a–d | Canales, colas, coste y permiso, con cronología exacta. |
+| 4 | #109a–d, #110a–d, #111a–d | Adaptadores militar, inteligencia y tecnología/administración/archivos, en paralelo si las dependencias externas y los contratos ya están aprobados. |
+| 5 | #112a–d | Atlas sobre DTO filtrado. Maqueta sintética anticipable según AGENTS.md; integrar sólo capas disponibles y exigir #110 para completar espionaje. |
+| 6 | #113a–e | Orquestación real, IA sin privilegios, matriz LAB, regresión, rendimiento y móvil físico. |
+
+Las 9 issues contienen sus casillas concretas y oráculos. #105 no requiere cerrar #24 ni #14: es prerrequisito de contrato de la IA; #110 y #113 sí necesitan el dominio IA/diplomacia disponible. Evitar ciclos y no interpretar la preparación de una fixture como autorización de integrar. Revisar #11, #13, #14, #15, #16, #17, #18, #19, #21, #33–#40 y #62–#64 según la tarea. #112 completo espera #110; una vista parcial no acredita esa capa.
+
+### División de archivos y propiedad
+
+Si el propietario habilita un banco desacoplado, la estructura orientativa es `prototype/world-knowledge/`. No se crea en esta PR; al implementar, sustituir rutas por las aprobadas en ADR y coordinar cualquier cambio en archivos compartidos. Cada agente escribe sólo sus módulos y tests; arquitectura mantiene contrato, integración y política de imports. No importar código de presentación en núcleo ni crear un directorio especulativo vacío.
+
+| Issue | Rutas orientativas relativas al banco | Contrato consumido |
+| --- | --- | --- |
+| #105 | contracts.ts, knowledge.ts, projection.ts | identidad, reloj, autoridad, save |
+| #106 | cartography.ts | contrato de observación y referencias |
+| #107 | reports.ts, freshness.ts, evidence.ts | registros y reglas versionadas |
+| #108 | network.ts, delivery.ts, sources.ts | ingestión, evaluación, economía y permisos |
+| #109 | reconnaissance.ts, control-observations.ts | captura, cartografía, red |
+| #110 | intelligence.ts, mission-policy.ts | informes, RNG, red, economía |
+| #111 | capabilities.ts, administrative-observations.ts, archives.ts | identidad, tecnología, red y custodia |
+| #112 | atlas-read-model.ts, ui/atlas.* | proyección, geometría, evaluación |
+| #113 | integration.ts, bench.mjs | orquestador, adaptadores, LAB y persistencia |
+
+Cada issue tiene su fixture y tests (p. ej. `fixtures/cw01.json`, `tests/cw01.test.mjs`; #112 añade navegador). No es un diseño de rutas aprobado. Si el banco se integra en los perfiles actuales, la política de imports de `prototype/g1-validation/architecture.mjs` y el tooling enumeran archivos explícitamente; el responsable de integración debe actualizar ambos de forma coordinada, con control negativo que demuestre que la nueva carpeta realmente se comprueba.
+
+### API y frontera de conocimiento (borrador)
+
+```ts
+// Pseudocódigo de contrato: nombres/tipos finales por #105.
+type KnowledgeValue =
+  | { kind: "unknown" }
+  | { kind: "observedAbsence" }
+  | { kind: "value"; value: string | number | boolean }
+  | { kind: "interval"; min: number; max: number; unit: string };
+
+// Registro inmutable y serializable; la proyección sólo expone
+// referencias y procedencia autorizadas para el observador.
+type Report = {
+  id: string;
+  observerId: string;
+  key: { knownRef: string; topic: string; attribute: string };
+  value: Exclude<KnowledgeValue, { kind: "unknown" }>;
+  observedTick: number;
+  receivedTick: number;
+  qualityBp: number;
+  sourceRef: string;
+  evidenceRoot?: string;
+  rulesVersion: string;
+};
+```
+
+Incluir precisión, cobertura y unidad en el contrato final. Las variantes de dato compuesto y cartografía requieren validadores propios (#106/#107). El registro unknown es un resultado de consulta, no evidencia de ausencia. `ingestReport(knowledge, report, context)` valida y devuelve estado/eventos; `project(knowledge, authorizedObserver, tick, rules)` devuelve DTO inmutable sin WorldState. `evaluate` deriva vigencia y alternativas desde informes recibidos, sin consultar verdad. La captura material transforma hechos en informes de valor limitado; sólo ella puede consultar los hechos necesarios. La UI y la IA no reciben sus dependencias, ni el registro global de eventos. Las referencias públicas deben ser opacas, locales al observador y reproducibles; no delatar actores ocultos mediante IDs secuenciales globales, recuentos, índices, mensajes de error, costes, notificaciones, geometría o rutas.
+
+Los rechazos dejan intacto estado material y RNG según #56; registrar recibos internos no debe revelar metadatos de otros actores. Dedupe por ID/payload canónico dentro de su ámbito y distinguir repetición exacta de conflicto. Para IA empezar sin azar o acordar con #36 un flujo separado por actor/dominio, versionado y serializable: mismo estado de conocimiento no debe cambiar la decisión porque otro actor oculto consumió RNG global. El objetivo es no interferencia funcional cuando los efectos observables también son iguales; no impedir consecuencias reales observadas de hechos ocultos. SaveEnvelope completo sigue siendo diagnóstico/partida local, no garantía contra inspección externa de memoria.
+
+### Orquestación propuesta por fronteras de tick
+
+Un snapshot publicado en t sólo cambia con datos autorizados recibidos hasta t. La decisión estratégica en t+1 consume snapshot t (no el estado real que se está resolviendo). Acordar fases definitivas con #34/#35/#56 antes de codificar:
+
+1. Validar autoridad/órdenes contra snapshot público precedente y resolver acciones materiales en orden canónico. Rechazos no consultan verdad para producir oráculos de error.
+2. Capturar observaciones autorizadas, registrar fecha y procedencia, encolar mensajes. Captura no equivale a recepción.
+3. En cada intervalo [t,t+1) avanzar sólo mensajes despachados y enlaces habilitados al inicio del intervalo. Una llegada en t+1 se integra antes de publicar ese snapshot. Despachar en t con latencia 3 → llega t+3. La fase de llegada y el orden de eventos simultáneos se fijan en el contrato; para primer banco usar latencia positiva, sin eventos retroactivos.
+4. Recibir, validar permisos y deduplicar; aplicar evaluación a los registros, archivar contradicciones. Publicar proyecciones por observador después del tick, respetando contrato LAB. Calcular vigencia al consultar, no reescribir todo el mundo por tick.
+5. Conservar en save todos los elementos necesarios para replay: cola y tiempo restante, informes, IDs, archivos, permisos, versiones, RNG y curso de decisiones.
+
+Oráculos de cronología: #108 salida t1, progreso [1,2), cierre t2..t5 deja 2 intervalos; reapertura t5, llegada t7. #113 publicación de informe distinto t5 → divergencia de ReadModel t5; IA que usa snapshot anterior puede reaccionar por primera vez t6. No confundir primer tick de publicación con primer tick de decisión. Si el orquestador aprobado tiene otra convención, documentar ambas salidas y acordar cambio de fixture antes de codificar, no ajustar oráculos después de ver resultados.
+
+### Decisiones que requieren aprobación, no improvisación
+
+| Decisión | Propuesta de primer banco | Alternativa o límite |
+| --- | --- | --- |
+| Granularidad | Fragmentos/celdas cuantizadas con referencias estables | Provincia completa sólo si #11 permite revelar esa extensión; no asumir contorno real |
+| Evaluación de informes | Vigencia entera, último tick observado, evidencias contradictorias visibles | Fusión estadística posterior con política explícita y calibración |
+| Transmisión | Latencia positiva, capacidad entera, bloqueo pausa, coste al despacho | Pérdida/redirección/coste al recibir según contrato |
+| Revocación | Bloquea nuevos envíos y revalida permiso al recibir | Permitir que tránsito autorizado termine; comparar oráculos antes de decidir |
+| RNG | Planificador sin azar en banco, RNG inyectado para misiones | Flujos independientes si #36 los aprueba; no crear algoritmo alternativo |
+| Archivo | Acceso si existe copia autorizada; pérdida del último soporte bajo regla explícita | Memoria oral/institucional y duplicación, revisar antes de borrar conocimiento |
+| Escala | Datos dispersos; índices por actor/clave y cola por entrega; vigencia a demanda | Benchmark gradual, sin prometer presupuesto hasta medir Android y ADR |
+
+### Flujo obligatorio de cada agente
+
+- Leer issue/casilla, dependencias, #1, #56 y AGENTS.md. Verificar puertas, SHA, ramas y PR abiertas; declarar archivos y responsable de contrato. Si un prerrequisito falta, documentar bloqueo y no empezar código dependiente.
+- Escribir mini contrato y fixture, mostrar prueba roja por condición real; incluir positivo, negativo, límite, duplicado, orden canónico y evidencia no omnisciente. Implementar cambio mínimo; conectar al contrato aprobado, no crear reglas duplicadas en LAB/UI.
+- Validar pruebas aisladas, replay/save donde corresponda, luego integración y regresión; prueba de mutación deliberada sobre copia temporal y restauración. Si una suite falla al arrancar o no ejerce la condición, registrar pendiente/falló, no pasar.
+- Entregar PR por issue con referencia, SHA completo de base y revisión, archivos, versiones, comandos, fixture, seed, esperado/observado, primer tick divergente, riesgos y decisiones pendientes. No fusionar, cerrar, desplegar ni cambiar workflows sin autorización. Mantener #31 como registro de evidencia y #24 como índice.
+- No usar Codex, ChatGPT Work, servicios de pago ni equipo del propietario; respetar autorización de runners estándar del repositorio y no disparar manualmente workflows fuera de permiso.
+
+### Receta de comprobación existente y futura
+
+En la revisión de base, `docs/quality/fast-checks.md` y `prototype/g1-validation/README.md` describen esta herramienta fijada (verificar versiones y rutas vigentes al ejecutar):
+
+```sh
+toolchain=prototype/g0-headless/toolchain
+npm --prefix "$toolchain" ci --ignore-scripts --no-audit --no-fund
+npm --prefix "$toolchain" run check:fast
+npm --prefix "$toolchain" run test:quality
+node prototype/g1-validation/verify.mjs --headless-only
+# Con Playwright/Chromium configurados según README:
+node prototype/g1-validation/verify.mjs
+```
+
+Estos comandos son regresión del candidato existente, no ejecutan por sí mismos CW-LAB-01–09. Añadir a la receta de #31 el comando de compilación/runner del nuevo banco cuando exista, cubrir explícitamente los archivos y comprobar recuentos sin skips/TODO. Modo headless-only es parcial. Verificar versiones exactas (base: Node 24.24.0, TS 5.9.3), no simular verde con versiones distintas. El flujo manual de motor no se dispara por esta PR. La CI de PR no publica Pages; no se ha ejecutado manualmente ninguna acción. El móvil físico sigue siendo necesario.
+
+### Evidencia actual
+
+Sólo planificación documental: 105a–113e son casillas pendientes. No existen aún los módulos ni fixtures CW ejecutables y no se han corrido pruebas nuevas. La especificación original, el plan, los oráculos y las issues no aprueban G0/G1 ni E22. Los agentes deben resolver las propuestas de contrato contra dependencias y añadir evidencia real.
