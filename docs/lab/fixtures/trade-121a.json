@@ -1,0 +1,47 @@
+{
+  "version": 2,
+  "seed": 121,
+  "order": {"id":"O1","buyer":"B","seller":"S","good":"wheat","unit":"kg","catalogVersion":1,"quantity":30,"priceMinor":2,"currency":"u","from":"2026-01-08","until":"2026-01-29"},
+  "opening": {"buyer":100,"seller":10,"stock":100},
+  "held": {"buyer":40,"seller":10,"escrow":60,"stock":100,"reserved":30},
+  "departed": {"stock":70,"transit":30,"destination":0},
+  "receipts": [
+    {"id":"R1","received":30,"lost":0,"paid":60,"refund":0,"buyer":40,"seller":70},
+    {"id":"R2","received":25,"lost":5,"paid":50,"refund":10,"buyer":50,"seller":60},
+    {"id":"R3","received":0,"lost":30,"paid":0,"refund":60,"buyer":100,"seller":10}
+  ],
+  "fees": {"buyerOpening":100,"price":60,"tariff":6,"carrier":4,"buyerClosing":30,"sellerCredit":60,"treasuryCredit":6,"carrierCredit":4},
+  "invalid": [{"quantity":0},{"quantity":-1},{"quantity":1.5},{"quantity":9007199254740991},{"unit":"l"},{"priceMinor":-1},{"buyer":"S"}],
+  "multi": {
+    "shipments": [{"id":"S1","committed":10},{"id":"S2","committed":20}],
+    "receipts": [
+      {"id":"D1","physicalId":"P1","shipment":"S1","received":10,"lost":0,"terminal":true},
+      {"id":"D2","physicalId":"P2","shipment":"S2","received":15,"lost":0,"terminal":false},
+      {"id":"D3","physicalId":"P3","shipment":"S2","received":0,"lost":5,"terminal":true}
+    ],
+    "checkpoints": [
+      {"count":0,"orderTerminal":false,"A":{"accepted":0,"paid":0,"refund":0,"escrow":60},"B":{"accepted":0,"paid":0,"refund":0,"escrow":60}},
+      {"count":1,"orderTerminal":false,"A":{"accepted":10,"paid":20,"refund":0,"escrow":40},"B":{"accepted":0,"paid":0,"refund":0,"escrow":60}},
+      {"count":2,"orderTerminal":false,"A":{"accepted":25,"paid":50,"refund":0,"escrow":10},"B":{"accepted":0,"paid":0,"refund":0,"escrow":60}},
+      {"count":3,"orderTerminal":true,"A":{"accepted":25,"paid":50,"refund":10,"escrow":0},"B":{"accepted":25,"paid":50,"refund":10,"escrow":0}}
+    ],
+    "invalidReceipts": [
+      {"index":1,"patch":{"physicalId":"P1"}},
+      {"index":1,"patch":{"id":"D1"}},
+      {"index":1,"patch":{"shipment":"missing"}},
+      {"index":1,"patch":{"received":21}},
+      {"index":1,"patch":{"terminal":true}},
+      {"index":1,"patch":{"received":-1}},
+      {"index":2,"patch":{"lost":4}},
+      {"index":2,"patch":{"lost":5.5}}
+    ]
+  },
+  "moneyLimits": [
+    {"quantity":1,"priceMinor":9007199254740991,"valid":true},
+    {"quantity":9007199254740991,"priceMinor":1,"valid":true},
+    {"quantity":3,"priceMinor":3002399751580330,"valid":true},
+    {"quantity":3,"priceMinor":3002399751580331,"valid":false},
+    {"quantity":1,"priceMinor":9007199254740992,"valid":false},
+    {"quantity":1,"priceMinor":0,"valid":false}
+  ]
+}
