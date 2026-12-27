@@ -1,0 +1,801 @@
+{
+  "version": "mil-clock-candidate-v1",
+  "calendar": [
+    {
+      "id": "minute-boundary",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        30
+      ],
+      "at": 29,
+      "expected": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        59
+      ],
+      "displayYear": "2026 d.C."
+    },
+    {
+      "id": "month-boundary",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        30
+      ],
+      "at": 30,
+      "expected": [
+        2026,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "2026 d.C."
+    },
+    {
+      "id": "minute-after-close",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        30
+      ],
+      "at": 60,
+      "expected": [
+        2026,
+        2,
+        1,
+        0,
+        0,
+        30
+      ],
+      "displayYear": "2026 d.C."
+    },
+    {
+      "id": "leap-day",
+      "epoch": [
+        2024,
+        2,
+        28,
+        23,
+        59,
+        59
+      ],
+      "at": 1,
+      "expected": [
+        2024,
+        2,
+        29,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "2024 d.C."
+    },
+    {
+      "id": "leap-month-close",
+      "epoch": [
+        2024,
+        2,
+        28,
+        23,
+        59,
+        59
+      ],
+      "at": 86401,
+      "expected": [
+        2024,
+        3,
+        1,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "2024 d.C."
+    },
+    {
+      "id": "century-common",
+      "epoch": [
+        1900,
+        2,
+        28,
+        23,
+        59,
+        59
+      ],
+      "at": 1,
+      "expected": [
+        1900,
+        3,
+        1,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "1900 d.C."
+    },
+    {
+      "id": "century-leap",
+      "epoch": [
+        2000,
+        2,
+        28,
+        23,
+        59,
+        59
+      ],
+      "at": 1,
+      "expected": [
+        2000,
+        2,
+        29,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "2000 d.C."
+    },
+    {
+      "id": "astronomical-zero-leap",
+      "epoch": [
+        0,
+        2,
+        28,
+        23,
+        59,
+        59
+      ],
+      "at": 1,
+      "expected": [
+        0,
+        2,
+        29,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "1 a.C."
+    },
+    {
+      "id": "bce-year-cross",
+      "epoch": [
+        -1,
+        12,
+        31,
+        23,
+        59,
+        59
+      ],
+      "at": 1,
+      "expected": [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "1 a.C."
+    },
+    {
+      "id": "era-cross",
+      "epoch": [
+        0,
+        12,
+        31,
+        23,
+        59,
+        59
+      ],
+      "at": 1,
+      "expected": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "1 d.C."
+    },
+    {
+      "id": "lower-bound",
+      "epoch": [
+        -100000,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "at": 0,
+      "expected": [
+        -100000,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "displayYear": "100001 a.C."
+    },
+    {
+      "id": "upper-bound",
+      "epoch": [
+        9999,
+        12,
+        31,
+        23,
+        59,
+        58
+      ],
+      "at": 1,
+      "expected": [
+        9999,
+        12,
+        31,
+        23,
+        59,
+        59
+      ],
+      "displayYear": "9999 d.C."
+    }
+  ],
+  "closures": [
+    {
+      "id": "before",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        30
+      ],
+      "from": 0,
+      "to": 29,
+      "expected": []
+    },
+    {
+      "id": "exact",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        30
+      ],
+      "from": 0,
+      "to": 30,
+      "expected": [
+        {
+          "at": 30,
+          "year": 2026,
+          "month": 1
+        }
+      ]
+    },
+    {
+      "id": "not-repeated",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        30
+      ],
+      "from": 30,
+      "to": 60,
+      "expected": []
+    },
+    {
+      "id": "zero",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        30
+      ],
+      "from": 30,
+      "to": 30,
+      "expected": []
+    },
+    {
+      "id": "two-closures",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        59,
+        59
+      ],
+      "from": 0,
+      "to": 2678400,
+      "expected": [
+        {
+          "at": 1,
+          "year": 2026,
+          "month": 1
+        },
+        {
+          "at": 2419201,
+          "year": 2026,
+          "month": 2
+        }
+      ]
+    },
+    {
+      "id": "era-month-close",
+      "epoch": [
+        0,
+        12,
+        31,
+        23,
+        59,
+        59
+      ],
+      "from": 0,
+      "to": 1,
+      "expected": [
+        {
+          "at": 1,
+          "year": 0,
+          "month": 12
+        }
+      ]
+    }
+  ],
+  "legacy": [
+    {
+      "id": "weekly-34",
+      "epoch": [
+        2026,
+        1,
+        24,
+        0,
+        0,
+        0
+      ],
+      "stride": 604800,
+      "index": 2,
+      "expected": [
+        2026,
+        2,
+        7,
+        0,
+        0,
+        0
+      ],
+      "boundary": 691200,
+      "bucket": 2
+    },
+    {
+      "id": "cabinet-hour",
+      "epoch": [
+        2026,
+        1,
+        31,
+        23,
+        0,
+        0
+      ],
+      "stride": 3600,
+      "index": 1,
+      "expected": [
+        2026,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "boundary": 3600,
+      "bucket": 1
+    }
+  ],
+  "invalidCivil": [
+    [
+      -100001,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      10000,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      1900,
+      2,
+      29,
+      0,
+      0,
+      0
+    ],
+    [
+      2026,
+      4,
+      31,
+      0,
+      0,
+      0
+    ],
+    [
+      2026,
+      1,
+      1,
+      24,
+      0,
+      0
+    ],
+    [
+      2026,
+      1,
+      1,
+      0,
+      0,
+      60
+    ],
+    [
+      2026,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      2026,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2026,
+      1,
+      1,
+      0,
+      0,
+      0.5
+    ]
+  ],
+  "advances": [
+    {
+      "id": "zero",
+      "epoch": [
+        2026,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "now": 0,
+      "delta": 0,
+      "expected": true
+    },
+    {
+      "id": "max-lot",
+      "epoch": [
+        2026,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "now": 0,
+      "delta": 2678400,
+      "expected": true
+    },
+    {
+      "id": "over-lot",
+      "epoch": [
+        2026,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "now": 0,
+      "delta": 2678401,
+      "expected": false
+    },
+    {
+      "id": "negative",
+      "epoch": [
+        2026,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "now": 0,
+      "delta": -1,
+      "expected": false
+    },
+    {
+      "id": "fraction",
+      "epoch": [
+        2026,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "now": 0,
+      "delta": 0.5,
+      "expected": false
+    },
+    {
+      "id": "unsafe",
+      "epoch": [
+        2026,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "now": 0,
+      "delta": 9007199254740992,
+      "expected": false
+    },
+    {
+      "id": "overflow",
+      "epoch": [
+        9999,
+        12,
+        31,
+        23,
+        59,
+        58
+      ],
+      "now": 1,
+      "delta": 1,
+      "expected": false
+    },
+    {
+      "id": "last-second",
+      "epoch": [
+        9999,
+        12,
+        31,
+        23,
+        59,
+        58
+      ],
+      "now": 0,
+      "delta": 1,
+      "expected": true
+    },
+    {
+      "id": "negative-now",
+      "epoch": [
+        2026,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "now": -1,
+      "delta": 1,
+      "expected": false
+    }
+  ],
+  "queue": [
+    {
+      "id": "shuffle",
+      "events": [
+        {
+          "at": 60,
+          "phase": 40,
+          "sequence": 2,
+          "id": "cmd-b"
+        },
+        {
+          "at": 61,
+          "phase": 10,
+          "sequence": 0,
+          "id": "next"
+        },
+        {
+          "at": 60,
+          "phase": 30,
+          "sequence": 0,
+          "id": "report-b"
+        },
+        {
+          "at": 60,
+          "phase": 20,
+          "sequence": 0,
+          "id": "close"
+        },
+        {
+          "at": 60,
+          "phase": 40,
+          "sequence": 1,
+          "id": "cmd-a"
+        },
+        {
+          "at": 60,
+          "phase": 30,
+          "sequence": 0,
+          "id": "report-a"
+        },
+        {
+          "at": 60,
+          "phase": 10,
+          "sequence": 0,
+          "id": "arrive"
+        }
+      ],
+      "expected": [
+        "arrive",
+        "close",
+        "report-a",
+        "report-b",
+        "cmd-a",
+        "cmd-b",
+        "next"
+      ],
+      "dueBefore": [],
+      "dueAt60": [
+        "arrive",
+        "close",
+        "report-a",
+        "report-b",
+        "cmd-a",
+        "cmd-b"
+      ]
+    },
+    {
+      "id": "duplicate-id",
+      "events": [
+        {
+          "at": 60,
+          "phase": 30,
+          "sequence": 0,
+          "id": "r"
+        },
+        {
+          "at": 61,
+          "phase": 30,
+          "sequence": 0,
+          "id": "r"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "ambiguous-command-sequence",
+      "events": [
+        {
+          "at": 60,
+          "phase": 40,
+          "sequence": 0,
+          "id": "a"
+        },
+        {
+          "at": 60,
+          "phase": 40,
+          "sequence": 0,
+          "id": "b"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "invalid-id",
+      "events": [
+        {
+          "at": 60,
+          "phase": 30,
+          "sequence": 0,
+          "id": "á"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "invalid-phase",
+      "events": [
+        {
+          "at": 60,
+          "phase": 99,
+          "sequence": 0,
+          "id": "a"
+        }
+      ],
+      "expected": null
+    }
+  ],
+  "schedule": [
+    {
+      "id": "later-phase",
+      "now": 60,
+      "phase": 30,
+      "at": 60,
+      "target": 40,
+      "expected": true
+    },
+    {
+      "id": "same-phase",
+      "now": 60,
+      "phase": 30,
+      "at": 60,
+      "target": 30,
+      "expected": false
+    },
+    {
+      "id": "closed-phase",
+      "now": 60,
+      "phase": 30,
+      "at": 60,
+      "target": 20,
+      "expected": false
+    },
+    {
+      "id": "past",
+      "now": 60,
+      "phase": 30,
+      "at": 59,
+      "target": 60,
+      "expected": false
+    },
+    {
+      "id": "future",
+      "now": 60,
+      "phase": 60,
+      "at": 61,
+      "target": 10,
+      "expected": true
+    },
+    {
+      "id": "external-current",
+      "now": 60,
+      "phase": null,
+      "at": 60,
+      "target": 40,
+      "expected": false
+    },
+    {
+      "id": "external-next",
+      "now": 60,
+      "phase": null,
+      "at": 61,
+      "target": 40,
+      "expected": true
+    }
+  ]
+}
