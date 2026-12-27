@@ -1,0 +1,1333 @@
+{
+  "version": "mil-personnel-vectors-v1",
+  "base": {
+    "version": "mil-personnel-candidate-v1",
+    "now": 60,
+    "communities": [
+      "community-a",
+      "community-b"
+    ],
+    "cohorts": [
+      {
+        "id": "cohort-a",
+        "people": 8,
+        "mobilized": 3,
+        "communityIds": [
+          "community-a",
+          "community-b"
+        ]
+      },
+      {
+        "id": "cohort-b",
+        "people": 4,
+        "mobilized": 1,
+        "communityIds": [
+          "community-b"
+        ]
+      }
+    ],
+    "locations": [
+      "loc-a",
+      "loc-b",
+      "loc-c",
+      "loc-d"
+    ],
+    "forces": [
+      {
+        "id": "force-a",
+        "operatorId": "community-a",
+        "authorityRef": "authority-a",
+        "commanderId": "combatant-a"
+      },
+      {
+        "id": "force-b",
+        "operatorId": "community-b",
+        "authorityRef": "authority-b",
+        "commanderId": null
+      }
+    ],
+    "groups": [
+      {
+        "id": "group-a",
+        "forceId": "force-a",
+        "commanderId": "combatant-a",
+        "formationRef": null
+      },
+      {
+        "id": "group-b",
+        "forceId": "force-b",
+        "commanderId": null,
+        "formationRef": null
+      }
+    ],
+    "capabilities": [
+      "practice-basic"
+    ],
+    "employmentRefs": [
+      "work-a",
+      "work-b"
+    ],
+    "people": [
+      {
+        "id": "allocation-a",
+        "personRef": "person-a",
+        "cohortId": "cohort-a",
+        "authorizedForceId": "force-a",
+        "authorityRef": "service-a",
+        "locationRef": "loc-a",
+        "alive": true,
+        "civilWorkActive": false,
+        "priorEmploymentRef": "work-a"
+      },
+      {
+        "id": "allocation-b",
+        "personRef": "person-b",
+        "cohortId": "cohort-a",
+        "authorizedForceId": "force-a",
+        "authorityRef": "service-b",
+        "locationRef": "loc-b",
+        "alive": true,
+        "civilWorkActive": false,
+        "priorEmploymentRef": null
+      },
+      {
+        "id": "allocation-c",
+        "personRef": "person-c",
+        "cohortId": "cohort-a",
+        "authorizedForceId": "force-a",
+        "authorityRef": "service-c",
+        "locationRef": "loc-c",
+        "alive": true,
+        "civilWorkActive": false,
+        "priorEmploymentRef": "work-b"
+      },
+      {
+        "id": "allocation-d",
+        "personRef": "person-d",
+        "cohortId": "cohort-b",
+        "authorizedForceId": "force-b",
+        "authorityRef": "service-d",
+        "locationRef": "loc-d",
+        "alive": true,
+        "civilWorkActive": false,
+        "priorEmploymentRef": null
+      }
+    ],
+    "goods": [
+      {
+        "id": "garment",
+        "unit": "piece",
+        "catalogVersion": "catalog-1"
+      },
+      {
+        "id": "tool",
+        "unit": "piece",
+        "catalogVersion": "catalog-1"
+      }
+    ],
+    "material": [
+      {
+        "id": "equipment-a",
+        "goodId": "garment",
+        "catalogVersion": "catalog-1",
+        "unit": "piece",
+        "quantity": 1,
+        "holderId": "combatant-a",
+        "state": "committed",
+        "lotRef": "lot-a"
+      },
+      {
+        "id": "equipment-b",
+        "goodId": "tool",
+        "catalogVersion": "catalog-1",
+        "unit": "piece",
+        "quantity": 1,
+        "holderId": "combatant-b",
+        "state": "committed",
+        "lotRef": "lot-b"
+      }
+    ],
+    "combatants": [
+      {
+        "id": "combatant-a",
+        "allocationRef": "allocation-a",
+        "forceId": "force-a",
+        "groupId": "group-a",
+        "locationRef": "loc-a",
+        "activity": "idle",
+        "availability": "ready",
+        "injuryState": "none",
+        "healthBp": 9500,
+        "fatigueBp": 2500,
+        "hungerBp": 1800,
+        "thirstBp": 1200,
+        "moraleBp": 7000,
+        "skills": [
+          {
+            "capabilityId": "practice-basic",
+            "skillBp": 4000,
+            "experience": 12
+          }
+        ],
+        "equipmentRefs": [
+          "equipment-a"
+        ],
+        "asOf": 60
+      },
+      {
+        "id": "combatant-b",
+        "allocationRef": "allocation-b",
+        "forceId": "force-a",
+        "groupId": "group-a",
+        "locationRef": "loc-b",
+        "activity": "recovering",
+        "availability": "limited",
+        "injuryState": "recoverable",
+        "healthBp": 5000,
+        "fatigueBp": 2500,
+        "hungerBp": 1800,
+        "thirstBp": 1200,
+        "moraleBp": 7000,
+        "skills": [],
+        "equipmentRefs": [
+          "equipment-b"
+        ],
+        "asOf": 60
+      },
+      {
+        "id": "combatant-c",
+        "allocationRef": "allocation-c",
+        "forceId": "force-a",
+        "groupId": null,
+        "locationRef": "loc-c",
+        "activity": "resting",
+        "availability": "ready",
+        "injuryState": "none",
+        "healthBp": 9500,
+        "fatigueBp": 2500,
+        "hungerBp": 1800,
+        "thirstBp": 1200,
+        "moraleBp": 7000,
+        "skills": [],
+        "equipmentRefs": [],
+        "asOf": 60
+      },
+      {
+        "id": "combatant-d",
+        "allocationRef": "allocation-d",
+        "forceId": "force-b",
+        "groupId": "group-b",
+        "locationRef": "loc-d",
+        "activity": "held",
+        "availability": "unavailable",
+        "injuryState": "lasting",
+        "healthBp": 0,
+        "fatigueBp": 2500,
+        "hungerBp": 1800,
+        "thirstBp": 1200,
+        "moraleBp": 7000,
+        "skills": [],
+        "equipmentRefs": [],
+        "asOf": 60
+      }
+    ],
+    "archives": [
+      {
+        "id": "service-old",
+        "personRef": "person-c",
+        "status": "demobilized"
+      },
+      {
+        "id": "service-dead",
+        "personRef": "person-historical",
+        "status": "deceased"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "baseline",
+      "changes": [],
+      "expected": {
+        "population": 12,
+        "mobilized": 4,
+        "notMobilized": 8,
+        "forces": [
+          {
+            "id": "force-a",
+            "count": 3
+          },
+          {
+            "id": "force-b",
+            "count": 1
+          }
+        ],
+        "groups": [
+          {
+            "id": "group-a",
+            "count": 2
+          },
+          {
+            "id": "group-b",
+            "count": 1
+          }
+        ],
+        "unattached": 1,
+        "wounded": 2,
+        "equipment": [
+          {
+            "goodId": "garment",
+            "unit": "piece",
+            "quantity": 1
+          },
+          {
+            "goodId": "tool",
+            "unit": "piece",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "all-unarmed-valid",
+      "changes": [
+        {
+          "path": [
+            "material"
+          ],
+          "value": []
+        },
+        {
+          "path": [
+            "combatants",
+            0,
+            "equipmentRefs"
+          ],
+          "value": []
+        },
+        {
+          "path": [
+            "combatants",
+            1,
+            "equipmentRefs"
+          ],
+          "value": []
+        }
+      ],
+      "expected": {
+        "population": 12,
+        "mobilized": 4,
+        "notMobilized": 8,
+        "forces": [
+          {
+            "id": "force-a",
+            "count": 3
+          },
+          {
+            "id": "force-b",
+            "count": 1
+          }
+        ],
+        "groups": [
+          {
+            "id": "group-a",
+            "count": 2
+          },
+          {
+            "id": "group-b",
+            "count": 1
+          }
+        ],
+        "unattached": 1,
+        "wounded": 2,
+        "equipment": []
+      }
+    },
+    {
+      "id": "vacant-command-valid",
+      "changes": [
+        {
+          "path": [
+            "forces",
+            0,
+            "commanderId"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "groups",
+            0,
+            "commanderId"
+          ],
+          "value": null
+        }
+      ],
+      "expected": {
+        "population": 12,
+        "mobilized": 4,
+        "notMobilized": 8,
+        "forces": [
+          {
+            "id": "force-a",
+            "count": 3
+          },
+          {
+            "id": "force-b",
+            "count": 1
+          }
+        ],
+        "groups": [
+          {
+            "id": "group-a",
+            "count": 2
+          },
+          {
+            "id": "group-b",
+            "count": 1
+          }
+        ],
+        "unattached": 1,
+        "wounded": 2,
+        "equipment": [
+          {
+            "goodId": "garment",
+            "unit": "piece",
+            "quantity": 1
+          },
+          {
+            "goodId": "tool",
+            "unit": "piece",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "metric-boundaries",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "healthBp"
+          ],
+          "value": 0
+        },
+        {
+          "path": [
+            "combatants",
+            0,
+            "fatigueBp"
+          ],
+          "value": 10000
+        },
+        {
+          "path": [
+            "combatants",
+            0,
+            "hungerBp"
+          ],
+          "value": 0
+        },
+        {
+          "path": [
+            "combatants",
+            0,
+            "moraleBp"
+          ],
+          "value": 10000
+        },
+        {
+          "path": [
+            "combatants",
+            0,
+            "availability"
+          ],
+          "value": "unavailable"
+        }
+      ],
+      "expected": {
+        "population": 12,
+        "mobilized": 4,
+        "notMobilized": 8,
+        "forces": [
+          {
+            "id": "force-a",
+            "count": 3
+          },
+          {
+            "id": "force-b",
+            "count": 1
+          }
+        ],
+        "groups": [
+          {
+            "id": "group-a",
+            "count": 2
+          },
+          {
+            "id": "group-b",
+            "count": 1
+          }
+        ],
+        "unattached": 1,
+        "wounded": 2,
+        "equipment": [
+          {
+            "goodId": "garment",
+            "unit": "piece",
+            "quantity": 1
+          },
+          {
+            "goodId": "tool",
+            "unit": "piece",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "archive-not-counted",
+      "changes": [
+        {
+          "path": [
+            "archives"
+          ],
+          "value": []
+        }
+      ],
+      "expected": {
+        "population": 12,
+        "mobilized": 4,
+        "notMobilized": 8,
+        "forces": [
+          {
+            "id": "force-a",
+            "count": 3
+          },
+          {
+            "id": "force-b",
+            "count": 1
+          }
+        ],
+        "groups": [
+          {
+            "id": "group-a",
+            "count": 2
+          },
+          {
+            "id": "group-b",
+            "count": 1
+          }
+        ],
+        "unattached": 1,
+        "wounded": 2,
+        "equipment": [
+          {
+            "goodId": "garment",
+            "unit": "piece",
+            "quantity": 1
+          },
+          {
+            "goodId": "tool",
+            "unit": "piece",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "overlap-affiliations-not-people",
+      "changes": [
+        {
+          "path": [
+            "cohorts",
+            0,
+            "communityIds"
+          ],
+          "value": [
+            "community-a"
+          ]
+        }
+      ],
+      "expected": {
+        "population": 12,
+        "mobilized": 4,
+        "notMobilized": 8,
+        "forces": [
+          {
+            "id": "force-a",
+            "count": 3
+          },
+          {
+            "id": "force-b",
+            "count": 1
+          }
+        ],
+        "groups": [
+          {
+            "id": "group-a",
+            "count": 2
+          },
+          {
+            "id": "group-b",
+            "count": 1
+          }
+        ],
+        "unattached": 1,
+        "wounded": 2,
+        "equipment": [
+          {
+            "goodId": "garment",
+            "unit": "piece",
+            "quantity": 1
+          },
+          {
+            "goodId": "tool",
+            "unit": "piece",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-mobilized",
+      "changes": [
+        {
+          "path": [
+            "combatants"
+          ],
+          "value": []
+        },
+        {
+          "path": [
+            "people"
+          ],
+          "value": []
+        },
+        {
+          "path": [
+            "material"
+          ],
+          "value": []
+        },
+        {
+          "path": [
+            "forces",
+            0,
+            "commanderId"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "groups",
+            0,
+            "commanderId"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "cohorts",
+            0,
+            "mobilized"
+          ],
+          "value": 0
+        },
+        {
+          "path": [
+            "cohorts",
+            1,
+            "mobilized"
+          ],
+          "value": 0
+        }
+      ],
+      "expected": {
+        "population": 12,
+        "mobilized": 0,
+        "notMobilized": 12,
+        "forces": [
+          {
+            "id": "force-a",
+            "count": 0
+          },
+          {
+            "id": "force-b",
+            "count": 0
+          }
+        ],
+        "groups": [
+          {
+            "id": "group-a",
+            "count": 0
+          },
+          {
+            "id": "group-b",
+            "count": 0
+          }
+        ],
+        "unattached": 0,
+        "wounded": 0,
+        "equipment": []
+      }
+    },
+    {
+      "id": "duplicate-combatant",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            1,
+            "id"
+          ],
+          "value": "combatant-a"
+        }
+      ],
+      "expected": "duplicate-id"
+    },
+    {
+      "id": "duplicate-person",
+      "changes": [
+        {
+          "path": [
+            "people",
+            1,
+            "personRef"
+          ],
+          "value": "person-a"
+        }
+      ],
+      "expected": "duplicate-person"
+    },
+    {
+      "id": "double-allocation",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            1,
+            "allocationRef"
+          ],
+          "value": "allocation-a"
+        }
+      ],
+      "expected": "double-assignment"
+    },
+    {
+      "id": "unknown-allocation",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "allocationRef"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "person-reference"
+    },
+    {
+      "id": "unknown-cohort",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "cohortId"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "cohort-reference"
+    },
+    {
+      "id": "over-mobilization",
+      "changes": [
+        {
+          "path": [
+            "cohorts",
+            0,
+            "mobilized"
+          ],
+          "value": 9
+        }
+      ],
+      "expected": "population-range"
+    },
+    {
+      "id": "mobilization-mismatch",
+      "changes": [
+        {
+          "path": [
+            "cohorts",
+            0,
+            "mobilized"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": "population-reconcile"
+    },
+    {
+      "id": "negative-cohort",
+      "changes": [
+        {
+          "path": [
+            "cohorts",
+            0,
+            "people"
+          ],
+          "value": -1
+        }
+      ],
+      "expected": "population-range"
+    },
+    {
+      "id": "overflow-cohort",
+      "changes": [
+        {
+          "path": [
+            "cohorts",
+            0,
+            "people"
+          ],
+          "value": 9007199254740991
+        }
+      ],
+      "expected": "population-range"
+    },
+    {
+      "id": "duplicate-community",
+      "changes": [
+        {
+          "path": [
+            "cohorts",
+            0,
+            "communityIds"
+          ],
+          "value": [
+            "community-a",
+            "community-a"
+          ]
+        }
+      ],
+      "expected": "community-reference"
+    },
+    {
+      "id": "foreign-force",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "authorizedForceId"
+          ],
+          "value": "force-b"
+        }
+      ],
+      "expected": "service-authority"
+    },
+    {
+      "id": "invalid-authority",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "authorityRef"
+          ],
+          "value": ""
+        }
+      ],
+      "expected": "service-authority"
+    },
+    {
+      "id": "civil-work-active",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "civilWorkActive"
+          ],
+          "value": true
+        }
+      ],
+      "expected": "civil-work-overlap"
+    },
+    {
+      "id": "dead-active",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "alive"
+          ],
+          "value": false
+        }
+      ],
+      "expected": "life-status"
+    },
+    {
+      "id": "missing-prior-employment",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "priorEmploymentRef"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "employment-reference"
+    },
+    {
+      "id": "unknown-group",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "groupId"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "group-reference"
+    },
+    {
+      "id": "cross-force-group",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "groupId"
+          ],
+          "value": "group-b"
+        }
+      ],
+      "expected": "group-reference"
+    },
+    {
+      "id": "foreign-force-commander",
+      "changes": [
+        {
+          "path": [
+            "forces",
+            0,
+            "commanderId"
+          ],
+          "value": "combatant-d"
+        }
+      ],
+      "expected": "command-reference"
+    },
+    {
+      "id": "foreign-group-commander",
+      "changes": [
+        {
+          "path": [
+            "groups",
+            0,
+            "commanderId"
+          ],
+          "value": "combatant-c"
+        }
+      ],
+      "expected": "command-reference"
+    },
+    {
+      "id": "location-mismatch",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "locationRef"
+          ],
+          "value": "loc-b"
+        }
+      ],
+      "expected": "location-reference"
+    },
+    {
+      "id": "unknown-location",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "locationRef"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "location-reference"
+    },
+    {
+      "id": "fatigue-negative",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "fatigueBp"
+          ],
+          "value": -1
+        }
+      ],
+      "expected": "metric-range"
+    },
+    {
+      "id": "hunger-over",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "hungerBp"
+          ],
+          "value": 10001
+        }
+      ],
+      "expected": "metric-range"
+    },
+    {
+      "id": "thirst-fraction",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "thirstBp"
+          ],
+          "value": 1.5
+        }
+      ],
+      "expected": "metric-range"
+    },
+    {
+      "id": "morale-text",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "moraleBp"
+          ],
+          "value": "7000"
+        }
+      ],
+      "expected": "metric-range"
+    },
+    {
+      "id": "health-over",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "healthBp"
+          ],
+          "value": 10001
+        }
+      ],
+      "expected": "metric-range"
+    },
+    {
+      "id": "future-state",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "asOf"
+          ],
+          "value": 61
+        }
+      ],
+      "expected": "timestamp"
+    },
+    {
+      "id": "unknown-activity",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "activity"
+          ],
+          "value": "training+resting"
+        }
+      ],
+      "expected": "activity"
+    },
+    {
+      "id": "unknown-injury",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "injuryState"
+          ],
+          "value": "dead"
+        }
+      ],
+      "expected": "injury-state"
+    },
+    {
+      "id": "held-ready",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            3,
+            "availability"
+          ],
+          "value": "ready"
+        }
+      ],
+      "expected": "availability"
+    },
+    {
+      "id": "unknown-skill",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "skills",
+            0,
+            "capabilityId"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "skill-reference"
+    },
+    {
+      "id": "skill-over",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "skills",
+            0,
+            "skillBp"
+          ],
+          "value": 10001
+        }
+      ],
+      "expected": "skill-range"
+    },
+    {
+      "id": "experience-negative",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "skills",
+            0,
+            "experience"
+          ],
+          "value": -1
+        }
+      ],
+      "expected": "skill-range"
+    },
+    {
+      "id": "skill-duplicate",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "skills"
+          ],
+          "value": [
+            {
+              "capabilityId": "practice-basic",
+              "skillBp": 1,
+              "experience": 0
+            },
+            {
+              "capabilityId": "practice-basic",
+              "skillBp": 2,
+              "experience": 0
+            }
+          ]
+        }
+      ],
+      "expected": "skill-reference"
+    },
+    {
+      "id": "duplicate-equipment",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "equipmentRefs"
+          ],
+          "value": [
+            "equipment-a",
+            "equipment-a"
+          ]
+        }
+      ],
+      "expected": "equipment-duplicate"
+    },
+    {
+      "id": "foreign-equipment",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "equipmentRefs"
+          ],
+          "value": [
+            "equipment-b"
+          ]
+        }
+      ],
+      "expected": "equipment-holder"
+    },
+    {
+      "id": "reservation-not-issued",
+      "changes": [
+        {
+          "path": [
+            "material",
+            0,
+            "state"
+          ],
+          "value": "reserved"
+        }
+      ],
+      "expected": "equipment-state"
+    },
+    {
+      "id": "unknown-good",
+      "changes": [
+        {
+          "path": [
+            "material",
+            0,
+            "goodId"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "equipment-good"
+    },
+    {
+      "id": "wrong-unit",
+      "changes": [
+        {
+          "path": [
+            "material",
+            0,
+            "unit"
+          ],
+          "value": "kg"
+        }
+      ],
+      "expected": "equipment-good"
+    },
+    {
+      "id": "wrong-catalog",
+      "changes": [
+        {
+          "path": [
+            "material",
+            0,
+            "catalogVersion"
+          ],
+          "value": "old"
+        }
+      ],
+      "expected": "equipment-good"
+    },
+    {
+      "id": "quantity-zero",
+      "changes": [
+        {
+          "path": [
+            "material",
+            0,
+            "quantity"
+          ],
+          "value": 0
+        }
+      ],
+      "expected": "equipment-quantity"
+    },
+    {
+      "id": "quantity-fraction",
+      "changes": [
+        {
+          "path": [
+            "material",
+            0,
+            "quantity"
+          ],
+          "value": 0.5
+        }
+      ],
+      "expected": "equipment-quantity"
+    },
+    {
+      "id": "orphan-issue",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "equipmentRefs"
+          ],
+          "value": []
+        }
+      ],
+      "expected": "equipment-orphan"
+    },
+    {
+      "id": "unknown-equipment",
+      "changes": [
+        {
+          "path": [
+            "combatants",
+            0,
+            "equipmentRefs"
+          ],
+          "value": [
+            "missing"
+          ]
+        }
+      ],
+      "expected": "equipment-reference"
+    },
+    {
+      "id": "wrong-version",
+      "changes": [
+        {
+          "path": [
+            "version"
+          ],
+          "value": "other"
+        }
+      ],
+      "expected": "version"
+    }
+  ]
+}
