@@ -1,11 +1,11 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DIRAU | Laboratorio cartografico 0.3.1</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DIRAU | Laboratorio cartografico 0.4</title>
 <style>body{font:15px system-ui,sans-serif;background:#f4f3ef;color:#243637;max-width:1000px;margin:20px auto;padding:0 12px}h1{font-size:23px;margin:0 0 8px}p{line-height:1.45}label{display:inline-block;margin:4px}input,select,button{font:inherit;padding:8px;max-width:100%;margin:2px}canvas{display:block;width:100%;height:auto;background:#38758e;image-rendering:auto;border-radius:4px;cursor:crosshair}small,pre{font:13px system-ui,sans-serif;white-space:pre-wrap} .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.legend b{font-weight:500}.legend i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:middle}#status{padding:10px;background:#fff;border:1px solid #ddd}</style>
-<h1>DIRAU | Laboratorio cartografico 0.3.1</h1><p>Ensayo cartografico independiente. Costas deformadas, golfos, peninsulas y cuencas. Zoom = recorte del mismo mundo. No es el mapa del juego.</p>
-<label>Semilla <input id="seed" value="ria-01" size="12" maxlength="64"></label><label>Perfil <select id="profile"><option value="continents">Continentes e islas</option><option value="archipelago">Archipielago</option></select></label><button id="generate">Generar</button><button id="next">Otra semilla</button><label>Capa <select id="layer"><option value="terrain">Relieve y rios</option><option value="height">Altimetria</option><option value="water">Hidrografia</option><option value="basins">Cuencas de drenaje</option><option value="correction">Ajustes del cauce</option></select></label><button id="zoom">Comarca central</button><button id="all">Mapa completo</button><button id="save">PNG</button>
-<canvas id="map" width="1152" height="672" aria-label="Mapa topografico generado; tocar para centrar comarca"></canvas><div class="legend"><b><i style="background:#38758e"></i>Mar</b><b><i style="background:#58b7cc"></i>Lago / rio</b><b><i style="background:#9cae70"></i>Llano</b><b><i style="background:#b49b6f"></i>Colina</b><b><i style="background:#e8e3d7"></i>Montana</b></div><div id="status" role="status"></div><p><small>Altitud en metros sinteticos, nivel del mar 0. Malla regional 384 x 224. Peninsulas, entrantes costeros, sierras y depresiones sinteticas. El drenaje usa una altura acondicionada distinta del relieve bruto. Depresiones candidatas al nivel de desague, no necesariamente lagos permanentes; cada componente tiene una salida. Lagos grandes en azul, depresiones menores en azul grisaceo. Cauce sintetico: lecho separado del relieve bruto y superficie no ascendente. Naranja: incision mayor de 1 m; magenta: nivel sobre terreno original, posible inundacion pendiente de modelar. caudal = numero de muestras contribuyentes. Colores de cuencas = destinos de drenaje distintos, no provincias. Sin clima, caudales fisicos, batimetria real, proyeccion planetaria ni celdas politicas. La vista no modifica datos. Los tests son invariantes de esta maqueta, no validacion geografica ni de rendimiento del producto.</small></p>
+<h1>DIRAU | Laboratorio cartografico 0.4</h1><p>Ensayo cartografico independiente. Costas deformadas, golfos, peninsulas y cuencas. Zoom = recorte del mismo mundo. No es el mapa del juego.</p>
+<label>Semilla <input id="seed" value="ria-01" size="12" maxlength="64"></label><label>Perfil <select id="profile"><option value="continents">Continentes e islas</option><option value="archipelago">Archipielago</option></select></label><button id="generate">Generar</button><button id="next">Otra semilla</button><label>Capa <select id="layer"><option value="terrain">Relieve y rios</option><option value="height">Altimetria</option><option value="water">Hidrografia</option><option value="basins">Cuencas de drenaje</option><option value="correction">Ajustes del cauce</option><option value="temperature">Temperatura anual</option><option value="rain">Precipitacion anual</option><option value="biome">Biomas potenciales</option><option value="discharge">Escorrentia anual</option><option value="lakeBalance">Balance de lagos</option></select></label><button id="zoom">Comarca central</button><button id="all">Mapa completo</button><button id="save">PNG</button>
+<canvas id="map" width="1152" height="672" aria-label="Mapa topografico generado; tocar para centrar comarca"></canvas><div class="legend"><b><i style="background:#38758e"></i>Mar</b><b><i style="background:#58b7cc"></i>Lago / rio</b><b><i style="background:#9cae70"></i>Llano</b><b><i style="background:#b49b6f"></i>Colina</b><b><i style="background:#e8e3d7"></i>Montana</b></div><div id="legendClimate" class="legend" aria-label="Leyenda climatica"></div><div id="status" role="status"></div><p><small>Altitud en metros sinteticos, nivel del mar 0. Malla regional 384 x 224. Peninsulas, entrantes costeros, sierras y depresiones sinteticas. El drenaje usa una altura acondicionada distinta del relieve bruto. Depresiones candidatas al nivel de desague, no necesariamente lagos permanentes; cada componente tiene una salida. Lagos grandes en azul, depresiones menores en azul grisaceo. Cauce sintetico: lecho separado del relieve bruto y superficie no ascendente. Naranja: incision mayor de 1 m; magenta: nivel sobre terreno original, posible inundacion pendiente de modelar. Red geometrica: numero de muestras contribuyentes; capa climatica: excedente anual, no caudal permanente. Colores de cuencas = destinos de drenaje distintos, no provincias. Clima anual sintetico: latitud 65 N a 65 S, viento zonal, descenso de 6.5 C/km, lluvia y evaporacion potencial en mm/ano. Escorrentia en mm-celda/ano, no m3/s. Lagos potenciales con balance anual, sin prueba de permanencia. Sin estaciones, caudales fisicos, batimetria real, proyeccion planetaria ni celdas politicas. La vista no modifica datos. Los tests son invariantes de esta maqueta, no validacion geografica ni de rendimiento del producto.</small></p>
 <script>
 'use strict';
-const W=384,H=224,N=W*H,VERSION='0.3.1';
+const W=384,H=224,N=W*H,VERSION='0.4';
 const PROFILES=['continents','archipelago'],LAKE_DEPTH=25,LAKE_AREA=5;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
@@ -98,11 +98,11 @@ lake.set(lakeMask(z,sea,fill));
 for(let i=0;i<N;i++)flow[i]=sea[i]?0:1;
 for(let k=N-1;k>=0;k--){let i=order[k],j=parent[i];if(j>=0)flow[j]+=flow[i]}
 return {seed,profile,z,sea,lake,fill,parent,rank,flow}}
-function digest(m){let h=2166136261;for(const a of [m.z,m.sea,m.lake,m.fill,m.parent,m.rank,m.flow,m.lakeId,m.river,m.surface,m.bed,m.majorLake,m.visible])for(const v of a)h=Math.imul(h^v,16777619);return (h>>>0).toString(16).padStart(8,'0')}
+function digest(m){let h=2166136261;for(const a of [m.z,m.sea,m.lake,m.fill,m.parent,m.rank,m.flow,m.lakeId,m.river,m.surface,m.bed,m.majorLake,m.visible,...CLIMATE_LAYERS.map(k=>m[k])])for(const v of a)h=Math.imul(h^v,16777619);return (h>>>0).toString(16).padStart(8,'0')}
 // Connected components count emerged landmasses, including enclosed inland waters.
 function components(m){const seen=new Uint8Array(N),sizes=[];for(let i=0;i<N;i++){if(m.sea[i]||seen[i])continue;const q=[i];seen[i]=1;for(let k=0;k<q.length;k++)neighbors(q[k],j=>{if(!m.sea[j]&&!seen[j]){seen[j]=1;q.push(j)}});sizes.push(q.length)}return sizes.sort((a,b)=>b-a)}
 function checkTerrain(m){let errors=[],land=0,seaFlow=0,lakes=0,rawUphill=0;const expectedLake=Uint8Array.from(m.z,(z,i)=>Number(!m.sea[i]&&m.fill[i]>z));for(let i=0;i<N;i++){let j=m.parent[i];if(m.sea[i]){seaFlow+=m.flow[i];if(m.z[i]>0||j!==-1||m.lake[i])errors.push('mar '+i)}else{land++;lakes+=m.lake[i];if(j<0||j>=N||m.rank[j]>=m.rank[i]||m.fill[j]>m.fill[i]||m.fill[i]<m.z[i]||m.flow[i]<1||Math.abs(i%W-j%W)>1||Math.abs(((i/W)|0)-((j/W)|0))>1)errors.push('drenaje '+i);if(m.lake[i]!==expectedLake[i])errors.push('lago '+i);if(j>=0&&!m.sea[j]&&!m.lake[i]&&!m.lake[j]&&m.z[j]>m.z[i]&&m.flow[i]>=260)rawUphill++}}if(seaFlow!==land)errors.push('balance '+seaFlow+'/'+land);const sizes=components(m),continents=sizes.filter(n=>n>=N*.03).length,islands=sizes.filter(n=>n>=12&&n<N*.03).length;let majorBasins=0,largestBasin=0;if(!errors.length){for(const size of drainageBasins(m).sizes.values()){if(size>=260)majorBasins++;largestBasin=Math.max(largestBasin,size)}}return {errors,land,lakes,seaFlow,rawUphill,majorBasins,largestBasin,continents,islands,largestShare:(sizes[0]??0)/Math.max(1,land),sizes}}
-function crop(m,x,y,w,h){if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>W||y+h>H)throw new Error('crop: invalid bounds');return ['z','sea','lake','fill','parent','rank','flow','lakeId','river','surface','bed','majorLake','visible'].map(k=>Array.from({length:h},(_,r)=>Array.from(m[k].subarray((y+r)*W+x,(y+r)*W+x+w))))}
+function crop(m,x,y,w,h){if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>W||y+h>H)throw new Error('crop: invalid bounds');return ['z','sea','lake','fill','parent','rank','flow','lakeId','river','surface','bed','majorLake','visible',...CLIMATE_LAYERS].map(k=>Array.from({length:h},(_,r)=>Array.from(m[k].subarray((y+r)*W+x,(y+r)*W+x+w))))}
 // Hydrology experiment 0.3.1. The raw DEM remains unchanged. One spill outlet
 // per connected, equal-spill lake; ranks are rebuilt from the sea afterwards.
 const RIVER_MIN=260,DRY=-2147483648;
@@ -130,7 +130,7 @@ function channelModel(m,order){
  for(let k=N-1;k>=0;k--){const i=order[k],j=m.parent[i];if(river[i]){surface[i]=Math.max(1,floor[i],Math.min(m.z[i],limit[i]));bed[i]=Math.min(m.z[i],surface[i]-1)}if(j>=0&&surface[i]!==DRY)limit[j]=Math.min(limit[j],surface[i]);}
  return {river,surface,bed};
 }
-function generate(seed,profile='continents'){
+function generatePhysical(seed,profile='continents'){
  const m=generateTerrain(seed,profile),majorLake=m.lake.slice();
  // The filled-DEM approximation assumes every depression is at its spill level.
  // Small candidates are distinct from major lakes; no claim of permanent water.
@@ -139,7 +139,7 @@ function generate(seed,profile='continents'){
  for(let k=N-1;k>=0;k--){const i=l.order[k],j=m.parent[i];if(!m.sea[i]&&(m.flow[i]>=RIVER_MIN||majorLake[i]))visible[i]=1;if(j>=0&&visible[i]&&!m.sea[j])visible[j]=1;}
  return Object.assign(m,{majorLake,lakeId:l.ids,visible},channels);
 }
-function check(m){
+function checkPhysical(m){
  const t=checkTerrain(m),incoming=new Int32Array(N),outlets=new Map(),errors=t.errors;let rivers=0,mouths=0,confluences=0,cut=0,raise=0,maxCut=0,maxRaise=0;
  if(errors.length)return t;
  const tributaries=new Uint8Array(N),lakeLevels=new Map(),majorIds=new Set(),expectedMajor=lakeMask(m.z,m.sea,m.fill);
@@ -158,19 +158,67 @@ function check(m){
  return Object.assign(t,{rivers,mouths,confluences,lakeCount:majorIds.size,pondCount:lakeLevels.size-majorIds.size,cut,raise,maxCut,maxRaise});
 }
 
+
+// Annual climate candidate: synthetic latitude (65 N to 65 S), not a globe.
+const CLIMATE_LAYERS=['temperature','rain','pet','runoff','discharge','lakeBalance','biome'];
+const BIOMES=['Mar','Agua potencial','Hielo/nieve','Tundra','Desierto','Estepa','Pradera','Bosque templado','Bosque boreal','Sabana','Bosque tropical'];
+function classifyClimate(t,p,e){if(t<=-5)return 2;if(t<3)return 3;const ratio=p/Math.max(1,e);if(ratio<.22)return 4;if(ratio<.45)return 5;if(t<10)return ratio>=.85?8:6;if(t>=20)return ratio>=.9?10:9;return ratio>=.85?7:6;}
+function climateModel(m){
+ const temperature=new Int16Array(N),rain=new Uint16Array(N),pet=new Uint16Array(N),runoff=new Uint16Array(N),discharge=new Float64Array(N),lakeBalance=new Float64Array(N),biome=new Uint8Array(N),order=new Int32Array(N),s=hash(m.seed+'|'+m.profile+'|climate-1');
+ const group=new Map();
+ for(let y=0;y<H;y++){
+  const lat=65*(1-2*y/(H-1)),abs=Math.abs(lat),east=abs>=30&&abs<60;let humidity=1,previous=0,distance=0;
+  for(let k=0;k<W;k++){
+   const x=east?k:W-1-k,i=y*W+x,z=Math.max(0,m.z[i]);order[m.rank[i]]=i;
+   if(m.sea[i]){distance=0;humidity=1;previous=0;}else distance++;
+   const coast=Math.exp(-distance/45),seaT=29-.57*abs,t=seaT-.0065*z-(1-coast)*3+2*fb(s,x/55,y/55);
+   temperature[i]=Math.round(t*10);
+   if(m.sea[i])continue;
+   const ascent=Math.max(0,z-previous),descent=Math.max(0,previous-z),belt=.65+.65*Math.exp(-Math.pow(abs/16,2))-.43*Math.exp(-Math.pow((abs-26)/9,2))+.28*Math.exp(-Math.pow((abs-48)/13,2));
+   const p=Math.round(clamp(105+1250*belt*humidity+ascent*1.5+130*fb(s+13,x/32,y/32),35,3500));
+   rain[i]=p;pet[i]=Math.round(clamp(290+Math.max(0,t)*47,180,1800));
+   humidity=clamp(humidity*Math.exp(-.012-ascent/1800-descent/3500),.035,1);previous=z;
+   if(m.lake[i]){biome[i]=1;const id=m.lakeId[i];let g=group.get(id);if(!g){g={delta:0,root:-1};group.set(id,g)}g.delta+=p-pet[i];if(m.lakeId[m.parent[i]]!==id)g.root=i;}
+   else{biome[i]=classifyClimate(temperature[i]/10,p,pet[i]);runoff[i]=Math.max(0,p-pet[i]);discharge[i]=runoff[i];}
+  }
+ }
+ // At a lake outlet, aggregate precipitation minus potential evaporation once.
+ // Internal lake routing is bookkeeping; only the outlet balance is hydrologic.
+ for(let k=N-1;k>=0;k--){const i=order[k],j=m.parent[i];if(m.lake[i]){const g=group.get(m.lakeId[i]);if(g.root===i){const available=discharge[i]+g.delta;lakeBalance[i]=available;discharge[i]=Math.max(0,available);}}if(j>=0)discharge[j]+=discharge[i];}
+ for(let i=0;i<N;i++)if(m.lake[i])lakeBalance[i]=lakeBalance[group.get(m.lakeId[i]).root];
+ return {temperature,rain,pet,runoff,discharge,lakeBalance,biome};
+}
+function checkClimate(m){const errors=[],incoming=new Float64Array(N),groups=new Map();let totalRunoff=0,seaOut=0,lakeNet=0;const counts=new Array(BIOMES.length).fill(0);for(let i=0;i<N;i++){const j=m.parent[i];if(j>=0)incoming[j]+=m.discharge[i];if(m.sea[i]){seaOut+=m.discharge[i];if(m.biome[i]!==0||m.rain[i]||m.pet[i]||m.runoff[i])errors.push('marine climate '+i);}else{counts[m.biome[i]]++;totalRunoff+=m.runoff[i];if(m.temperature[i]<-800||m.temperature[i]>500||m.rain[i]<35||m.rain[i]>3500||m.pet[i]<180||m.pet[i]>1800||m.discharge[i]<0||!Number.isFinite(m.discharge[i]))errors.push('climate range '+i);if(m.lake[i]){let g=groups.get(m.lakeId[i]);if(!g){g={delta:0,root:-1};groups.set(m.lakeId[i],g)}g.delta+=m.rain[i]-m.pet[i];if(m.lakeId[j]!==m.lakeId[i])g.root=i;if(m.biome[i]!==1||m.runoff[i])errors.push('lake climate '+i);}else if(m.biome[i]!==classifyClimate(m.temperature[i]/10,m.rain[i],m.pet[i])||m.runoff[i]!==Math.max(0,m.rain[i]-m.pet[i]))errors.push('land climate '+i);}}
+ for(let i=0;i<N;i++){let expected=incoming[i]+m.runoff[i];if(m.lake[i]){const g=groups.get(m.lakeId[i]);if(g.root===i){const raw=incoming[i]+g.delta;expected=Math.max(0,raw);lakeNet+=expected-incoming[i];if(m.lakeBalance[i]!==raw)errors.push('lake balance '+i);}else if(m.lakeBalance[i]!==m.lakeBalance[g.root])errors.push('lake group balance '+i);}if(m.discharge[i]!==expected)errors.push('climate flow '+i);}
+ if(seaOut!==totalRunoff+lakeNet)errors.push('annual balance');return {errors,counts,totalRunoff,seaOut,lakeNet};}
+
+function generate(seed,profile='continents'){const m=generatePhysical(seed,profile);return Object.assign(m,climateModel(m));}
+function check(m){const t=checkPhysical(m);if(t.errors.length)return t;const c=checkClimate(m);return {...t,climate:c,errors:[...t.errors,...c.errors]};}
 const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');let m,view=[0,0,W,H],seq=1;
 const ramp=[[0,191,187,139],[80,135,162,105],[350,112,142,99],[760,163,158,112],[1300,160,143,119],[2000,181,173,157],[2800,239,235,226]];
 function rgb(h,mode){if(mode==='water')return [218,219,199];if(mode==='height'){let g=clamp(90+h/13,70,250);return [g,g,g]}for(let i=1;i<ramp.length;i++){if(h<=ramp[i][0]){let a=ramp[i-1],b=ramp[i],t=clamp((h-a[0])/(b[0]-a[0]),0,1);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*t)}}return ramp.at(-1).slice(1)}
+const palette=[[40,91,129],[91,168,190],[238,241,245],[166,180,166],[225,191,119],[193,174,103],[156,184,102],[72,133,81],[55,105,87],[177,160,79],[37,112,68]];
+function gradient(a,b,t){return a.map((v,j)=>v+(b[j]-v)*clamp(t,0,1));}
+function climateColor(m,i,mode){if(mode==='biome')return palette[m.biome[i]];if(mode==='temperature'){const t=m.temperature[i]/10;return t<10?gradient([55,94,172],[245,241,184],(t+25)/35):gradient([245,241,184],[180,48,35],(t-10)/22);}if(!['rain','lakeBalance','discharge'].includes(mode))return null;if(m.sea[i])return palette[0];if(mode==='rain')return gradient([236,202,127],[32,99,151],m.rain[i]/1800);if(mode==='lakeBalance')return m.lake[i]?(m.lakeBalance[i]<0?[216,118,55]:[50,148,185]):[214,212,190];if(mode==='discharge')return gradient([232,216,169],[45,116,169],Math.log1p(m.discharge[i])/Math.log(2000000));return null;}
+function updateClimateLegend(mode,t){
+ const el=$('legendClimate');el.replaceChildren();let items=[];
+ if(mode==='biome')items=BIOMES.map((b,i)=>[b+(i?' ('+(t.climate?.counts[i]??0)+')':''),palette[i]]).concat([['Cauce sin excedente',[172,137,100]]]);
+ if(mode==='temperature')items=[['-25 C',[55,94,172]],['10 C',[245,241,184]],['32 C',[180,48,35]]];
+ if(mode==='rain')items=[['0 mm/ano',[236,202,127]],['1800+ mm/ano',[32,99,151]],['Mar (sin lluvia modelada)',palette[0]]];
+ if(mode==='discharge')items=[['0 mm-celda/ano',[232,216,169]],['2 millones mm-celda/ano',[45,116,169]],['Cauce sin excedente',[172,137,100]]];
+ if(mode==='lakeBalance')items=[['Excedente o equilibrio al desague',[50,148,185]],['Deficit al desague',[216,118,55]],['No prueba permanencia',[214,212,190]]];
+ for(const [label,color] of items){const b=document.createElement('b'),i=document.createElement('i');i.style.background='rgb('+color.join(',')+')';b.append(i,document.createTextNode(label));el.append(b);}
+}
 function paint(){let [x0,y0,w,h]=view,dx=canvas.width/w,dy=canvas.height/h,mode=$('layer').value;
  const basins=mode==='basins'?drainageBasins(m):null;
  const tile=document.createElement('canvas');tile.width=w;tile.height=h;const tc=tile.getContext('2d'),im=tc.createImageData(w,h);
- for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){let i=y*W+x,z=m.z[i],c;
-  if(m.sea[i]){let d=clamp(-z/1700,0,1);c=[73-39*d,139-55*d,160-43*d]}else if(m.lake[i])c=m.majorLake[i]?[81,169,190]:[130,166,171];else{if(basins){const id=basins.ids[i],size=basins.sizes.get(id)??0;c=size<55?[210,211,198]:[100+Math.floor(rnd(id,1,1)*120),120+Math.floor(rnd(id,2,1)*105),90+Math.floor(rnd(id,3,1)*130)]}else c=rgb(z,mode);let shade=(mode==='water'||mode==='basins')?0:clamp(((m.z[y*W+Math.max(0,x-1)]-m.z[y*W+Math.min(W-1,x+1)])+(m.z[Math.max(0,y-1)*W+x]-m.z[Math.min(H-1,y+1)*W+x])*.65)*.20,-36,36);c=c.map(v=>v+shade)}
+ for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){let i=y*W+x,z=m.z[i],c;const cc=climateColor(m,i,mode);
+  if(cc)c=cc;else if(m.sea[i]){let d=clamp(-z/1700,0,1);c=[73-39*d,139-55*d,160-43*d]}else if(m.lake[i])c=m.majorLake[i]?[81,169,190]:[130,166,171];else{if(basins){const id=basins.ids[i],size=basins.sizes.get(id)??0;c=size<55?[210,211,198]:[100+Math.floor(rnd(id,1,1)*120),120+Math.floor(rnd(id,2,1)*105),90+Math.floor(rnd(id,3,1)*130)]}else c=rgb(z,mode);let shade=(mode==='water'||mode==='basins')?0:clamp(((m.z[y*W+Math.max(0,x-1)]-m.z[y*W+Math.min(W-1,x+1)])+(m.z[Math.max(0,y-1)*W+x]-m.z[Math.min(H-1,y+1)*W+x])*.65)*.20,-36,36);c=c.map(v=>v+shade)}
   let p=((y-y0)*w+x-x0)*4;im.data[p]=c[0];im.data[p+1]=c[1];im.data[p+2]=c[2];im.data[p+3]=255;
  }
  tc.putImageData(im,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=true;ctx.drawImage(tile,0,0,canvas.width,canvas.height);
- if(mode!=='height'){ctx.lineCap='round';ctx.lineJoin='round';for(let i=0;i<N;i++){let j=m.parent[i],x=i%W,y=(i/W)|0;if(j<0||m.sea[i]||m.lake[i]||!m.river[i]||(!m.visible[i]&&mode!=='correction')||x<x0-1||x>x0+w||y<y0-1||y>y0+h)continue;ctx.strokeStyle=mode==='correction'?(m.surface[i]>m.z[i]?'#b62d80':m.z[i]-m.bed[i]>1?'#e98c30':'#377b9c'):'#377b9c';ctx.lineWidth=clamp(Math.sqrt(m.flow[i]/260)*.8,.65,2.7)*Math.min(3,dx/3);ctx.beginPath();ctx.moveTo((x-x0+.5)*dx,(y-y0+.5)*dy);ctx.lineTo((j%W-x0+.5)*dx,(((j/W)|0)-y0+.5)*dy);ctx.stroke()}}
- const t=check(m);$('status').textContent=`Semilla: ${m.seed} | perfil ${m.profile} | version ${VERSION} | huella ${digest(m)} | ${W} x ${H} muestras | tierra ${(100*t.land/N).toFixed(1)}% | ${t.continents} masas grandes | ${t.islands} islas menores | ${t.lakes} muestras de lago | ${t.majorBasins} cuencas principales | ${t.lakeCount} lagos candidatos grandes | ${t.pondCount} depresiones menores | ${t.mouths} desembocaduras | ${t.confluences} confluencias | ${t.rawUphill} ascensos sobre relieve bruto | ${t.cut} incisiones >1 m (max ${t.maxCut} m) | ${t.raise} niveles sobre terreno (max ${t.maxRaise} m) | ${t.errors.length?'FALLO: '+t.errors[0]:'Invariantes basicas: OK'} | ventana ${x0},${y0} ${w}x${h}`}
+ if(!['height','temperature','rain','lakeBalance'].includes(mode)){ctx.lineCap='round';ctx.lineJoin='round';for(let i=0;i<N;i++){let j=m.parent[i],x=i%W,y=(i/W)|0;if(j<0||m.sea[i]||m.lake[i]||!m.river[i]||(!m.visible[i]&&mode!=='correction')||x<x0-1||x>x0+w||y<y0-1||y>y0+h)continue;ctx.strokeStyle=(mode==='discharge'||mode==='biome')?(m.discharge[i]>0?'#26668e':'#ac8964'):mode==='correction'?(m.surface[i]>m.z[i]?'#b62d80':m.z[i]-m.bed[i]>1?'#e98c30':'#377b9c'):'#377b9c';ctx.lineWidth=clamp(Math.sqrt(m.flow[i]/260)*.8,.65,2.7)*Math.min(3,dx/3);ctx.beginPath();ctx.moveTo((x-x0+.5)*dx,(y-y0+.5)*dy);ctx.lineTo((j%W-x0+.5)*dx,(((j/W)|0)-y0+.5)*dy);ctx.stroke()}}
+ const t=check(m);updateClimateLegend(mode,t);$('status').textContent=`Semilla: ${m.seed} | perfil ${m.profile} | version ${VERSION} | huella ${digest(m)} | ${W} x ${H} muestras | tierra ${(100*t.land/N).toFixed(1)}% | ${t.continents} masas grandes | ${t.islands} islas menores | ${t.lakes} muestras de lago | ${t.majorBasins} cuencas principales | ${t.lakeCount} lagos candidatos grandes | ${t.pondCount} depresiones menores | ${t.mouths} desembocaduras | ${t.confluences} confluencias | ${t.rawUphill} ascensos sobre relieve bruto | ${t.cut} incisiones >1 m (max ${t.maxCut} m) | ${t.raise} niveles sobre terreno (max ${t.maxRaise} m) | ${t.errors.length?'FALLO: '+t.errors[0]:'Invariantes basicas: OK'} | ventana ${x0},${y0} ${w}x${h}`}
 function refresh(){try{const next=generate($('seed').value,$('profile').value);m=next;view=[0,0,W,H];paint()}catch(e){$('status').textContent=e.message}}
-$('generate').onclick=refresh;$('next').onclick=()=>{$('seed').value='ria-'+String(++seq).padStart(2,'0');refresh()};$('profile').onchange=refresh;$('layer').onchange=paint;$('all').onclick=()=>{view=[0,0,W,H];paint()};function zoom(x,y){view=[Math.max(0,Math.min(W-128,Math.floor(x-64))),Math.max(0,Math.min(H-74,Math.floor(y-37))),128,74];paint()};$('zoom').onclick=()=>zoom(W/2,H/2);canvas.onclick=e=>{let b=canvas.getBoundingClientRect();zoom(view[0]+(e.clientX-b.left)/b.width*view[2],view[1]+(e.clientY-b.top)/b.height*view[3])};$('save').onclick=()=>{let a=document.createElement('a');a.download='dirau-'+digest(m)+'.png';a.href=canvas.toDataURL();a.click()};window.maplab={generate,check,digest,crop,drainageBasins,get map(){return m},get view(){return view.slice()},W,H};refresh();
+$('generate').onclick=refresh;$('next').onclick=()=>{$('seed').value='ria-'+String(++seq).padStart(2,'0');refresh()};$('profile').onchange=refresh;$('layer').onchange=paint;$('all').onclick=()=>{view=[0,0,W,H];paint()};function zoom(x,y){view=[Math.max(0,Math.min(W-128,Math.floor(x-64))),Math.max(0,Math.min(H-74,Math.floor(y-37))),128,74];paint()};$('zoom').onclick=()=>zoom(W/2,H/2);canvas.onclick=e=>{let b=canvas.getBoundingClientRect();zoom(view[0]+(e.clientX-b.left)/b.width*view[2],view[1]+(e.clientY-b.top)/b.height*view[3])};$('save').onclick=()=>{let a=document.createElement('a');a.download='dirau-'+digest(m)+'.png';a.href=canvas.toDataURL();a.click()};window.maplab={generate,generatePhysical,check,checkClimate,digest,crop,drainageBasins,get map(){return m},get view(){return view.slice()},W,H};refresh();
 </script></html>
