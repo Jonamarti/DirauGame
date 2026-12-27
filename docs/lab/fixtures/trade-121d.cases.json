@@ -1,0 +1,18 @@
+{
+  "version":1,"seed":121,"parentVersions":[2,1,1],
+  "recurring":{"id":"C1","from":"2027-01-01","until":"2027-04-01","due":["2027-01-31","2027-02-28","2027-03-31"],"maximum":30,"price":2,"currency":"u","openingStock":50,"openingBuyer":150,"openingSeller":10,
+    "periods":[
+      {"date":"2027-01-31","production":0,"producedBeforeDispatch":0,"accepted":30,"stock":20,"buyer":90,"seller":70,"pending":0},
+      {"date":"2027-02-28","production":0,"producedBeforeDispatch":0,"accepted":0,"stock":20,"buyer":90,"seller":70,"pending":30},
+      {"date":"2027-03-31","production":20,"producedBeforeDispatch":20,"accepted":30,"stock":10,"buyer":30,"seller":130,"pending":0}
+    ],
+    "windows":[{"after":"2027-01-30","through":"2027-01-31","expected":["2027-01-31"]},{"after":"2027-01-31","through":"2027-03-01","expected":["2027-02-28"]},{"after":"2027-01-30","through":"2027-04-02","expected":["2027-01-31","2027-02-28","2027-03-31"]},{"after":"2027-03-31","through":"2027-04-01","expected":[]}],
+    "renewal":[{"date":"2026-12-31","valid":false},{"date":"2027-01-01","valid":true},{"date":"2027-03-31","valid":true},{"date":"2027-04-01","valid":false}]
+  },
+  "barter":{"giveWood":10,"giveWheat":5,"columns":["woodA","woodB","woodCustody","wheatA","wheatB","wheatCustody","woodReserved","wheatReserved","titleTransferred","moneyMovements"],"initial":[20,0,0,0,10,0,0,0,0,0],
+    "cases":[{"id":"both-reserved","stage":"reserve","after":[20,0,0,0,10,0,10,5,0,0]},{"id":"wood-arrived-only","stage":"wood-only","after":[10,0,10,0,10,0,0,5,0,0]},{"id":"both-arrived","stage":"ready","after":[10,0,10,0,5,5,0,0,0,0]},{"id":"confirm-both","stage":"settled","after":[10,10,0,5,5,0,0,0,1,0]},{"id":"partial-wheat","stage":"partial","after":[10,0,10,0,7,3,0,2,0,0]},{"id":"interrupted","stage":"wood-only","after":[10,0,10,0,10,0,0,5,0,0]},{"id":"return-wood","stage":"returned","after":[20,0,0,0,10,0,0,0,0,0]},{"id":"dispute-ready","stage":"ready","after":[10,0,10,0,5,5,0,0,0,0]},{"id":"repeat-confirmation","stage":"settled","after":[10,10,0,5,5,0,0,0,1,0]}],
+    "guards":[{"id":"both-agree","wood":10,"wheat":5,"consent":true,"authority":true,"route":true,"expected":true},{"id":"missing-wheat","wood":10,"wheat":0,"consent":true,"authority":true,"route":true,"expected":false},{"id":"short-wheat","wood":10,"wheat":4,"consent":true,"authority":true,"route":true,"expected":false},{"id":"short-wood","wood":9,"wheat":5,"consent":true,"authority":true,"route":true,"expected":false},{"id":"refusal","wood":10,"wheat":5,"consent":false,"authority":true,"route":true,"expected":false},{"id":"no-authority","wood":10,"wheat":5,"consent":true,"authority":false,"route":true,"expected":false},{"id":"blocked","wood":10,"wheat":5,"consent":true,"authority":true,"route":false,"expected":false}]
+  },
+  "cashCases":[{"id":"cash-exact","cash":60,"currency":"u","creditRequested":false,"accepted":true},{"id":"insolvent","cash":59,"currency":"u","creditRequested":false,"accepted":false},{"id":"no-currency","cash":100,"currency":null,"creditRequested":false,"accepted":false},{"id":"other-currency","cash":100,"currency":"v","creditRequested":false,"accepted":false},{"id":"credit-not-approved","cash":0,"currency":"u","creditRequested":true,"accepted":false}],
+  "alternatives":{"stock":20,"cash":90,"demand":30,"capacity":30,"price":2,"exact":{"accepted":0,"hold":0,"unfilled":30},"partial":{"accepted":20,"hold":40,"unfilled":10},"arrears":{"newPeriodOnly":30,"explicitCarry":60,"periodMaximum":30}}
+}
