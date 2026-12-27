@@ -1,0 +1,933 @@
+{
+  "id": "agreement-123c",
+  "version": 2,
+  "seed": 123,
+  "rules": "agreement-cession-oracle-v2",
+  "baseFixtureBlob": "f3a9cf6a8a31904288e4d4c2f35b45ef8be0fed8",
+  "controlFixtureBlob": "adf25282b4cc4fbfdfc57234a30568c567ed05a5",
+  "offerUntil": "2026-01-15",
+  "negotiation": [
+    {
+      "id": "propose",
+      "before": [
+        "none",
+        0,
+        null,
+        []
+      ],
+      "command": [
+        "propose",
+        "c2",
+        1,
+        0,
+        true
+      ],
+      "ok": true,
+      "after": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "accept",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c1",
+        1,
+        1,
+        true
+      ],
+      "ok": true,
+      "after": [
+        "accepted",
+        1,
+        "c2",
+        [
+          "c1",
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "reject",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "reject",
+        "c1",
+        1,
+        1,
+        true
+      ],
+      "ok": true,
+      "after": [
+        "rejected",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "counter-resets",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "counter",
+        "c1",
+        1,
+        1,
+        true
+      ],
+      "ok": true,
+      "after": [
+        "countered",
+        2,
+        "c1",
+        [
+          "c1"
+        ]
+      ]
+    },
+    {
+      "id": "counter-accept",
+      "before": [
+        "countered",
+        2,
+        "c1",
+        [
+          "c1"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c2",
+        2,
+        1,
+        true
+      ],
+      "ok": true,
+      "after": [
+        "accepted",
+        2,
+        "c1",
+        [
+          "c1",
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "stale-revision",
+      "before": [
+        "countered",
+        2,
+        "c1",
+        [
+          "c1"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c2",
+        1,
+        1,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "countered",
+        2,
+        "c1",
+        [
+          "c1"
+        ]
+      ]
+    },
+    {
+      "id": "revoke-pending",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "revoke",
+        "c2",
+        1,
+        1,
+        true
+      ],
+      "ok": true,
+      "after": [
+        "revoked",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "revoke-by-other",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "revoke",
+        "c1",
+        1,
+        1,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "revoke-accepted",
+      "before": [
+        "accepted",
+        1,
+        "c2",
+        [
+          "c1",
+          "c2"
+        ]
+      ],
+      "command": [
+        "revoke",
+        "c2",
+        1,
+        1,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "accepted",
+        1,
+        "c2",
+        [
+          "c1",
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "expire-at-deadline",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "expire",
+        null,
+        1,
+        2,
+        true
+      ],
+      "ok": true,
+      "after": [
+        "expired",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "expire-early",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "expire",
+        null,
+        1,
+        1,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "deadline-exclusive",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c1",
+        1,
+        2,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "accepted-not-offer-expiry",
+      "before": [
+        "accepted",
+        1,
+        "c2",
+        [
+          "c1",
+          "c2"
+        ]
+      ],
+      "command": [
+        "expire",
+        null,
+        1,
+        2,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "accepted",
+        1,
+        "c2",
+        [
+          "c1",
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "no-authority",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c1",
+        1,
+        1,
+        false
+      ],
+      "ok": false,
+      "after": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "outsider",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c3",
+        1,
+        1,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "self-accept",
+      "before": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c2",
+        1,
+        1,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "offered",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    },
+    {
+      "id": "terminal-no-reopen",
+      "before": [
+        "rejected",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ],
+      "command": [
+        "accept",
+        "c1",
+        1,
+        1,
+        true
+      ],
+      "ok": false,
+      "after": [
+        "rejected",
+        1,
+        "c2",
+        [
+          "c2"
+        ]
+      ]
+    }
+  ],
+  "applyDefaults": {
+    "status": "accepted",
+    "revision": 1,
+    "commandRevision": 1,
+    "consents": [
+      "c1",
+      "c2"
+    ],
+    "tick": 2,
+    "authority": "ready",
+    "territory": "ready",
+    "obligation": "ready",
+    "receipt": "none",
+    "appliedRevision": null,
+    "lateSettlement": "unresolved"
+  },
+  "applications": [
+    {
+      "id": "apply-at-start",
+      "patch": {},
+      "expected": [
+        "applied",
+        3
+      ]
+    },
+    {
+      "id": "apply-last-tick",
+      "patch": {
+        "tick": 5,
+        "lateSettlement": "allowed-witness"
+      },
+      "expected": [
+        "applied",
+        3
+      ]
+    },
+    {
+      "id": "before-start",
+      "patch": {
+        "tick": 1
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "apply-at-expiry",
+      "patch": {
+        "tick": 6
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "not-accepted",
+      "patch": {
+        "status": "offered"
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "incomplete-consent",
+      "patch": {
+        "consents": [
+          "c1"
+        ]
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "duplicate-consent",
+      "patch": {
+        "consents": [
+          "c1",
+          "c1"
+        ]
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "wrong-revision",
+      "patch": {
+        "commandRevision": 2
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "revoked-authority",
+      "patch": {
+        "authority": "denied"
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "territory-unresolved",
+      "patch": {
+        "territory": "needs-resolution"
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "unpaid",
+      "patch": {
+        "obligation": "denied"
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    },
+    {
+      "id": "same-command-after-expiry",
+      "patch": {
+        "receipt": "same",
+        "appliedRevision": 1,
+        "tick": 6,
+        "authority": "denied"
+      },
+      "expected": [
+        "replay",
+        0
+      ]
+    },
+    {
+      "id": "same-id-other-payload",
+      "patch": {
+        "receipt": "conflict",
+        "appliedRevision": 1
+      },
+      "expected": [
+        "conflict",
+        0
+      ]
+    },
+    {
+      "id": "new-id-already-applied",
+      "patch": {
+        "appliedRevision": 1
+      },
+      "expected": [
+        "rejected",
+        0
+      ]
+    }
+  ],
+  "access": [
+    {
+      "id": "enclave-before-start",
+      "tick": 1,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "foundation",
+      "application": "applied",
+      "allowed": false
+    },
+    {
+      "id": "enclave-start",
+      "tick": 2,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "foundation",
+      "application": "applied",
+      "allowed": true
+    },
+    {
+      "id": "enclave-t3",
+      "tick": 3,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "foundation",
+      "application": "applied",
+      "allowed": true
+    },
+    {
+      "id": "enclave-expiry-t6",
+      "tick": 6,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "foundation",
+      "application": "applied",
+      "allowed": false
+    },
+    {
+      "id": "wood-use",
+      "tick": 3,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "extraction",
+      "application": "applied",
+      "allowed": true
+    },
+    {
+      "id": "military-not-granted",
+      "tick": 3,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "military",
+      "application": "applied",
+      "allowed": false
+    },
+    {
+      "id": "passage-not-granted",
+      "tick": 3,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "passage",
+      "application": "applied",
+      "allowed": false
+    },
+    {
+      "id": "different-cell",
+      "tick": 3,
+      "actor": "c1",
+      "cell": "c",
+      "purpose": "foundation",
+      "application": "applied",
+      "allowed": false
+    },
+    {
+      "id": "different-beneficiary",
+      "tick": 3,
+      "actor": "c2",
+      "cell": "b",
+      "purpose": "foundation",
+      "application": "applied",
+      "allowed": false
+    },
+    {
+      "id": "accepted-only",
+      "tick": 3,
+      "actor": "c1",
+      "cell": "b",
+      "purpose": "foundation",
+      "application": "pending",
+      "allowed": false
+    }
+  ],
+  "titleHistory": [
+    {
+      "id": "old-a",
+      "cell": "a",
+      "holder": "c1",
+      "from": "2026-01-01",
+      "until": "2026-01-15"
+    },
+    {
+      "id": "new-a",
+      "cell": "a",
+      "holder": "c2",
+      "from": "2026-01-15",
+      "until": null
+    }
+  ],
+  "titleCases": [
+    {
+      "tick": 1,
+      "holder": "c1"
+    },
+    {
+      "tick": 2,
+      "holder": "c2"
+    },
+    {
+      "tick": 6,
+      "holder": "c2"
+    }
+  ],
+  "evacuation": {
+    "commandRef": "separate-move-1",
+    "status": "authorized-witness",
+    "people": 20,
+    "source": "a",
+    "destination": "b",
+    "transit": "transit-1",
+    "sourceCohort": "h1",
+    "childCohort": "h1-child",
+    "sovereigntyBefore": {
+      "a": "c2"
+    },
+    "sovereigntyAfter": {
+      "a": "c2"
+    },
+    "departure": [
+      {
+        "id": "h1",
+        "cellId": "a",
+        "people": 60,
+        "communities": [
+          "c1"
+        ],
+        "cultureId": "culture1",
+        "citizenships": [
+          "state1"
+        ]
+      },
+      {
+        "id": "h1-child",
+        "parentRef": "h1",
+        "transitId": "transit-1",
+        "people": 20,
+        "communities": [
+          "c1"
+        ],
+        "cultureId": "culture1",
+        "citizenships": [
+          "state1"
+        ]
+      },
+      {
+        "id": "h2",
+        "cellId": "c",
+        "people": 20,
+        "communities": [
+          "c2"
+        ],
+        "cultureId": "culture2",
+        "citizenships": []
+      }
+    ],
+    "arrival": [
+      {
+        "id": "h1",
+        "cellId": "a",
+        "people": 60,
+        "communities": [
+          "c1"
+        ],
+        "cultureId": "culture1",
+        "citizenships": [
+          "state1"
+        ]
+      },
+      {
+        "id": "h1-child",
+        "parentRef": "h1",
+        "cellId": "b",
+        "people": 20,
+        "communities": [
+          "c1"
+        ],
+        "cultureId": "culture1",
+        "citizenships": [
+          "state1"
+        ]
+      },
+      {
+        "id": "h2",
+        "cellId": "c",
+        "people": 20,
+        "communities": [
+          "c2"
+        ],
+        "cultureId": "culture2",
+        "citizenships": []
+      }
+    ]
+  },
+  "breach": {
+    "causeRef": "ob1",
+    "dispute": {
+      "id": "d-breach",
+      "cellIds": [
+        "b"
+      ],
+      "parties": [
+        "c1",
+        "c2"
+      ],
+      "state": "open",
+      "causeRef": "ob1"
+    },
+    "materialBefore": {
+      "sovereignty": {
+        "a": "c1"
+      },
+      "control": {
+        "a": "c1"
+      },
+      "rights": [
+        "term1",
+        "term2"
+      ],
+      "war": false
+    },
+    "materialAfter": {
+      "sovereignty": {
+        "a": "c1"
+      },
+      "control": {
+        "a": "c1"
+      },
+      "rights": [
+        "term1",
+        "term2"
+      ],
+      "war": false
+    }
+  },
+  "tradeTermination": {
+    "contractRef": "trade-separate",
+    "before": {
+      "trade": "active",
+      "sovereignty": {
+        "a": "c2"
+      },
+      "rights": [
+        "term1",
+        "term2"
+      ],
+      "paidObligations": [
+        "historic-payment"
+      ]
+    },
+    "after": {
+      "trade": "terminated",
+      "sovereignty": {
+        "a": "c2"
+      },
+      "rights": [
+        "term1",
+        "term2"
+      ],
+      "paidObligations": [
+        "historic-payment"
+      ]
+    }
+  },
+  "pending": [
+    "command-envelope",
+    "atomic-commit",
+    "registry",
+    "foundation",
+    "settlement",
+    "movement",
+    "observations",
+    "save-load",
+    "replay"
+  ]
+}

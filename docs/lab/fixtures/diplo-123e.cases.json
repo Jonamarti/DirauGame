@@ -1,0 +1,516 @@
+{
+  "id": "LAB-DIPLO",
+  "version": 2,
+  "seed": 123,
+  "rules": "diplo-handoff-v2",
+  "status": "preflight-only",
+  "parents": {
+    "agreement-123a.json": "f3a9cf6a8a31904288e4d4c2f35b45ef8be0fed8",
+    "agreement-123a.test.mjs": "db459c3229d61f305b83dc3c4db7e1b1a4241518",
+    "control-123b.cases.json": "adf25282b4cc4fbfdfc57234a30568c567ed05a5",
+    "control-123b.test.mjs": "1eb9f724e26310299cc2e6e53b821518872f7e8b",
+    "agreement-123c.cases.json": "9eb3c9199693e0d6d9813de495dc4de2d0702e2f",
+    "agreement-123c.test.mjs": "85abd9e11bf257dd1fb06815c75b59e69532f232",
+    "ultimatum-123d.cases.json": "ce689feeff2459c219ef06bbca3e9db38e78b9df",
+    "ultimatum-123d.test.mjs": "7aa4a1c64bd62007763ca4d9668355a51d7f7885"
+  },
+  "externalReference": {
+    "issue": 116,
+    "sha": "889427bd71707a30eb98d4393203d7cd91aeed03",
+    "blob": "4d8813755558c2d4aea25da8d4295b757f1a1f74",
+    "scope": "seasonal-window-only"
+  },
+  "scenarios": [
+    "seasonal-dispute",
+    "consented-enclave",
+    "intrusion-contact",
+    "ultimatum-three-responses",
+    "cession-no-movement"
+  ],
+  "seasonal": {
+    "cell": "b",
+    "residents": 0,
+    "fromTick": 1,
+    "untilTick": 3,
+    "users": [
+      "c1",
+      "c2"
+    ],
+    "claimant": "c2",
+    "control": null,
+    "cases": [
+      {
+        "tick": 0,
+        "active": 0
+      },
+      {
+        "tick": 1,
+        "active": 2
+      },
+      {
+        "tick": 2,
+        "active": 2
+      },
+      {
+        "tick": 3,
+        "active": 0
+      },
+      {
+        "tick": 4,
+        "active": 0
+      }
+    ],
+    "disputeCases": [
+      "equal-rivals",
+      "margin-minus-one",
+      "exact-margin"
+    ]
+  },
+  "enclave": {
+    "agreementRef": "ag1:r1",
+    "cell": "b",
+    "founder": "c1",
+    "fromTick": 2,
+    "untilTick": 6,
+    "applicationTick": 2,
+    "permissionCases": [
+      "accepted-only",
+      "enclave-t3",
+      "enclave-expiry-t6",
+      "military-not-granted"
+    ],
+    "effects": [
+      "term1",
+      "term2",
+      "ob1"
+    ],
+    "foundations": [
+      {
+        "tick": 3,
+        "authorized": true,
+        "mayBuild": true
+      },
+      {
+        "tick": 6,
+        "authorized": false,
+        "mayBuild": false
+      }
+    ],
+    "sovereigntyChanged": false
+  },
+  "contact": {
+    "actor": "c1",
+    "cell": "b",
+    "commandRef": "intrude-1",
+    "contactRef": "internal-contact-1",
+    "disputeRef": "internal-dispute-1",
+    "observedTick": 3,
+    "receivedTick": 4,
+    "internal": {
+      "access": "denied",
+      "contact": true,
+      "disputeCause": "internal-contact-1",
+      "settlementsCreated": 0,
+      "sovereigntyChanged": false,
+      "war": false
+    },
+    "views": [
+      {
+        "tick": 2,
+        "observer": "c1",
+        "areaRef": "known-area-b",
+        "admission": "queued",
+        "knowledge": "unknown",
+        "reports": []
+      },
+      {
+        "tick": 3,
+        "observer": "c1",
+        "areaRef": "known-area-b",
+        "admission": "queued",
+        "knowledge": "unknown",
+        "reports": []
+      },
+      {
+        "tick": 4,
+        "observer": "c1",
+        "areaRef": "known-area-b",
+        "admission": "queued",
+        "knowledge": "reported",
+        "reports": [
+          {
+            "id": "known-contact-1",
+            "value": "contact-reported",
+            "observedTick": 3,
+            "receivedTick": 4
+          }
+        ]
+      }
+    ],
+    "otherObserver": {
+      "tick": 4,
+      "observer": "c2",
+      "areaRef": "known-area-b",
+      "admission": "none",
+      "knowledge": "unknown",
+      "reports": []
+    }
+  },
+  "ultimatum": {
+    "cases": [
+      {
+        "id": "baseline-accept",
+        "utilities": [
+          -40,
+          -70,
+          -50
+        ],
+        "choice": "accept"
+      },
+      {
+        "id": "ally-only-reject",
+        "utilities": [
+          -40,
+          -20,
+          -50
+        ],
+        "choice": "reject"
+      },
+      {
+        "id": "counteroffer-benefit",
+        "utilities": [
+          -40,
+          -70,
+          -10
+        ],
+        "choice": "counter"
+      }
+    ],
+    "issuedEffects": {
+      "war": false,
+      "rights": [],
+      "territorialEffects": [],
+      "rngDraws": 0
+    },
+    "handoff": {
+      "state": "rejected",
+      "newCommand": true,
+      "authority": true,
+      "conflictReady": false,
+      "expected": "pending-domain"
+    }
+  },
+  "cession": {
+    "beforeHolder": "c1",
+    "afterHolder": "c2",
+    "cell": "a",
+    "residents": [
+      {
+        "id": "h1",
+        "cellId": "a",
+        "people": 80,
+        "communities": [
+          "c1"
+        ],
+        "cultureId": "culture1",
+        "citizenships": [
+          "state1"
+        ]
+      },
+      {
+        "id": "h2",
+        "cellId": "c",
+        "people": 20,
+        "communities": [
+          "c2"
+        ],
+        "cultureId": "culture2",
+        "citizenships": []
+      }
+    ],
+    "residentsA": 80,
+    "total": 100,
+    "movementEvents": [],
+    "war": false
+  },
+  "nonInterference": {
+    "hidden": [
+      {
+        "force": 50,
+        "holder": "internal-owner-a"
+      },
+      {
+        "force": 0,
+        "holder": "internal-owner-b"
+      }
+    ],
+    "traces": [
+      [
+        {
+          "tick": 2,
+          "reportRefs": [
+            "known-prior-force"
+          ],
+          "utility": [
+            -40,
+            -70,
+            -50
+          ],
+          "decision": "accept",
+          "admission": "queued",
+          "utilityCase": "diplo-prior-t2"
+        },
+        {
+          "tick": 3,
+          "reportRefs": [
+            "known-prior-force"
+          ],
+          "utility": [
+            -40,
+            -70,
+            -50
+          ],
+          "decision": "accept",
+          "admission": "queued",
+          "utilityCase": "diplo-prior-t3"
+        },
+        {
+          "tick": 4,
+          "reportRefs": [
+            "known-report-a"
+          ],
+          "utility": [
+            -40,
+            -70,
+            -50
+          ],
+          "decision": "accept",
+          "admission": "queued",
+          "utilityCase": "diplo-received-a-t4"
+        }
+      ],
+      [
+        {
+          "tick": 2,
+          "reportRefs": [
+            "known-prior-force"
+          ],
+          "utility": [
+            -40,
+            -70,
+            -50
+          ],
+          "decision": "accept",
+          "admission": "queued",
+          "utilityCase": "diplo-prior-t2"
+        },
+        {
+          "tick": 3,
+          "reportRefs": [
+            "known-prior-force"
+          ],
+          "utility": [
+            -40,
+            -70,
+            -50
+          ],
+          "decision": "accept",
+          "admission": "queued",
+          "utilityCase": "diplo-prior-t3"
+        },
+        {
+          "tick": 4,
+          "reportRefs": [
+            "known-report-b"
+          ],
+          "utility": [
+            -40,
+            -20,
+            -50
+          ],
+          "decision": "reject",
+          "admission": "queued",
+          "utilityCase": "diplo-received-b-t4"
+        }
+      ]
+    ],
+    "receivedTick": 4,
+    "firstDifference": {
+      "tick": 4,
+      "path": "decision"
+    },
+    "scenarioRef": "diplo-utility-evidence",
+    "kind": "utility-only",
+    "admissionKind": "contact-intent-witness",
+    "demandWindow": {
+      "fromTick": 2,
+      "untilTick": 5
+    }
+  },
+  "replay": {
+    "status": "not-exercised",
+    "checkpointKind": "qa-witness-not-save-envelope",
+    "checkpoint": {
+      "tick": 0,
+      "negotiation": "offered",
+      "revision": 1,
+      "queue": [
+        "accept-r1",
+        "apply-r1"
+      ],
+      "receipts": [],
+      "events": [],
+      "rights": [],
+      "paid": [],
+      "rng": "seed-123-unconsumed"
+    },
+    "continuous": [
+      {
+        "tick": 1,
+        "negotiation": "accepted",
+        "revision": 1,
+        "queue": [
+          "apply-r1"
+        ],
+        "receipts": [
+          "accept-r1:ok"
+        ],
+        "events": [
+          "accepted-r1"
+        ],
+        "rights": [],
+        "paid": [],
+        "rng": "seed-123-unconsumed"
+      },
+      {
+        "tick": 2,
+        "negotiation": "accepted",
+        "revision": 1,
+        "queue": [],
+        "receipts": [
+          "accept-r1:ok",
+          "apply-r1:ok"
+        ],
+        "events": [
+          "accepted-r1",
+          "applied-r1"
+        ],
+        "rights": [
+          "term1",
+          "term2"
+        ],
+        "paid": [
+          "ob1"
+        ],
+        "rng": "seed-123-unconsumed"
+      }
+    ],
+    "restoredWitness": [
+      {
+        "tick": 1,
+        "negotiation": "accepted",
+        "revision": 1,
+        "queue": [
+          "apply-r1"
+        ],
+        "receipts": [
+          "accept-r1:ok"
+        ],
+        "events": [
+          "accepted-r1"
+        ],
+        "rights": [],
+        "paid": [],
+        "rng": "seed-123-unconsumed"
+      },
+      {
+        "tick": 2,
+        "negotiation": "accepted",
+        "revision": 1,
+        "queue": [],
+        "receipts": [
+          "accept-r1:ok",
+          "apply-r1:ok"
+        ],
+        "events": [
+          "accepted-r1",
+          "applied-r1"
+        ],
+        "rights": [
+          "term1",
+          "term2"
+        ],
+        "paid": [
+          "ob1"
+        ],
+        "rng": "seed-123-unconsumed"
+      }
+    ],
+    "checkpoints": [
+      "offer-pending",
+      "accepted-before-application",
+      "report-in-transit",
+      "response-before-resolution"
+    ]
+  },
+  "handoffs": [
+    {
+      "domain": "116",
+      "owns": "material-rights"
+    },
+    {
+      "domain": "105/108",
+      "owns": "authorized-observations"
+    },
+    {
+      "domain": "124/14",
+      "owns": "filtered-options"
+    },
+    {
+      "domain": "118",
+      "owns": "foundation"
+    },
+    {
+      "domain": "119/121/41",
+      "owns": "settlement"
+    },
+    {
+      "domain": "17/19/25/46",
+      "owns": "conflict-and-social-effects"
+    },
+    {
+      "domain": "34/35/36/37/38/40",
+      "owns": "scheduler-receipts-save-replay"
+    }
+  ],
+  "futureExecution": [
+    {
+      "id": "commands-and-atomic-application",
+      "status": "not-exercised"
+    },
+    {
+      "id": "material-territory-and-foundation",
+      "status": "not-exercised"
+    },
+    {
+      "id": "observation-and-notification",
+      "status": "not-exercised"
+    },
+    {
+      "id": "ai-ui-non-interference",
+      "status": "not-exercised"
+    },
+    {
+      "id": "save-load-and-replay",
+      "status": "not-exercised"
+    },
+    {
+      "id": "conflict-and-social-effects",
+      "status": "not-exercised"
+    },
+    {
+      "id": "regression-31-and-device",
+      "status": "not-exercised"
+    }
+  ]
+}
