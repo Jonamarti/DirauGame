@@ -1,0 +1,53 @@
+{
+  "id":"logistics-120e", "version":2, "seed":120,
+  "parent":"0f816816213bdd4cedf740d5e06598c5723f649c",
+  "executionProfile":{"id":"synthetic-v1","shipmentId":"ship-1","lineRef":"fish-line","legs":[{"legRef":"ab","executionId":"ship-1-ab-1","bookingRef":"book-out","from":"A","to":"B","durationDays":7,"windowFrom":"2026-01-08","windowUntil":"2026-01-15"},{"legRef":"ba","executionId":"ship-1-ba-1","bookingRef":"book-back","from":"B","to":"A","durationDays":7,"windowFrom":"2026-01-15","windowUntil":"2026-01-22"}]},
+  "contexts":{"initial":{"status":"queued","position":{"kind":"node","ref":"A"},"activeBookings":[],"profileVersion":"synthetic-v1"},"held":{"status":"reserved","position":{"kind":"node","ref":"A"},"activeBookings":["book-out"],"profileVersion":"synthetic-v1"},"departed":{"status":"in_transit","position":{"kind":"leg-execution","ref":"ship-1-ab-1"},"activeBookings":[],"profileVersion":"synthetic-v1"},"loss":{"status":"arrival_pending","position":{"kind":"node","ref":"B"},"activeBookings":[],"profileVersion":"synthetic-v1"},"blocked":{"status":"blocked","position":{"kind":"node","ref":"B"},"activeBookings":[],"profileVersion":"synthetic-v1"},"delivered":{"status":"partially_delivered","position":{"kind":"node","ref":"B"},"activeBookings":[],"profileVersion":"synthetic-v1"},"returnHeld":{"status":"return_reserved","position":{"kind":"node","ref":"B"},"activeBookings":["book-back"],"profileVersion":"synthetic-v1"},"returnDeparted":{"status":"returning","position":{"kind":"leg-execution","ref":"ship-1-ba-1"},"activeBookings":[],"profileVersion":"synthetic-v1"},"returned":{"status":"returned","position":{"kind":"node","ref":"A"},"activeBookings":[],"profileVersion":"synthetic-v1"},"cancelled":{"status":"cancelled","position":{"kind":"node","ref":"A"},"activeBookings":[],"profileVersion":"synthetic-v1"}},
+  "fields":["origin","transit","destination","loss","reserved","heldOutG","usedOutG","heldBackG","usedBackG","lossCount","receiptCount","rng"],
+  "snapshots":{
+    "initial":[100,0,0,0,0,0,0,0,0,0,0,7],
+    "held":[100,0,0,0,50,50000,0,0,0,0,0,7],
+    "departed":[50,50,0,0,0,0,50000,0,0,0,0,7],
+    "loss":[50,45,0,5,0,0,50000,0,0,1,0,7],
+    "delivered":[50,0,45,5,0,0,50000,0,0,1,1,7],
+    "returnHeld":[50,45,0,5,0,0,50000,45000,0,1,0,7],
+    "returnDeparted":[50,45,0,5,0,0,50000,0,45000,1,0,7],
+    "returned":[95,0,0,5,0,0,50000,0,45000,1,1,7],
+    "cancelled":[100,0,0,0,0,0,0,0,0,0,0,7]
+  },
+  "events":[
+    {"id":"01-book","date":"2026-01-08","phase":4,"kind":"book","fact":"ship-1/reserve","from":"initial","to":"held","delta":[0,0,0,0,50,50000,0,0,0,0,0,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ab","legExecutionId":"ship-1-ab-1","bookingRef":"book-out","profileVersion":"synthetic-v1","destination":"B","contextFrom":"initial","contextTo":"held"},
+    {"id":"02-depart","date":"2026-01-08","phase":5,"kind":"depart","fact":"ship-1/ab/depart","from":"held","to":"departed","delta":[-50,50,0,0,-50,-50000,50000,0,0,0,0,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ab","legExecutionId":"ship-1-ab-1","bookingRef":"book-out","profileVersion":"synthetic-v1","destination":"B","contextFrom":"held","contextTo":"departed","eta":"2026-01-15"},
+    {"id":"03-loss","date":"2026-01-15","phase":2,"kind":"loss","fact":"ship-1/ab/exposure-1","from":"departed","to":"loss","delta":[0,-5,0,5,0,0,0,0,0,1,0,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ab","legExecutionId":"ship-1-ab-1","bookingRef":"book-out","profileVersion":"synthetic-v1","destination":"B","contextFrom":"departed","contextTo":"loss"},
+    {"id":"04-deliver","date":"2026-01-15","phase":2,"kind":"receive","fact":"ship-1/ship-1-ab-1/fish-line/receipt","from":"loss","to":"delivered","delta":[0,-45,45,0,0,0,0,0,0,0,1,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ab","legExecutionId":"ship-1-ab-1","bookingRef":"book-out","profileVersion":"synthetic-v1","destination":"B","contextFrom":"loss","contextTo":"delivered","receiptId":"receipt-1"},
+    {"id":"04-block","date":"2026-01-15","phase":2,"kind":"wait","fact":"ship-1/block","from":"loss","to":"loss","delta":[0,0,0,0,0,0,0,0,0,0,0,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ab","legExecutionId":"ship-1-ab-1","bookingRef":"book-out","profileVersion":"synthetic-v1","destination":"B","contextFrom":"loss","contextTo":"blocked"},
+    {"id":"05-return-book","date":"2026-01-18","phase":4,"kind":"return-book","fact":"ship-1/ba/reserve","from":"loss","to":"returnHeld","delta":[0,0,0,0,0,0,0,45000,0,0,0,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ba","legExecutionId":"ship-1-ba-1","bookingRef":"book-back","profileVersion":"synthetic-v1","destination":"A","contextFrom":"blocked","contextTo":"returnHeld"},
+    {"id":"06-return-depart","date":"2026-01-18","phase":5,"kind":"return-depart","fact":"ship-1/ba/depart","from":"returnHeld","to":"returnDeparted","delta":[0,0,0,0,0,0,0,-45000,45000,0,0,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ba","legExecutionId":"ship-1-ba-1","bookingRef":"book-back","profileVersion":"synthetic-v1","destination":"A","contextFrom":"returnHeld","contextTo":"returnDeparted","eta":"2026-01-25"},
+    {"id":"07-return","date":"2026-01-25","phase":2,"kind":"return-receive","fact":"ship-1/ship-1-ba-1/fish-line/receipt","from":"returnDeparted","to":"returned","delta":[45,-45,0,0,0,0,0,0,0,0,1,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ba","legExecutionId":"ship-1-ba-1","bookingRef":"book-back","profileVersion":"synthetic-v1","destination":"A","contextFrom":"returnDeparted","contextTo":"returned","receiptId":"receipt-back"},
+    {"id":"02-cancel","date":"2026-01-08","phase":4,"kind":"cancel","fact":"ship-1/cancel","from":"held","to":"cancelled","delta":[0,0,0,0,-50,-50000,0,0,0,0,0,0],"shipmentId":"ship-1","lineRef":"fish-line","legRef":"ab","legExecutionId":"ship-1-ab-1","bookingRef":"book-out","profileVersion":"synthetic-v1","destination":"B","contextFrom":"held","contextTo":"cancelled"}
+  ],
+  "traces":[
+    {"id":"normal","events":["01-book","02-depart","03-loss","04-deliver"],"cuts":[1,2,3],"final":"delivered"},
+    {"id":"blocked-return","events":["01-book","02-depart","03-loss","04-block","05-return-book","06-return-depart","07-return"],"cuts":[2,4,6],"final":"returned"},
+    {"id":"cancel-before-departure","events":["01-book","02-cancel"],"cuts":[1],"final":"cancelled"}
+  ],
+  "poolCases":[
+    {"id":"shared-exact","capacityG":50000,"direction":"shared","lines":[["fish","kg",30,"ab",0],["wood","kg",20,"ba",0]],"fits":true},
+    {"id":"shared-over","capacityG":50000,"direction":"shared","lines":[["fish","kg",30,"ab",0],["wood","kg",30,"ba",0]],"fits":false},
+    {"id":"separate","capacityG":50000,"direction":"separate","lines":[["fish","kg",30,"ab",0],["wood","kg",30,"ba",0]],"fits":true},
+    {"id":"new-interval","capacityG":50000,"direction":"shared","lines":[["fish","kg",30,"ab",0],["wood","kg",50,"ba",1]],"fits":true}
+  ],
+  "knowledge":{
+    "actor":"A","other":"B","ref":"known-ab","staleAfterDays":7,"before":"2026-01-18","after":"2026-01-20",
+    "common":{"actor":"A","ref":"known-ab","status":"reported-open","observed":"2026-01-08","received":"2026-01-08","etaDays":7},
+    "worlds":[
+      {"hidden":{"route":"open","supplierStock":100,"internalRouteId":"secret-1"},"report":{"actor":"A","ref":"known-ab","status":"reported-open","observed":"2026-01-19","received":"2026-01-20","etaDays":7}},
+      {"hidden":{"route":"blocked","supplierStock":0,"internalRouteId":"secret-2"},"report":{"actor":"A","ref":"known-ab","status":"reported-closed","observed":"2026-01-19","received":"2026-01-20","etaDays":null}}
+    ],
+    "expectedBefore":{"routeRef":"known-ab","status":"reported-open","observedAt":"2026-01-08","receivedAt":"2026-01-08","etaDays":7,"uncertain":true},
+    "expectedUnknown":{"status":"unknown"}
+  },
+  "handoff":{"shipmentId":"ship-1","orderRef":"order-1","legRef":"ab","physicalFact":"ship-1/ship-1-ab-1/fish-line/receipt","receiptId":"receipt-1","lineRef":"fish-line","goodId":"fish","catalogVersion":1,"unit":"kg","sourceLotId":"fish-lot","ownerId":"owner-a","expires":"2026-02-01","originDate":"2026-01-01","date":"2026-01-15","quantity":45,"lost":5,"sent":50,"legExecutionId":"ship-1-ab-1","bookingRef":"book-out","profileVersion":"synthetic-v1","destination":"B"},
+  "auditRejects":[{"id":"short-return","prefix":["01-book","02-depart","03-loss","04-block","05-return-book"],"event":"06-return-depart","patch":{"date":"2026-01-21"},"message":"ETA from actual departure"},{"id":"early-return-receipt","prefix":["01-book","02-depart","03-loss","04-block","05-return-book","06-return-depart"],"event":"07-return","patch":{"date":"2026-01-24"},"message":"arrival before ETA"},{"id":"return-wrong-phase","prefix":["01-book","02-depart","03-loss","04-block","05-return-book"],"event":"06-return-depart","patch":{"phase":4},"message":"event phase"},{"id":"return-wrong-booking","prefix":["01-book","02-depart","03-loss","04-block","05-return-book"],"event":"06-return-depart","patch":{"bookingRef":"book-out"},"message":"booking reference"},{"id":"receipt-wrong-leg","prefix":["01-book","02-depart","03-loss"],"event":"04-deliver","patch":{"legRef":"bc"},"message":"unknown leg"},{"id":"receipt-wrong-execution","prefix":["01-book","02-depart","03-loss"],"event":"04-deliver","patch":{"legExecutionId":"ship-1-ba-1"},"message":"leg execution"},{"id":"receipt-wrong-destination","prefix":["01-book","02-depart","03-loss"],"event":"04-deliver","patch":{"destination":"C"},"message":"destination"},{"id":"receipt-wrong-profile","prefix":["01-book","02-depart","03-loss"],"event":"04-deliver","patch":{"profileVersion":"other"},"message":"profile version"},{"id":"receipt-wrong-line","prefix":["01-book","02-depart","03-loss"],"event":"04-deliver","patch":{"lineRef":"other-line"},"message":"line reference"},{"id":"receipt-wrong-fact","prefix":["01-book","02-depart","03-loss"],"event":"04-deliver","patch":{"fact":"ship-1/bc/receipt"},"message":"receipt fact"}],
+  "pendingExecution":["product SaveEnvelope and replay","atomic cross-domain commands and receipts","real access control and side channels","scheduler and vehicle/terminal reservations","global regression and 24-month integration"]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "logistics-120a", "version": 1, "seed": 120,
+  "profile": {"id":"synthetic-v1","capacityKg":50,"direction":"shared","from":"2026-01-08","until":"2026-01-15"},
+  "goods": [{"id":"fish","unit":"kg","loadG":1000},{"id":"brine","unit":"l","loadG":1500},{"id":"tool","unit":"piece","loadG":3000}],
+  "nodes": ["A","B","C"],
+  "legs": [{"id":"ab","from":"A","to":"B","mode":"land","durationDays":7,"capacityPoolId":"lane","costMinor":2,"permissionPurpose":"passage"},{"id":"ba","from":"B","to":"A","mode":"land","durationDays":7,"capacityPoolId":"lane","costMinor":2,"permissionPurpose":"passage"},{"id":"bc","from":"B","to":"C","mode":"river","durationDays":2,"capacityPoolId":"river","costMinor":3,"permissionPurpose":"passage"}],
+  "capacityCases": [
+    {"id":"opposite-30-30","direction":"shared","bookings":[["ab",30],["ba",30]],"expectedG":60000,"fits":false},
+    {"id":"exact-30-20","direction":"shared","bookings":[["ab",30],["ba",20]],"expectedG":50000,"fits":true},
+    {"id":"separate-30-30","direction":"separate","bookings":[["ab",30],["ba",30]],"expectedG":60000,"fits":true},
+    {"id":"same-direction-over","direction":"separate","bookings":[["ab",30],["ab",21]],"expectedG":51000,"fits":false},
+    {"id":"empty","direction":"shared","bookings":[],"expectedG":0,"fits":true},
+    {"id":"one-over","direction":"shared","bookings":[["ab",51]],"expectedG":51000,"fits":false}
+  ],
+  "conversionCases": [
+    {"id":"mixed","lines":[["brine",3,"l"],["tool",2,"piece"]],"expectedG":10500,"valid":true},
+    {"id":"wrong-unit","lines":[["fish",1,"l"]],"valid":false},
+    {"id":"unknown","lines":[["unknown",1,"kg"]],"valid":false},
+    {"id":"zero","lines":[["fish",0,"kg"]],"valid":false},
+    {"id":"negative","lines":[["fish",-1,"kg"]],"valid":false},
+    {"id":"fraction","lines":[["fish",0.5,"kg"]],"valid":false},
+    {"id":"overflow","lines":[["fish",9007199254740991,"kg"]],"valid":false},
+    {"id":"sum-overflow","lines":[["fish",9007199254740,"kg"],["fish",1,"kg"]],"valid":false}
+  ],
+  "routeCases": [
+    {"id":"multimodal","legs":["ab","bc"],"transferDays":1,"expectedDays":10,"expectedCostMinor":5,"valid":true},
+    {"id":"disconnected","legs":["bc","ab"],"transferDays":1,"valid":false},
+    {"id":"unknown-leg","legs":["ab","missing"],"transferDays":1,"valid":false},
+    {"id":"zero-duration","legs":["ab"],"durationOverride":0,"transferDays":0,"valid":false},
+    {"id":"negative-transfer","legs":["ab","bc"],"transferDays":-1,"valid":false}
+  ],
+  "intervalCases": [
+    {"date":"2026-01-07","active":false},{"date":"2026-01-08","active":true},{"date":"2026-01-14","active":true},{"date":"2026-01-15","active":false}
+  ],
+  "pendingExecution": ["book/depart atomicity 120b","arrival/loss 120c","recurrence/return 120d","save/replay and observation 120e"]
+}
