@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "seed": 121,
+  "order": {"id":"O1","buyer":"B","seller":"S","good":"wheat","unit":"kg","catalogVersion":1,"quantity":30,"priceMinor":2,"currency":"u","from":"2026-01-08","until":"2026-01-29"},
+  "opening": {"buyer":100,"seller":10,"stock":100},
+  "held": {"buyer":40,"seller":10,"escrow":60,"stock":100,"reserved":30},
+  "departed": {"stock":70,"transit":30,"destination":0},
+  "receipts": [
+    {"id":"R1","received":30,"lost":0,"paid":60,"refund":0,"buyer":40,"seller":70},
+    {"id":"R2","received":25,"lost":5,"paid":50,"refund":10,"buyer":50,"seller":60},
+    {"id":"R3","received":0,"lost":30,"paid":0,"refund":60,"buyer":100,"seller":10}
+  ],
+  "fees": {"buyerOpening":100,"price":60,"tariff":6,"carrier":4,"buyerClosing":30,"sellerCredit":60,"treasuryCredit":6,"carrierCredit":4},
+  "invalid": [{"quantity":0},{"quantity":-1},{"quantity":1.5},{"quantity":9007199254740991},{"unit":"l"},{"priceMinor":-1},{"buyer":"S"}]
+}
