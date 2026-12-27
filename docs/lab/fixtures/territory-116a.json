@@ -1,0 +1,346 @@
+{
+  "id": "territory-116",
+  "version": 1,
+  "rules": "territory-contract-proposal-v1",
+  "seed": 116,
+  "date": "2026-01-01",
+  "ticks": 4,
+  "dates": [
+    "2026-01-01",
+    "2026-01-08",
+    "2026-01-15",
+    "2026-01-22",
+    "2026-01-29"
+  ],
+  "initial": {
+    "provinces": [
+      {
+        "id": "p1"
+      }
+    ],
+    "cells": [
+      {
+        "id": "a",
+        "provinceId": "p1",
+        "areaM2": 1000000,
+        "neighbors": [
+          "b"
+        ],
+        "terrain": "land"
+      },
+      {
+        "id": "b",
+        "provinceId": "p1",
+        "areaM2": 1000000,
+        "neighbors": [
+          "a",
+          "c"
+        ],
+        "terrain": "land"
+      },
+      {
+        "id": "c",
+        "provinceId": "p1",
+        "areaM2": 1000000,
+        "neighbors": [
+          "b"
+        ],
+        "terrain": "land"
+      }
+    ],
+    "communities": [
+      {
+        "id": "c1",
+        "stateId": null
+      },
+      {
+        "id": "c2",
+        "stateId": null
+      }
+    ],
+    "settlements": [
+      {
+        "id": "s1",
+        "communityId": "c1",
+        "cellId": "a",
+        "kind": "civil"
+      },
+      {
+        "id": "s2",
+        "communityId": "c2",
+        "cellId": "c",
+        "kind": "civil"
+      }
+    ],
+    "cohortInputs": [
+      {
+        "id": "h1",
+        "people": 80,
+        "communityIds": [
+          "c1"
+        ],
+        "location": {
+          "kind": "cell",
+          "cellId": "a"
+        },
+        "cultureId": "culture1",
+        "citizenshipIds": []
+      },
+      {
+        "id": "h2",
+        "people": 20,
+        "communityIds": [
+          "c2"
+        ],
+        "location": {
+          "kind": "cell",
+          "cellId": "c"
+        },
+        "cultureId": "culture2",
+        "citizenshipIds": []
+      }
+    ],
+    "presences": [
+      {
+        "id": "presence1",
+        "cellId": "b",
+        "communityId": "c1",
+        "kind": "seasonal",
+        "from": "2026-01-08",
+        "until": "2026-01-22"
+      },
+      {
+        "id": "presence2",
+        "cellId": "b",
+        "communityId": "c2",
+        "kind": "seasonal",
+        "from": "2026-01-08",
+        "until": "2026-01-22"
+      }
+    ],
+    "useRights": [
+      {
+        "id": "right1",
+        "cellId": "b",
+        "holderId": "c1",
+        "purpose": "passage",
+        "exclusive": false,
+        "from": "2026-01-08",
+        "until": "2026-01-29",
+        "authorityRef": "fixture-grant-1"
+      },
+      {
+        "id": "right2",
+        "cellId": "b",
+        "holderId": "c1",
+        "purpose": "seasonal-use",
+        "exclusive": false,
+        "from": "2026-01-08",
+        "until": "2026-01-22",
+        "authorityRef": "fixture-grant-2"
+      },
+      {
+        "id": "right3",
+        "cellId": "b",
+        "holderId": "c2",
+        "purpose": "seasonal-use",
+        "exclusive": false,
+        "from": "2026-01-08",
+        "until": "2026-01-22",
+        "authorityRef": "fixture-grant-3"
+      }
+    ],
+    "claims": [
+      {
+        "id": "claim1",
+        "cellId": "b",
+        "holderId": "c2",
+        "from": "2026-01-01",
+        "until": null
+      }
+    ],
+    "controls": [
+      {
+        "id": "control1",
+        "cellId": "a",
+        "holderId": "c1",
+        "from": "2026-01-01",
+        "until": null
+      }
+    ],
+    "sovereignties": [
+      {
+        "id": "sovereignty1",
+        "cellId": "a",
+        "holderId": "c1",
+        "from": "2026-01-01",
+        "until": null
+      }
+    ]
+  },
+  "oracles": {
+    "residentCounts": {
+      "a": 80,
+      "b": 0,
+      "c": 20,
+      "total": 100
+    },
+    "seasonalActive": [
+      0,
+      2,
+      2,
+      0,
+      0
+    ],
+    "access": [
+      {
+        "actorId": "c1",
+        "cellId": "b",
+        "purpose": "passage",
+        "tick": 0,
+        "expected": "denied",
+        "cause": "no-active-permission"
+      },
+      {
+        "actorId": "c1",
+        "cellId": "b",
+        "purpose": "passage",
+        "tick": 1,
+        "expected": "allowed",
+        "cause": "active-permission"
+      },
+      {
+        "actorId": "c1",
+        "cellId": "b",
+        "purpose": "foundation",
+        "tick": 2,
+        "expected": "denied",
+        "cause": "no-active-permission"
+      },
+      {
+        "actorId": "c1",
+        "cellId": "b",
+        "purpose": "passage",
+        "tick": 3,
+        "expected": "allowed",
+        "cause": "active-permission"
+      },
+      {
+        "actorId": "c1",
+        "cellId": "b",
+        "purpose": "passage",
+        "tick": 4,
+        "expected": "denied",
+        "cause": "no-active-permission"
+      }
+    ],
+    "controlledCells": [
+      "a"
+    ],
+    "provinceCellCount": 3,
+    "cession": {
+      "cellId": "a",
+      "fromHolderId": "c1",
+      "toHolderId": "c2",
+      "expectedResidents": 80,
+      "expectedTotal": 100,
+      "expectedUnchanged": [
+        "cohortInputs",
+        "settlements",
+        "controls",
+        "presences",
+        "useRights",
+        "claims"
+      ]
+    },
+    "migration": {
+      "cohortId": "h2",
+      "departure": {
+        "a": 80,
+        "b": 0,
+        "c": 0,
+        "transit": 20,
+        "total": 100
+      },
+      "arrival": {
+        "a": 80,
+        "b": 20,
+        "c": 0,
+        "transit": 0,
+        "total": 100
+      }
+    },
+    "negativeCases": [
+      {
+        "id": "duplicate-id",
+        "target": "cells[1].id",
+        "value": "a",
+        "expected": "duplicate-id"
+      },
+      {
+        "id": "unknown-province",
+        "target": "cells[1].provinceId",
+        "value": "missing",
+        "expected": "broken-reference"
+      },
+      {
+        "id": "unknown-neighbor",
+        "target": "cells[1].neighbors[0]",
+        "value": "outside",
+        "expected": "broken-reference"
+      },
+      {
+        "id": "zero-area",
+        "target": "cells[1].areaM2",
+        "value": 0,
+        "expected": "invalid-area"
+      },
+      {
+        "id": "invalid-interval",
+        "target": "useRights[0].until",
+        "value": "2026-01-08",
+        "expected": "invalid-interval"
+      },
+      {
+        "id": "no-community",
+        "target": "cohortInputs[0].communityIds",
+        "value": [],
+        "expected": "missing-community"
+      },
+      {
+        "id": "duplicate-cohort",
+        "target": "cohortInputs[1].id",
+        "value": "h1",
+        "expected": "duplicate-id"
+      },
+      {
+        "id": "negative-people",
+        "target": "cohortInputs[0].people",
+        "value": -1,
+        "expected": "invalid-count"
+      }
+    ],
+    "pendingCases": [
+      {
+        "id": "exclusive-overlap",
+        "expected": "reject incompatible grant for same cell/purpose/time; cross-purpose conflict matrix pending"
+      },
+      {
+        "id": "unauthorized-cession",
+        "expected": "reject without mutation/RNG use"
+      },
+      {
+        "id": "hidden-occupancy",
+        "expected": "material decision not published directly; equal actor view before report"
+      },
+      {
+        "id": "canonical-order",
+        "expected": "inverted insertion gives same canonical snapshot"
+      },
+      {
+        "id": "save-replay",
+        "expected": "same version, seed and commands produce identical snapshot; unknown version rejected safely"
+      }
+    ]
+  }
+}

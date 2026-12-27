@@ -1,0 +1,69 @@
+{
+  "id":"inventory-119c-preflight",
+  "version":1,
+  "seed":119,
+  "catalogFixture":{"file":"inventory-119a.json","blobSha":"cfce5ba9415d562cf6d4defe8920931ea211972e"},
+  "date":"2026-01-15",
+  "catalogAdditions":[
+    {"id":"salt","unit":"kg","massG":1000,"category":"input"},
+    {"id":"preserved-fish","unit":"kg","massG":1000,"category":"food"},
+    {"id":"salt-residue","unit":"kg","massG":1000,"category":"loss-only"},
+    {"id":"wood","unit":"kg","massG":1000,"category":"input"},
+    {"id":"boat","unit":"piece","massG":10000,"category":"manufactured"},
+    {"id":"fittings","unit":"kg","massG":1000,"category":"input"},
+    {"id":"fitted-boat","unit":"piece","massG":11000,"category":"manufactured"},
+    {"id":"stone","unit":"kg","massG":1000,"category":"material"}
+  ],
+  "recipes":[
+    {"id":"salting","version":1,"phase":6,"workHours":2,"inputs":[{"goodId":"fish","quantity":10,"unit":"kg"},{"goodId":"salt","quantity":2,"unit":"kg"}],"outputs":[{"goodId":"preserved-fish","quantity":10,"unit":"kg"}],"losses":[{"goodId":"salt-residue","quantity":2,"unit":"kg"}],"resource":null,"perimeter":"synthetic mass balance, residue leaves the inventory"},
+    {"id":"shipyard","version":1,"phase":6,"workHours":2,"inputs":[{"goodId":"wood","quantity":10,"unit":"kg"}],"outputs":[{"goodId":"boat","quantity":1,"unit":"piece"}],"losses":[],"resource":null,"perimeter":"wood-only reduced case; other inputs and physical boat design excluded"},
+    {"id":"shipyard-fitted","version":1,"phase":6,"workHours":2,"inputs":[{"goodId":"wood","quantity":10,"unit":"kg"},{"goodId":"fittings","quantity":1,"unit":"kg"}],"outputs":[{"goodId":"fitted-boat","quantity":1,"unit":"piece"}],"losses":[],"resource":null,"perimeter":"synthetic wood and fittings only"},
+    {"id":"quarry","version":1,"phase":3,"workHours":2,"inputs":[],"outputs":[{"goodId":"stone","quantity":10,"unit":"kg"}],"losses":[],"resource":{"id":"stone-deposit","kind":"finite","unit":"kg","quantity":10,"massG":1000},"perimeter":"one kg removed from deposit per kg extracted"},
+    {"id":"fishery","version":1,"phase":3,"workHours":2,"inputs":[],"outputs":[{"goodId":"fish","quantity":10,"unit":"kg"}],"losses":[],"resource":{"id":"fish-ground","kind":"renewable","unit":"kg","quantity":10,"massG":1000},"perimeter":"harvest from supplied resource snapshot; no growth rule"}
+  ],
+  "templates":{
+    "salting":{"recipeId":"salting","capacity":4,"seasonLimit":4,"workAvailable":8,"usable":{"fish":10,"salt":2},"reservedElsewhere":{},"space":{"preserved-fish":40}},
+    "shipyard":{"recipeId":"shipyard","capacity":4,"seasonLimit":4,"workAvailable":8,"usable":{"wood":40},"reservedElsewhere":{},"space":{"boat":4}},
+    "shipyard-fitted":{"recipeId":"shipyard-fitted","capacity":4,"seasonLimit":4,"workAvailable":8,"usable":{"wood":40,"fittings":4},"reservedElsewhere":{},"space":{"fitted-boat":4}},
+    "quarry":{"recipeId":"quarry","capacity":3,"seasonLimit":3,"workAvailable":6,"usable":{},"reservedElsewhere":{},"space":{"stone":50},"resourceAvailable":35,"localFoodProductionKg":0},
+    "fishery":{"recipeId":"fishery","capacity":3,"seasonLimit":3,"workAvailable":6,"usable":{},"reservedElsewhere":{},"space":{"fish":30},"resourceAvailable":12}
+  },
+  "cases":[
+    {"id":"salting-one","template":"salting","changes":{},"expected":{"batches":1,"limiting":["input:fish","input:salt"],"used":{"fish":10,"salt":2},"made":{"preserved-fish":10},"lost":{"salt-residue":2}}},
+    {"id":"salt-one-kg","template":"salting","changes":{"usable":{"fish":10,"salt":1}},"expected":{"batches":0,"limiting":["input:salt"]}},
+    {"id":"fish-reserved","template":"salting","changes":{"usable":{"fish":20,"salt":4},"reservedElsewhere":{"fish":11}},"expected":{"batches":0,"limiting":["input:fish"]}},
+    {"id":"two-whole-batches","template":"salting","changes":{"usable":{"fish":25,"salt":5}},"expected":{"batches":2,"limiting":["input:fish","input:salt"],"used":{"fish":20,"salt":4},"made":{"preserved-fish":20},"lost":{"salt-residue":4}}},
+    {"id":"space-bound","template":"salting","changes":{"usable":{"fish":50,"salt":10},"space":{"preserved-fish":15}},"expected":{"batches":1,"limiting":["space:preserved-fish"]}},
+    {"id":"zero-space","template":"salting","changes":{"space":{"preserved-fish":0}},"expected":{"batches":0,"limiting":["space:preserved-fish"]}},
+    {"id":"zero-capacity","template":"salting","changes":{"capacity":0},"expected":{"batches":0,"limiting":["capacity"]}},
+    {"id":"closed-season","template":"salting","changes":{"seasonLimit":0},"expected":{"batches":0,"limiting":["season"]}},
+    {"id":"no-work","template":"salting","changes":{"workAvailable":0},"expected":{"batches":0,"limiting":["work"]}},
+    {"id":"work-bound","template":"salting","changes":{"usable":{"fish":40,"salt":8},"workAvailable":3},"expected":{"batches":1,"limiting":["work"]}},
+    {"id":"wood-forty","template":"shipyard","changes":{},"expected":{"batches":4,"limiting":["capacity","input:wood","season","space:boat","work"],"used":{"wood":40},"made":{"boat":4},"lost":{}}},
+    {"id":"wood-in-transit","template":"shipyard","changes":{"usable":{"wood":0},"inTransit":{"wood":40}},"expected":{"batches":0,"limiting":["input:wood"]}},
+    {"id":"wood-received","template":"shipyard","changes":{"inTransit":{"wood":0}},"expected":{"batches":4,"limiting":["capacity","input:wood","season","space:boat","work"]}},
+    {"id":"wood-partly-reserved","template":"shipyard","changes":{"reservedElsewhere":{"wood":10}},"expected":{"batches":3,"limiting":["input:wood"]}},
+    {"id":"missing-other-input","template":"shipyard-fitted","changes":{"usable":{"wood":40,"fittings":0}},"expected":{"batches":0,"limiting":["input:fittings"]}},
+    {"id":"other-input-delivered","template":"shipyard-fitted","changes":{},"expected":{"batches":4,"limiting":["capacity","input:fittings","input:wood","season","space:fitted-boat","work"],"used":{"wood":40,"fittings":4},"made":{"fitted-boat":4},"lost":{}}},
+    {"id":"quarry-no-local-food","template":"quarry","changes":{},"expected":{"batches":3,"limiting":["capacity","resource","season","work"],"made":{"stone":30},"resourceRemaining":5}},
+    {"id":"quarry-deposit-five","template":"quarry","changes":{"resourceAvailable":5},"expected":{"batches":0,"limiting":["resource"],"resourceRemaining":5}},
+    {"id":"quarry-depleted","template":"quarry","changes":{"resourceAvailable":0},"expected":{"batches":0,"limiting":["resource"],"resourceRemaining":0}},
+    {"id":"quarry-no-work","template":"quarry","changes":{"workAvailable":0},"expected":{"batches":0,"limiting":["work"],"resourceRemaining":35}},
+    {"id":"renewable-snapshot","template":"fishery","changes":{},"expected":{"batches":1,"limiting":["resource"],"made":{"fish":10},"resourceRemaining":2}}
+  ],
+  "renewableWitness":{"opening":10,"suppliedGrowth":4,"ceiling":12,"admittedGrowth":2,"preHarvest":12,"harvest":10,"closing":2,"premise":"growth already admitted before production in this supplied snapshot; no general growth law"},
+  "laborWitness":{"cohortId":"cohort-a","memberships":["group-a","group-b"],"authorizedHours":10,"allocations":[{"jobId":"salting","hours":6},{"jobId":"quarry","hours":4}],"conflictingHours":5},
+  "timeWitness":{"arrival":{"tick":1,"phase":2},"transformation":{"tick":1,"phase":6},"departureTooEarly":{"tick":1,"phase":5},"departureNext":{"tick":2,"phase":5}},
+  "negative":[
+    {"id":"unknown-good","line":{"goodId":"unknown","unit":"kg","quantity":1},"reason":"unknown-good"},
+    {"id":"wrong-unit","line":{"goodId":"wood","unit":"piece","quantity":1},"reason":"unit-mismatch"},
+    {"id":"zero-input","line":{"goodId":"wood","unit":"kg","quantity":0},"reason":"invalid-quantity"},
+    {"id":"negative-input","line":{"goodId":"wood","unit":"kg","quantity":-1},"reason":"invalid-quantity"},
+    {"id":"fractional-input","line":{"goodId":"wood","unit":"kg","quantity":0.5},"reason":"invalid-quantity"},
+    {"id":"unsafe-input","line":{"goodId":"wood","unit":"kg","quantity":9007199254740992},"reason":"invalid-quantity"},
+    {"id":"over-reservation","usable":10,"reserved":11,"reason":"invalid-reservation"},
+    {"id":"negative-capacity","capacity":-1,"reason":"invalid-capacity"}
+  ],
+  "overflowWitness":{"batches":9007199254740991,"quantityPerBatch":10,"exactQuantity":"90071992547409910"},
+  "pendingExecution":{"status":"not-exercised","checks":["actual produce and rollback across input, labor, resource and output ledger","resource growth law and shared capacity scheduling","versioned commands, authority, replay and integration","local food coverage and consumption in 119d/122"]}
+}

@@ -832,6 +832,8 @@ desk('summary');render();
   for(const r of ports.step(state).rows)ui('stop').add(new Option(r.title,r.key));
   const options=()=>({tax:+ui('tax').value,preserve:+ui('preserve').value,aid:ui('aid').value,
     imports:ui('imports').value==='yes',relief:ui('relief').value==='yes',badHarvest:ui('harvest').value==='bad',
+    mixed:ui('source').value==='mixed',land:!['land','both'].includes(ui('ban').value),
+    sea:!['sea','both'].includes(ui('ban').value),
     release:ui('release').value==='yes',route:ui('route').value==='yes',stop:ui('stop').value});
   function paint(){
     const policy=options(),plan=ports.step(state,policy);
@@ -841,6 +843,14 @@ desk('summary');render();
       const active=btn.dataset.port===tab;
       btn.setAttribute('aria-pressed',String(active));ui(btn.dataset.port).hidden=!active;
     }
+    ui('embargo').hidden=!policy.mixed;
+    ui('supply').innerHTML=lines([
+      ['Mineral en reserva',plan.goods.ore.open+' kg'],
+      ['Extracción prevista',plan.goods.ore.made+' kg'],
+      ['Entrada por tierra / mar',plan.cargo.land+' / '+plan.cargo.sea+' kg'],
+      ['Hierro previsto',plan.goods.iron.made+' / 40 kg'],
+      ['Puestos en la ferrería',plan.rows.find(row=>row.key==='iron').jobs+' / 6'],
+      ['Objetivo local del mes siguiente',plan.state.orePlan+' kg']]);
     ui('risk').textContent='Plan de '+date(state.month)+' · '+plan.reason;
     ui('plan').innerHTML=lines([['Caja inicial del astillero',fmt(state.cash.yard)+' u'],
       ['Roble necesario de Sakana',plan.shortage+' kg'],['Financiación que falta',plan.gap+' u'],
@@ -919,6 +929,7 @@ desk('summary');render();
     portClock.pause();
     state=ports.start();last=null;
     for(const k of ['tax','preserve','stop','aid'])ui(k).value=ports.defaults[k];
+    ui('source').value='local';ui('ban').value='none';
     ui('route').value='yes';ui('release').value='no';
     history=[];ui('harvest').value='normal';ui('imports').value='yes';ui('relief').value='no';
     ui('message').textContent='Ensayo reiniciado';paint();

@@ -1,0 +1,61 @@
+{
+  "id": "inventory-119a",
+  "version": 1,
+  "rules": "physical-ledger-proposal-v1",
+  "seed": 119,
+  "date": "2026-01-15",
+  "goods": [
+    {"id":"fish","unit":"kg","category":"food","massG":1000,"loadG":1000,"expiry":"dated","nutrients":{"kcal":1000,"proteinG":200}},
+    {"id":"grain","unit":"kg","category":"food","massG":1000,"loadG":1000,"expiry":"dated-or-open","nutrients":{"kcal":3000,"proteinG":100}},
+    {"id":"brine","unit":"l","category":"input","massG":1200,"loadG":1500,"expiry":"open","nutrients":null},
+    {"id":"tool","unit":"piece","category":"equipment","massG":2500,"loadG":3000,"expiry":"open","nutrients":null},
+    {"id":"chip-batch","unit":"batch","category":"manufactured","massG":2000000,"loadG":2000000,"expiry":"open","nutrients":null}
+  ],
+  "externalRefs": {"locations":["location-a"],"operators":["owner-a","owner-b","warehouse-op"]},
+  "inventories": [{"id":"store-a","locationId":"location-a","custodianId":"warehouse-op"}],
+  "lots": [
+    {"id":"lot-b","inventoryId":"store-a","ownerId":"owner-a","goodId":"fish","quantity":4,"received":"2026-01-08","expires":"2026-01-22"},
+    {"id":"lot-expired","inventoryId":"store-a","ownerId":"owner-a","goodId":"fish","quantity":3,"received":"2026-01-01","expires":"2026-01-15"},
+    {"id":"lot-later","inventoryId":"store-a","ownerId":"owner-a","goodId":"fish","quantity":5,"received":"2026-01-08","expires":"2026-01-29"},
+    {"id":"lot-a","inventoryId":"store-a","ownerId":"owner-a","goodId":"fish","quantity":7,"received":"2026-01-08","expires":"2026-01-22"},
+    {"id":"lot-other","inventoryId":"store-a","ownerId":"owner-b","goodId":"fish","quantity":6,"received":"2026-01-08","expires":"2026-01-16"},
+    {"id":"grain-open","inventoryId":"store-a","ownerId":"owner-a","goodId":"grain","quantity":2,"received":"2026-01-01","expires":null},
+    {"id":"grain-dated","inventoryId":"store-a","ownerId":"owner-a","goodId":"grain","quantity":2,"received":"2026-01-08","expires":"2026-01-29"}
+  ],
+  "reservations": [{"id":"hold-a","inventoryId":"store-a","ownerId":"owner-a","beneficiaryId":"owner-a","purpose":"fixture-order","goodId":"fish","activeQuantity":2,"allocations":[{"lotId":"lot-a","quantity":2}]}],
+  "oracles": {
+    "ownerA": {"physicalBeforeExpiry":19,"expired":3,"usableAfterExpiry":16,"reserved":2,"freeAfterExpiry":14,"fefo":["lot-a","lot-b","lot-later"],"request":8,"allocation":[{"lotId":"lot-a","quantity":5},{"lotId":"lot-b","quantity":3}]},
+    "ownerB": {"physical":6,"fefo":["lot-other"]},
+    "grainOrder": ["grain-dated","grain-open"],
+    "conversion": [
+      {"goodId":"fish","quantity":2,"unit":"kg","massG":2000,"loadG":2000},
+      {"goodId":"brine","quantity":3,"unit":"l","massG":3600,"loadG":4500},
+      {"goodId":"tool","quantity":2,"unit":"piece","massG":5000,"loadG":6000},
+      {"goodId":"chip-batch","quantity":1,"unit":"batch","massG":2000000,"loadG":2000000}
+    ],
+    "capacity": {"lines":[{"goodId":"brine","quantity":3},{"goodId":"tool","quantity":2}],"massG":8600,"loadG":10500,"capacityKg":10,"fits":false},
+    "quantityCases": [
+      {"id":"zero-balance","quantity":0,"unit":"kg","goodId":"fish","operation":false,"valid":true},
+      {"id":"zero-operation","quantity":0,"unit":"kg","goodId":"fish","operation":true,"valid":false},
+      {"id":"positive-operation","quantity":1,"unit":"kg","goodId":"fish","operation":true,"valid":true},
+      {"id":"negative","quantity":-1,"unit":"kg","goodId":"fish","operation":true,"valid":false},
+      {"id":"fraction","quantity":0.5,"unit":"kg","goodId":"fish","operation":true,"valid":false},
+      {"id":"wrong-unit","quantity":1,"unit":"l","goodId":"fish","operation":true,"valid":false},
+      {"id":"unknown-good","quantity":1,"unit":"kg","goodId":"missing","operation":true,"valid":false},
+      {"id":"max-safe","quantity":9007199254740991,"unit":"kg","goodId":"fish","operation":true,"valid":true},
+      {"id":"overflow","quantity":9007199254740992,"unit":"kg","goodId":"fish","operation":true,"valid":false}
+    ],
+    "loss": {"rateBp":1000,"denominator":10000,"exposures":[3,3,4],"expectedLost":[0,0,1],"expectedResidual":[3000,6000,0],"withoutResidual":0,"totalLost":1},
+    "lossBoundaries": [
+      {"quantity":4,"rateBp":0,"residual":0,"lost":0,"nextResidual":0},
+      {"quantity":4,"rateBp":10000,"residual":0,"lost":4,"nextResidual":0},
+      {"quantity":0,"rateBp":1000,"residual":6000,"lost":0,"nextResidual":6000}
+    ]
+  },
+  "pendingExecution": [
+    "reserve/release idempotency, active allocation validation and no stock change",
+    "withdraw and receive with transit custody, atomic multi-good movement",
+    "produce/consume/expiry with causal movements, overflow and no RNG change on rejection",
+    "approved lot splitting, residual migration, storage and replay"
+  ]
+}

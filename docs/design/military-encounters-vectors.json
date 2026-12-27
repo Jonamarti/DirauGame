@@ -1,0 +1,1169 @@
+{
+  "version": "mil-encounters-v1",
+  "contactBase": {
+    "world": "world-a",
+    "geometry": "geo-a",
+    "from": 0,
+    "to": 60,
+    "exact": [
+      119,
+      2
+    ],
+    "evidence": true,
+    "eligible": true
+  },
+  "contact": [
+    [
+      "fraction",
+      {},
+      60
+    ],
+    [
+      "exact",
+      {
+        "exact": [
+          60,
+          1
+        ]
+      },
+      60
+    ],
+    [
+      "left-exclusive",
+      {
+        "exact": [
+          0,
+          1
+        ]
+      },
+      null
+    ],
+    [
+      "beyond",
+      {
+        "exact": [
+          121,
+          2
+        ]
+      },
+      null
+    ],
+    [
+      "no-evidence",
+      {
+        "evidence": false
+      },
+      null
+    ],
+    [
+      "not-eligible",
+      {
+        "eligible": false
+      },
+      null
+    ],
+    [
+      "wrong-world",
+      {
+        "world": "world-b"
+      },
+      null
+    ],
+    [
+      "stale-geometry",
+      {
+        "geometry": "geo-old"
+      },
+      null
+    ],
+    [
+      "zero-denominator",
+      {
+        "exact": [
+          1,
+          0
+        ]
+      },
+      null
+    ],
+    [
+      "negative-time",
+      {
+        "exact": [
+          -1,
+          1
+        ]
+      },
+      null
+    ],
+    [
+      "fractional-time",
+      {
+        "to": 60.5
+      },
+      null
+    ],
+    [
+      "empty-window",
+      {
+        "from": 60
+      },
+      null
+    ],
+    [
+      "safe-limit",
+      {
+        "from": 9007199254740990,
+        "to": 9007199254740991,
+        "exact": [
+          9007199254740991,
+          1
+        ]
+      },
+      9007199254740991
+    ]
+  ],
+  "roster": [
+    {
+      "id": "p-a",
+      "parent": "cohort-a",
+      "n": 9,
+      "person": null,
+      "key": "farmer-novice"
+    },
+    {
+      "id": "p-b",
+      "parent": "cohort-a",
+      "n": 1,
+      "person": "person-b",
+      "key": "artisan-veteran"
+    },
+    {
+      "id": "p-c",
+      "parent": "cohort-a",
+      "n": 4,
+      "person": null,
+      "key": "artisan-novice"
+    }
+  ],
+  "membership": [
+    [
+      "disjoint",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "p-a",
+          9
+        ],
+        [
+          "e-a",
+          "p-b",
+          1
+        ],
+        [
+          "e-b",
+          "p-c",
+          4
+        ]
+      ],
+      "valid"
+    ],
+    [
+      "same-parent-disjoint",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "p-a",
+          9
+        ],
+        [
+          "e-b",
+          "p-c",
+          4
+        ]
+      ],
+      "valid"
+    ],
+    [
+      "same-partition-twice",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "p-a",
+          9
+        ],
+        [
+          "e-b",
+          "p-a",
+          9
+        ]
+      ],
+      "overlap"
+    ],
+    [
+      "duplicate-membership",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "p-b",
+          1
+        ],
+        [
+          "e-a",
+          "p-b",
+          1
+        ]
+      ],
+      "overlap"
+    ],
+    [
+      "unknown-partition",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "missing",
+          1
+        ]
+      ],
+      "reference"
+    ],
+    [
+      "partial-without-split",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "p-a",
+          8
+        ]
+      ],
+      "quantity"
+    ],
+    [
+      "zero",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "p-a",
+          0
+        ]
+      ],
+      "quantity"
+    ],
+    [
+      "no-certification",
+      false,
+      [],
+      [
+        [
+          "e-a",
+          "p-a",
+          9
+        ]
+      ],
+      "uncertified"
+    ],
+    [
+      "alias-profile",
+      true,
+      [
+        {
+          "id": "p-d",
+          "parent": "cohort-b",
+          "n": 1,
+          "person": "person-b",
+          "key": "artisan-veteran"
+        }
+      ],
+      [
+        [
+          "e-a",
+          "p-b",
+          1
+        ],
+        [
+          "e-b",
+          "p-d",
+          1
+        ]
+      ],
+      "profile-overlap"
+    ],
+    [
+      "unknown-encounter",
+      true,
+      [],
+      [
+        [
+          "e-c",
+          "p-a",
+          9
+        ]
+      ],
+      "reference"
+    ],
+    [
+      "fraction",
+      true,
+      [],
+      [
+        [
+          "e-a",
+          "p-a",
+          9.5
+        ]
+      ],
+      "quantity"
+    ]
+  ],
+  "outcomeBase": {
+    "initial": [
+      "p-a",
+      "p-b"
+    ],
+    "rows": [
+      [
+        "p-a",
+        2,
+        "farmer-novice",
+        null,
+        "deceased",
+        "none",
+        null
+      ],
+      [
+        "p-a",
+        3,
+        "farmer-novice",
+        null,
+        "recoverable",
+        "separated",
+        null
+      ],
+      [
+        "p-a",
+        4,
+        "farmer-novice",
+        null,
+        "uninjured",
+        "separated",
+        null
+      ],
+      [
+        "p-b",
+        1,
+        "artisan-veteran",
+        "person-b",
+        "uninjured",
+        "separated",
+        null
+      ]
+    ]
+  },
+  "outcome": [
+    [
+      "ten-person-accounting",
+      [],
+      {
+        "initial": 10,
+        "deceased": 2,
+        "survivors": 8,
+        "wounded": 3,
+        "uninjured": 5,
+        "active": 0,
+        "surrendered": 0,
+        "held": 0,
+        "separated": 8
+      }
+    ],
+    [
+      "withdrawal-preserves-life",
+      [
+        [
+          [
+            "rows"
+          ],
+          [
+            [
+              "p-a",
+              9,
+              "farmer-novice",
+              null,
+              "uninjured",
+              "separated",
+              null
+            ],
+            [
+              "p-b",
+              1,
+              "artisan-veteran",
+              "person-b",
+              "uninjured",
+              "separated",
+              null
+            ]
+          ]
+        ]
+      ],
+      {
+        "initial": 10,
+        "deceased": 0,
+        "survivors": 10,
+        "wounded": 0,
+        "uninjured": 10,
+        "active": 0,
+        "surrendered": 0,
+        "held": 0,
+        "separated": 10
+      }
+    ],
+    [
+      "surrender-not-capture",
+      [
+        [
+          [
+            "rows",
+            2,
+            5
+          ],
+          "surrendered"
+        ]
+      ],
+      {
+        "initial": 10,
+        "deceased": 2,
+        "survivors": 8,
+        "wounded": 3,
+        "uninjured": 5,
+        "active": 0,
+        "surrendered": 4,
+        "held": 0,
+        "separated": 4
+      }
+    ],
+    [
+      "confirmed-custody",
+      [
+        [
+          [
+            "rows",
+            2,
+            5
+          ],
+          "held"
+        ],
+        [
+          [
+            "rows",
+            2,
+            6
+          ],
+          "custody-a"
+        ]
+      ],
+      {
+        "initial": 10,
+        "deceased": 2,
+        "survivors": 8,
+        "wounded": 3,
+        "uninjured": 5,
+        "active": 0,
+        "surrendered": 0,
+        "held": 4,
+        "separated": 4
+      }
+    ],
+    [
+      "still-separating",
+      [
+        [
+          [
+            "rows",
+            2,
+            5
+          ],
+          "separating"
+        ]
+      ],
+      {
+        "initial": 10,
+        "deceased": 2,
+        "survivors": 8,
+        "wounded": 3,
+        "uninjured": 5,
+        "active": 4,
+        "surrendered": 0,
+        "held": 0,
+        "separated": 4
+      }
+    ],
+    [
+      "lasting-injury",
+      [
+        [
+          [
+            "rows",
+            1,
+            4
+          ],
+          "lasting"
+        ]
+      ],
+      {
+        "initial": 10,
+        "deceased": 2,
+        "survivors": 8,
+        "wounded": 3,
+        "uninjured": 5,
+        "active": 0,
+        "surrendered": 0,
+        "held": 0,
+        "separated": 8
+      }
+    ],
+    [
+      "missing-person",
+      [
+        [
+          [
+            "rows",
+            3,
+            3
+          ],
+          null
+        ]
+      ],
+      "profile"
+    ],
+    [
+      "invented-person",
+      [
+        [
+          [
+            "rows",
+            2,
+            3
+          ],
+          "person-x"
+        ]
+      ],
+      "profile"
+    ],
+    [
+      "changed-correlation",
+      [
+        [
+          [
+            "rows",
+            1,
+            2
+          ],
+          "artisan-veteran"
+        ]
+      ],
+      "joint-key"
+    ],
+    [
+      "missing-count",
+      [
+        [
+          [
+            "rows",
+            1,
+            1
+          ],
+          2
+        ]
+      ],
+      "conservation"
+    ],
+    [
+      "extra-count",
+      [
+        [
+          [
+            "rows",
+            1,
+            1
+          ],
+          4
+        ]
+      ],
+      "conservation"
+    ],
+    [
+      "zero-row",
+      [
+        [
+          [
+            "rows",
+            1,
+            1
+          ],
+          0
+        ]
+      ],
+      "quantity"
+    ],
+    [
+      "negative-count",
+      [
+        [
+          [
+            "rows",
+            1,
+            1
+          ],
+          -1
+        ]
+      ],
+      "quantity"
+    ],
+    [
+      "unknown-source",
+      [
+        [
+          [
+            "rows",
+            1,
+            0
+          ],
+          "missing"
+        ]
+      ],
+      "reference"
+    ],
+    [
+      "dead-still-engaged",
+      [
+        [
+          [
+            "rows",
+            0,
+            5
+          ],
+          "engaged"
+        ]
+      ],
+      "state"
+    ],
+    [
+      "living-none",
+      [
+        [
+          [
+            "rows",
+            2,
+            5
+          ],
+          "none"
+        ]
+      ],
+      "state"
+    ],
+    [
+      "held-without-custody",
+      [
+        [
+          [
+            "rows",
+            2,
+            5
+          ],
+          "held"
+        ]
+      ],
+      "custody"
+    ],
+    [
+      "surrender-with-custody",
+      [
+        [
+          [
+            "rows",
+            2,
+            5
+          ],
+          "surrendered"
+        ],
+        [
+          [
+            "rows",
+            2,
+            6
+          ],
+          "custody-a"
+        ]
+      ],
+      "custody"
+    ],
+    [
+      "unknown-injury",
+      [
+        [
+          [
+            "rows",
+            1,
+            4
+          ],
+          "unknown"
+        ]
+      ],
+      "state"
+    ],
+    [
+      "duplicate-initial",
+      [
+        [
+          [
+            "initial"
+          ],
+          [
+            "p-a",
+            "p-a",
+            "p-b"
+          ]
+        ]
+      ],
+      "reference"
+    ]
+  ],
+  "lifecycle": [
+    [
+      "ongoing",
+      "present",
+      false,
+      false,
+      false,
+      false,
+      "active"
+    ],
+    [
+      "withdrawal-not-separation",
+      "present",
+      true,
+      false,
+      false,
+      false,
+      "separating"
+    ],
+    [
+      "missing-observation",
+      "unknown",
+      false,
+      false,
+      false,
+      false,
+      "await-evidence"
+    ],
+    [
+      "absent-unconfirmed",
+      "absent",
+      true,
+      false,
+      false,
+      false,
+      "separating"
+    ],
+    [
+      "separation-confirmed",
+      "absent",
+      true,
+      true,
+      false,
+      false,
+      "closing"
+    ],
+    [
+      "closed",
+      "absent",
+      true,
+      true,
+      false,
+      true,
+      "closed"
+    ],
+    [
+      "authorized-cessation",
+      "present",
+      false,
+      false,
+      true,
+      false,
+      "closing"
+    ],
+    [
+      "cessation-reconciled",
+      "present",
+      false,
+      false,
+      true,
+      true,
+      "closed"
+    ],
+    [
+      "contradiction",
+      "present",
+      true,
+      true,
+      false,
+      false,
+      "invalid"
+    ],
+    [
+      "premature-close",
+      "present",
+      false,
+      false,
+      false,
+      true,
+      "invalid"
+    ],
+    [
+      "invalid-contact",
+      "other",
+      false,
+      false,
+      false,
+      false,
+      "invalid"
+    ]
+  ],
+  "signals": [
+    [
+      "normal",
+      2500,
+      2000,
+      "normal"
+    ],
+    [
+      "low-morale",
+      2499,
+      2000,
+      "review-morale"
+    ],
+    [
+      "low-cohesion",
+      2500,
+      1999,
+      "review-cohesion"
+    ],
+    [
+      "both",
+      0,
+      0,
+      "review-both"
+    ],
+    [
+      "max",
+      10000,
+      10000,
+      "normal"
+    ],
+    [
+      "negative",
+      -1,
+      2000,
+      null
+    ],
+    [
+      "too-high",
+      2500,
+      10001,
+      null
+    ],
+    [
+      "fraction",
+      2500.5,
+      2000,
+      null
+    ],
+    [
+      "unknown",
+      null,
+      2000,
+      null
+    ]
+  ],
+  "batch": [
+    [
+      "ordered",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "p-b",
+          "payload": "result-b"
+        },
+        {
+          "id": "out-a",
+          "at": 60,
+          "phase": 50,
+          "sequence": 0,
+          "partition": "p-a",
+          "payload": "result-a"
+        }
+      ],
+      [
+        "out-a",
+        "out-b"
+      ]
+    ],
+    [
+      "equal-sequence",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "p-b",
+          "payload": "result-b"
+        },
+        {
+          "id": "out-a",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "p-a",
+          "payload": "result-a"
+        }
+      ],
+      [
+        "out-a",
+        "out-b"
+      ]
+    ],
+    [
+      "overlap",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "p-b",
+          "payload": "result-b"
+        },
+        {
+          "id": "out-a",
+          "at": 60,
+          "phase": 50,
+          "sequence": 0,
+          "partition": "p-b",
+          "payload": "result-a"
+        }
+      ],
+      null
+    ],
+    [
+      "duplicate-id",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "p-b",
+          "payload": "result-b"
+        },
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 0,
+          "partition": "p-a",
+          "payload": "result-a"
+        }
+      ],
+      null
+    ],
+    [
+      "wrong-time",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "p-b",
+          "payload": "result-b"
+        },
+        {
+          "id": "out-a",
+          "at": 61,
+          "phase": 50,
+          "sequence": 0,
+          "partition": "p-a",
+          "payload": "result-a"
+        }
+      ],
+      null
+    ],
+    [
+      "wrong-phase",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "p-b",
+          "payload": "result-b"
+        },
+        {
+          "id": "out-a",
+          "at": 60,
+          "phase": 40,
+          "sequence": 0,
+          "partition": "p-a",
+          "payload": "result-a"
+        }
+      ],
+      null
+    ],
+    [
+      "bad-sequence",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": -1,
+          "partition": "p-b",
+          "payload": "result-b"
+        }
+      ],
+      null
+    ],
+    [
+      "empty",
+      [],
+      []
+    ],
+    [
+      "unknown-partition",
+      [
+        {
+          "id": "out-b",
+          "at": 60,
+          "phase": 50,
+          "sequence": 1,
+          "partition": "missing",
+          "payload": "result-b"
+        }
+      ],
+      null
+    ]
+  ],
+  "receipt": [
+    [
+      "new",
+      null,
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-b",
+        "payload": "result-b"
+      },
+      "new"
+    ],
+    [
+      "identical",
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-b",
+        "payload": "result-b"
+      },
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-b",
+        "payload": "result-b"
+      },
+      "replay"
+    ],
+    [
+      "changed-payload",
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-b",
+        "payload": "result-b"
+      },
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-b",
+        "payload": "different"
+      },
+      "conflict"
+    ],
+    [
+      "changed-partition",
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-b",
+        "payload": "result-b"
+      },
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-a",
+        "payload": "result-b"
+      },
+      "conflict"
+    ],
+    [
+      "different-id",
+      {
+        "id": "out-b",
+        "at": 60,
+        "phase": 50,
+        "sequence": 1,
+        "partition": "p-b",
+        "payload": "result-b"
+      },
+      {
+        "id": "out-a",
+        "at": 60,
+        "phase": 50,
+        "sequence": 0,
+        "partition": "p-a",
+        "payload": "result-a"
+      },
+      "new"
+    ]
+  ]
+}

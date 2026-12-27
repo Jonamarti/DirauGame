@@ -1,0 +1,35 @@
+{
+  "id":"exploration-117b-preflight","version":1,"seed":117,
+  "baseFixture":{"file":"exploration-117a.json","blobSha":"42bbc4b666689b35a82a2d6bc62088649f749633"},
+  "dates":["2026-01-01","2026-01-08","2026-01-15","2026-01-22","2026-01-29","2026-02-05","2026-02-12"],
+  "groupRef":"group-A","missionRef":"mission-A-1",
+  "supplyProfile":{"grain":{"unit":"kg","opening":20,"reservedForMission":12,"consumedPerReceipt":3},"tool":{"unit":"piece","opening":3,"reservedForMission":2,"consumedPerReceipt":0}},
+  "columns":{"people":["origin","transit","site"],"goods":["origin","reservedSubset","transit","site","consumed"],"report":["captured","received","published"]},
+  "trace":[
+    {"id":"plan","tick":0,"phase":8,"state":"planned","people":[100,0,0],"grain":[20,0,0,0,0],"tool":[3,0,0,0,0],"report":[0,0,0],"A":[],"B":[]},
+    {"id":"reserve","tick":1,"phase":4,"state":"awaiting-launch","people":[100,0,0],"grain":[20,12,0,0,0],"tool":[3,2,0,0,0],"report":[0,0,0],"A":[],"B":[]},
+    {"id":"depart","tick":1,"phase":5,"state":"outbound","people":[92,8,0],"grain":[8,0,12,0,0],"tool":[1,0,2,0,0],"report":[0,0,0],"A":[],"B":[]},
+    {"id":"eat-out","tick":2,"phase":6,"state":"outbound","people":[92,8,0],"grain":[8,0,9,0,3],"tool":[1,0,2,0,0],"report":[0,0,0],"A":[],"B":[]},
+    {"id":"return-intent","tick":3,"phase":1,"state":"outbound","people":[92,8,0],"grain":[8,0,9,0,3],"tool":[1,0,2,0,0],"report":[0,0,0],"A":[],"B":[]},
+    {"id":"arrive-observe","tick":3,"phase":2,"state":"on-site","people":[92,0,8],"grain":[8,0,0,9,3],"tool":[1,0,0,2,0],"report":[1,0,0],"A":[],"B":[]},
+    {"id":"return-depart","tick":3,"phase":5,"state":"returning","people":[92,8,0],"grain":[8,0,9,0,3],"tool":[1,0,2,0,0],"report":[1,0,0],"A":[],"B":[]},
+    {"id":"eat-back","tick":4,"phase":6,"state":"returning","people":[92,8,0],"grain":[8,0,6,0,6],"tool":[1,0,2,0,0],"report":[1,0,0],"A":[],"B":[]},
+    {"id":"return-arrive","tick":5,"phase":2,"state":"returned","people":[100,0,0],"grain":[14,0,0,0,6],"tool":[3,0,0,0,0],"report":[1,1,0],"A":[],"B":[]},
+    {"id":"before-publish","tick":5,"phase":7,"state":"returned","people":[100,0,0],"grain":[14,0,0,0,6],"tool":[3,0,0,0,0],"report":[1,1,0],"A":[],"B":[]},
+    {"id":"publish","tick":5,"phase":8,"state":"returned","people":[100,0,0],"grain":[14,0,0,0,6],"tool":[3,0,0,0,0],"report":[1,1,1],"A":["observed-F1"],"B":[]}
+  ],
+  "consumptionReceipts":[{"id":"consume-out","causeRef":"eat-out","tick":2,"phase":6,"goodId":"grain","unit":"kg","quantity":3},{"id":"consume-back","causeRef":"eat-back","tick":4,"phase":6,"goodId":"grain","unit":"kg","quantity":3}],
+  "cancelBefore":{"before":"reserve","after":{"state":"cancelled","people":[100,0,0],"grain":[20,0,0,0,0],"tool":[3,0,0,0,0],"report":[0,0,0],"A":[],"B":[]}},
+  "cancelAfter":{"before":"eat-out","after":{"state":"outbound","returnRequested":true,"people":[92,8,0],"grain":[8,0,9,0,3],"tool":[1,0,2,0,0],"report":[0,0,0],"A":[],"B":[]}},
+  "delayedReturn":{"blocked":{"tick":3,"phase":5,"state":"on-site","people":[92,0,8],"grain":[8,0,0,9,3],"tool":[1,0,0,2,0],"report":[1,0,0],"A":[],"B":[]},"nextDeparture":{"tick":4,"phase":5},"nextArrival":{"tick":6,"phase":2},"elapsedTicks":5,"totalM":1700,"premise":"return slot or passage is unavailable in t3, available in t4; additional costs not computed"},
+  "delayedReport":{"physicalReturnTick":5,"observedTick":3,"receivedTick":6,"views":[{"tick":5,"phase":8,"A":[],"B":[]},{"tick":6,"phase":7,"A":[],"B":[]},{"tick":6,"phase":8,"A":["observed-F1"],"B":[]}]},
+  "negative":[
+    {"id":"authority-revoked","before":"reserve","planAuthorized":true,"executionAuthorized":false,"expectedEffect":"none"},
+    {"id":"no-supply","available":11,"required":12,"unit":"kg","expectedEffect":"none"},
+    {"id":"foreign-group","actorId":"B","groupOwner":"A","expectedEffect":"none"},
+    {"id":"invalid-receipt-time","observedTick":3,"receivedTick":2,"expectedEffect":"none"},
+    {"id":"wrong-recipient","recipient":"B","authorizedRecipient":"A","expectedEffect":"none"},
+    {"id":"over-budget-return","distanceM":2000,"elapsedTicks":6,"expectedEffect":"needs-resolution"}
+  ],
+  "pendingExecution":{"status":"not-exercised","checks":["actual authority and atomic departure/cancel/return","material movement and consumption receipts","authorized publication and filtered queries","resource scheduling and runtime regression"]}
+}

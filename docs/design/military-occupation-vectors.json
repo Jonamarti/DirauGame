@@ -1,0 +1,2346 @@
+{
+  "version": "mil-occupation-vectors-v1",
+  "initial": {
+    "version": "mil-occupation-v1",
+    "at": 0,
+    "actors": [
+      "c1",
+      "c2"
+    ],
+    "cells": [
+      {
+        "id": "a",
+        "province": "p",
+        "control": [
+          "c1"
+        ],
+        "title": "c2"
+      },
+      {
+        "id": "b",
+        "province": "p",
+        "control": [],
+        "title": "c2"
+      },
+      {
+        "id": "c",
+        "province": "p",
+        "control": [
+          "c2"
+        ],
+        "title": "c2"
+      }
+    ],
+    "people": [
+      {
+        "id": "g",
+        "n": 4,
+        "cell": "a",
+        "community": "c1",
+        "culture": "culture-1",
+        "citizenship": "citizenship-1",
+        "service": true
+      },
+      {
+        "id": "adm",
+        "n": 2,
+        "cell": "a",
+        "community": "c1",
+        "culture": "culture-1",
+        "citizenship": "citizenship-1",
+        "service": false
+      },
+      {
+        "id": "res-a",
+        "n": 74,
+        "cell": "a",
+        "community": "c2",
+        "culture": "culture-2",
+        "citizenship": "citizenship-2",
+        "service": false
+      },
+      {
+        "id": "res-c",
+        "n": 20,
+        "cell": "c",
+        "community": "c2",
+        "culture": "culture-2",
+        "citizenship": "citizenship-2",
+        "service": false
+      }
+    ],
+    "roles": [
+      {
+        "id": "role-g",
+        "partition": "g",
+        "actor": "c1",
+        "cell": "a",
+        "kind": "presence",
+        "n": 4,
+        "certified": true
+      },
+      {
+        "id": "role-a",
+        "partition": "adm",
+        "actor": "c1",
+        "cell": "a",
+        "kind": "administration",
+        "n": 2,
+        "certified": true
+      }
+    ],
+    "rights": [
+      {
+        "id": "right-b",
+        "holder": "c1",
+        "cell": "b",
+        "purpose": "seasonal-use",
+        "from": 0,
+        "until": 50
+      }
+    ],
+    "episode": {
+      "id": "episode-a",
+      "actor": "c1",
+      "cell": "a",
+      "from": 0,
+      "until": null,
+      "status": "active",
+      "roles": [
+        "role-g",
+        "role-a"
+      ],
+      "basis": "occupation-witness"
+    },
+    "stock": 20,
+    "cash": 100,
+    "spent": 0,
+    "consumed": 0,
+    "shortfall": 0,
+    "settledUntil": 0,
+    "receipts": [],
+    "applied": [],
+    "sequence": 0
+  },
+  "snapshots": [
+    {
+      "id": "baseline",
+      "changes": [],
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "disputed-a",
+      "changes": [
+        {
+          "path": [
+            "cells",
+            0,
+            "control"
+          ],
+          "value": [
+            "c2",
+            "c1"
+          ]
+        }
+      ],
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "disputed:c1,c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "enclave-right-is-not-title",
+      "changes": [
+        {
+          "path": [
+            "rights",
+            0,
+            "purpose"
+          ],
+          "value": "base"
+        }
+      ],
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "empty-cell-no-implicit-control",
+      "changes": [
+        {
+          "path": [
+            "rights"
+          ],
+          "value": []
+        }
+      ],
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "no-military-title-inference",
+      "changes": [
+        {
+          "path": [
+            "cells",
+            0,
+            "control"
+          ],
+          "value": []
+        }
+      ],
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "none",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "civil-identity-unchanged-with-title",
+      "changes": [
+        {
+          "path": [
+            "cells",
+            0,
+            "title"
+          ],
+          "value": "c1"
+        }
+      ],
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c1",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "bad-title-ref",
+      "changes": [
+        {
+          "path": [
+            "cells",
+            0,
+            "title"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "territorial-reference"
+    },
+    {
+      "id": "bad-control-ref",
+      "changes": [
+        {
+          "path": [
+            "cells",
+            0,
+            "control"
+          ],
+          "value": [
+            "missing"
+          ]
+        }
+      ],
+      "expected": "territorial-reference"
+    },
+    {
+      "id": "duplicate-control-holder",
+      "changes": [
+        {
+          "path": [
+            "cells",
+            0,
+            "control"
+          ],
+          "value": [
+            "c1",
+            "c1"
+          ]
+        }
+      ],
+      "expected": "territorial-reference"
+    },
+    {
+      "id": "duplicate-person-partition",
+      "changes": [
+        {
+          "path": [
+            "people",
+            1,
+            "id"
+          ],
+          "value": "g"
+        }
+      ],
+      "expected": "duplicate-id"
+    },
+    {
+      "id": "unknown-position",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "cell"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "population-reference"
+    },
+    {
+      "id": "fractional-population",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "n"
+          ],
+          "value": 1.5
+        }
+      ],
+      "expected": "population-quantity"
+    },
+    {
+      "id": "empty-population-row",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "n"
+          ],
+          "value": 0
+        }
+      ],
+      "expected": "population-quantity"
+    },
+    {
+      "id": "role-overcount",
+      "changes": [
+        {
+          "path": [
+            "roles",
+            0,
+            "n"
+          ],
+          "value": 5
+        }
+      ],
+      "expected": "role-partition"
+    },
+    {
+      "id": "role-wrong-location",
+      "changes": [
+        {
+          "path": [
+            "roles",
+            0,
+            "cell"
+          ],
+          "value": "b"
+        }
+      ],
+      "expected": "role-partition"
+    },
+    {
+      "id": "role-wrong-actor",
+      "changes": [
+        {
+          "path": [
+            "roles",
+            0,
+            "actor"
+          ],
+          "value": "c2"
+        }
+      ],
+      "expected": "role-partition"
+    },
+    {
+      "id": "role-unconfirmed",
+      "changes": [
+        {
+          "path": [
+            "roles",
+            0,
+            "certified"
+          ],
+          "value": false
+        }
+      ],
+      "expected": "role-partition"
+    },
+    {
+      "id": "role-double-count",
+      "changes": [
+        {
+          "path": [
+            "roles",
+            1,
+            "partition"
+          ],
+          "value": "g"
+        },
+        {
+          "path": [
+            "roles",
+            1,
+            "n"
+          ],
+          "value": 4
+        }
+      ],
+      "expected": "role-overlap"
+    },
+    {
+      "id": "role-not-service",
+      "changes": [
+        {
+          "path": [
+            "people",
+            0,
+            "service"
+          ],
+          "value": false
+        }
+      ],
+      "expected": "role-partition"
+    },
+    {
+      "id": "unassigned-role",
+      "changes": [
+        {
+          "path": [
+            "episode",
+            "roles"
+          ],
+          "value": [
+            "role-g"
+          ]
+        }
+      ],
+      "expected": "episode-reference"
+    },
+    {
+      "id": "unknown-right-holder",
+      "changes": [
+        {
+          "path": [
+            "rights",
+            0,
+            "holder"
+          ],
+          "value": "missing"
+        }
+      ],
+      "expected": "right-reference"
+    },
+    {
+      "id": "invalid-right-window",
+      "changes": [
+        {
+          "path": [
+            "rights",
+            0,
+            "until"
+          ],
+          "value": 0
+        }
+      ],
+      "expected": "right-reference"
+    },
+    {
+      "id": "negative-stock",
+      "changes": [
+        {
+          "path": [
+            "stock"
+          ],
+          "value": -1
+        }
+      ],
+      "expected": "account-range"
+    },
+    {
+      "id": "fractional-cash",
+      "changes": [
+        {
+          "path": [
+            "cash"
+          ],
+          "value": 1.5
+        }
+      ],
+      "expected": "account-range"
+    }
+  ],
+  "chain": [
+    {
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 14,
+        "cash": 96,
+        "spent": 4,
+        "consumed": 6,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "replay",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 14,
+        "cash": 96,
+        "spent": 4,
+        "consumed": 6,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 5,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "conflict",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 14,
+        "cash": 96,
+        "spent": 4,
+        "consumed": 6,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "alias-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "duplicate-root",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 14,
+        "cash": 96,
+        "spent": 4,
+        "consumed": 6,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-supply-2-rejected-4",
+        "root": "cause-supply-2-rejected-4",
+        "at": 20,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 10,
+        "to": 20,
+        "due": 4,
+        "confirmed": 4,
+        "paid": 2,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-2",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "duplicate-receipt",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 14,
+        "cash": 96,
+        "spent": 4,
+        "consumed": 6,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-cease-rejected-5",
+        "root": "cause-cease-rejected-5",
+        "at": 20,
+        "kind": "cease",
+        "episode": "episode-a",
+        "certified": true,
+        "releaseRefs": [
+          "role-g",
+          "role-a"
+        ],
+        "releaseReceipt": "release-1",
+        "settlementThrough": 20,
+        "sequence": 1
+      },
+      "status": "unsettled",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 14,
+        "cash": 96,
+        "spent": 4,
+        "consumed": 6,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-supply-2",
+        "root": "cause-supply-2",
+        "at": 20,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 10,
+        "to": 20,
+        "due": 4,
+        "confirmed": 4,
+        "paid": 2,
+        "goodsReceipt": "goods-2",
+        "cashReceipt": "cash-2",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-cease",
+        "root": "cause-cease",
+        "at": 20,
+        "kind": "cease",
+        "episode": "episode-a",
+        "certified": true,
+        "releaseRefs": [
+          "role-g",
+          "role-a"
+        ],
+        "releaseReceipt": "release-1",
+        "settlementThrough": 20,
+        "sequence": 1
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-after",
+        "root": "cause-after",
+        "at": 22,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 20,
+        "to": 22,
+        "due": 4,
+        "confirmed": 4,
+        "paid": 2,
+        "goodsReceipt": "goods-3",
+        "cashReceipt": "cash-3",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "inactive-episode",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "replay",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-control-rejected-10",
+        "root": "cause-control-rejected-10",
+        "at": 30,
+        "kind": "control",
+        "cell": "a",
+        "holders": [
+          "c2"
+        ],
+        "certified": false,
+        "ownerReceipt": "control-1",
+        "sequence": 0
+      },
+      "status": "uncertified",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-control",
+        "root": "cause-control",
+        "at": 30,
+        "kind": "control",
+        "cell": "a",
+        "holders": [
+          "c2"
+        ],
+        "certified": true,
+        "ownerReceipt": "control-1",
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-title-rejected-12",
+        "root": "cause-title-rejected-12",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c2",
+        "to": "c1",
+        "revision": 1,
+        "termRevision": 1,
+        "accepted": true,
+        "applied": false,
+        "certified": true,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "title-not-applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-title-rejected-13",
+        "root": "cause-title-rejected-13",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c2",
+        "to": "c1",
+        "revision": 1,
+        "termRevision": 2,
+        "accepted": true,
+        "applied": true,
+        "certified": true,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "title-not-applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-title-rejected-14",
+        "root": "cause-title-rejected-14",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c1",
+        "to": "c1",
+        "revision": 1,
+        "termRevision": 1,
+        "accepted": true,
+        "applied": true,
+        "certified": true,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "title-not-applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-title",
+        "root": "cause-title",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c2",
+        "to": "c1",
+        "revision": 1,
+        "termRevision": 1,
+        "accepted": true,
+        "applied": true,
+        "certified": true,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c1",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-cease",
+        "root": "cause-cease",
+        "at": 20,
+        "kind": "cease",
+        "episode": "episode-a",
+        "certified": true,
+        "releaseRefs": [
+          "role-g",
+          "role-a"
+        ],
+        "releaseReceipt": "release-1",
+        "settlementThrough": 20,
+        "sequence": 1
+      },
+      "status": "replay",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c1",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    },
+    {
+      "event": {
+        "id": "e-duplicate-key",
+        "root": "cause-duplicate-key",
+        "at": 40,
+        "kind": "control",
+        "cell": "a",
+        "holders": [
+          "c2"
+        ],
+        "certified": true,
+        "ownerReceipt": "control-2",
+        "sequence": 0
+      },
+      "status": "time",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 0,
+        "presence": 0,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c1",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "ended",
+        "stock": 10,
+        "cash": 94,
+        "spent": 6,
+        "consumed": 10,
+        "shortfall": 2
+      }
+    }
+  ],
+  "isolated": [
+    {
+      "id": "supply-unconfirmed",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": false,
+        "sequence": 0
+      },
+      "status": "uncertified"
+    },
+    {
+      "id": "over-demand",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 9,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "supply-range"
+    },
+    {
+      "id": "over-stock",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 21,
+        "confirmed": 21,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "supply-range"
+    },
+    {
+      "id": "over-cash",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 101,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "supply-range"
+    },
+    {
+      "id": "negative-amount",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": -1,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "supply-range"
+    },
+    {
+      "id": "fractional-amount",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 0.5,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "supply-range"
+    },
+    {
+      "id": "gap-interval",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 1,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "interval"
+    },
+    {
+      "id": "future-interval",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 11,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "interval"
+    },
+    {
+      "id": "wrong-episode",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "missing",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "inactive-episode"
+    },
+    {
+      "id": "receipt-required",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": null,
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "receipt"
+    },
+    {
+      "id": "receipt-role-conflict",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "goods-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "duplicate-receipt"
+    },
+    {
+      "id": "no-confirmed-consumption",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 0,
+        "paid": 0,
+        "goodsReceipt": null,
+        "cashReceipt": null,
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 8
+      }
+    },
+    {
+      "id": "free-care-no-money",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 0,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": null,
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 14,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 6,
+        "shortfall": 2
+      }
+    },
+    {
+      "id": "wrong-receipt-with-zero",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 0,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "receipt"
+    },
+    {
+      "id": "future-control-no-title",
+      "event": {
+        "id": "e-control",
+        "root": "cause-control",
+        "at": 30,
+        "kind": "control",
+        "cell": "a",
+        "holders": [
+          "c2"
+        ],
+        "certified": true,
+        "ownerReceipt": "control-1",
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "control-multiple-holders",
+      "event": {
+        "id": "e-control",
+        "root": "cause-control",
+        "at": 30,
+        "kind": "control",
+        "cell": "a",
+        "holders": [
+          "c2",
+          "c1"
+        ],
+        "certified": true,
+        "ownerReceipt": "control-1",
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "disputed:c1,c2",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c2",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 0,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "control-bad-ref",
+      "event": {
+        "id": "e-control",
+        "root": "cause-control",
+        "at": 30,
+        "kind": "control",
+        "cell": "missing",
+        "holders": [
+          "c2"
+        ],
+        "certified": true,
+        "ownerReceipt": "control-1",
+        "sequence": 0
+      },
+      "status": "control-reference"
+    },
+    {
+      "id": "control-duplicate",
+      "event": {
+        "id": "e-control",
+        "root": "cause-control",
+        "at": 30,
+        "kind": "control",
+        "cell": "a",
+        "holders": [
+          "c1",
+          "c1"
+        ],
+        "certified": true,
+        "ownerReceipt": "control-1",
+        "sequence": 0
+      },
+      "status": "control-reference"
+    },
+    {
+      "id": "title-only-does-not-control",
+      "event": {
+        "id": "e-title",
+        "root": "cause-title",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c2",
+        "to": "c1",
+        "revision": 1,
+        "termRevision": 1,
+        "accepted": true,
+        "applied": true,
+        "certified": true,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "applied",
+      "expected": {
+        "population": 100,
+        "byCell": [
+          80,
+          0,
+          20
+        ],
+        "byCulture": [
+          6,
+          94
+        ],
+        "byCitizenship": [
+          6,
+          94
+        ],
+        "mobilized": 4,
+        "staff": 2,
+        "presence": 4,
+        "control": [
+          "c1",
+          "none",
+          "c2"
+        ],
+        "title": [
+          "c1",
+          "c2",
+          "c2"
+        ],
+        "exclusiveC1": 1,
+        "episode": "active",
+        "stock": 20,
+        "cash": 100,
+        "spent": 0,
+        "consumed": 0,
+        "shortfall": 0
+      }
+    },
+    {
+      "id": "title-accepted-only",
+      "event": {
+        "id": "e-title",
+        "root": "cause-title",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c2",
+        "to": "c1",
+        "revision": 1,
+        "termRevision": 1,
+        "accepted": true,
+        "applied": false,
+        "certified": true,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "title-not-applied"
+    },
+    {
+      "id": "wrong-authority-title",
+      "event": {
+        "id": "e-title",
+        "root": "cause-title",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c2",
+        "to": "c1",
+        "revision": 1,
+        "termRevision": 1,
+        "accepted": true,
+        "applied": true,
+        "certified": false,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "uncertified"
+    },
+    {
+      "id": "title-invalid-revision",
+      "event": {
+        "id": "e-title",
+        "root": "cause-title",
+        "at": 40,
+        "kind": "title",
+        "cell": "a",
+        "from": "c2",
+        "to": "c1",
+        "revision": 0,
+        "termRevision": 0,
+        "accepted": true,
+        "applied": true,
+        "certified": true,
+        "ownerReceipt": "title-1",
+        "sequence": 0
+      },
+      "status": "title-not-applied"
+    },
+    {
+      "id": "bad-time",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 0,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "time"
+    },
+    {
+      "id": "bad-id",
+      "event": {
+        "id": "",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": 0
+      },
+      "status": "event-id"
+    },
+    {
+      "id": "bad-sequence",
+      "event": {
+        "id": "e-supply",
+        "root": "cause-supply",
+        "at": 10,
+        "kind": "supply",
+        "episode": "episode-a",
+        "from": 0,
+        "to": 10,
+        "due": 8,
+        "confirmed": 6,
+        "paid": 4,
+        "goodsReceipt": "goods-1",
+        "cashReceipt": "cash-1",
+        "certified": true,
+        "sequence": -1
+      },
+      "status": "time"
+    },
+    {
+      "id": "cease-without-final-settlement",
+      "event": {
+        "id": "e-cease",
+        "root": "cause-cease",
+        "at": 1,
+        "kind": "cease",
+        "episode": "episode-a",
+        "certified": true,
+        "releaseRefs": [
+          "role-g",
+          "role-a"
+        ],
+        "releaseReceipt": "release-1",
+        "settlementThrough": 0,
+        "sequence": 0
+      },
+      "status": "unsettled"
+    }
+  ]
+}

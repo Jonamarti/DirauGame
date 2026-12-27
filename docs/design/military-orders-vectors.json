@@ -1,0 +1,1134 @@
+{
+  "version": "mil-orders-v1",
+  "order": {
+    "id": "order-a",
+    "actor": "authority-a",
+    "grant": "grant-a",
+    "version": 1,
+    "target": "group-a",
+    "intent": "move",
+    "destination": "known-point",
+    "issued": 0,
+    "expires": 30,
+    "sequence": 1
+  },
+  "auth": {
+    "id": "grant-a",
+    "version": 1,
+    "holder": "authority-a",
+    "from": 0,
+    "until": 40,
+    "active": true,
+    "targets": [
+      "group-a"
+    ],
+    "intents": [
+      "move",
+      "hold"
+    ],
+    "recipientActive": true,
+    "capability": true,
+    "precondition": true
+  },
+  "guards": [
+    [
+      "valid",
+      {},
+      {},
+      10,
+      "eligible"
+    ],
+    [
+      "before-issue",
+      {},
+      {},
+      -1,
+      "invalid-time"
+    ],
+    [
+      "at-issue",
+      {},
+      {},
+      0,
+      "eligible"
+    ],
+    [
+      "last-valid",
+      {},
+      {},
+      29,
+      "eligible"
+    ],
+    [
+      "expiry",
+      {},
+      {},
+      30,
+      "expired"
+    ],
+    [
+      "after-expiry",
+      {},
+      {},
+      31,
+      "expired"
+    ],
+    [
+      "bad-window",
+      {
+        "expires": 0
+      },
+      {},
+      0,
+      "invalid-order"
+    ],
+    [
+      "fractional-time",
+      {},
+      {},
+      10.5,
+      "invalid-time"
+    ],
+    [
+      "unsafe-time",
+      {},
+      {},
+      9007199254740992,
+      "invalid-time"
+    ],
+    [
+      "wrong-grant",
+      {
+        "grant": "grant-b"
+      },
+      {},
+      10,
+      "authority"
+    ],
+    [
+      "stale-version",
+      {
+        "version": 2
+      },
+      {},
+      10,
+      "authority"
+    ],
+    [
+      "wrong-holder",
+      {
+        "actor": "authority-b"
+      },
+      {},
+      10,
+      "authority"
+    ],
+    [
+      "revoked",
+      {},
+      {
+        "active": false
+      },
+      10,
+      "authority"
+    ],
+    [
+      "not-yet-valid",
+      {},
+      {
+        "from": 11
+      },
+      10,
+      "authority"
+    ],
+    [
+      "grant-expiry",
+      {},
+      {
+        "until": 10
+      },
+      10,
+      "authority"
+    ],
+    [
+      "wrong-scope",
+      {
+        "target": "group-b"
+      },
+      {},
+      10,
+      "scope"
+    ],
+    [
+      "wrong-intent",
+      {
+        "intent": "other"
+      },
+      {},
+      10,
+      "scope"
+    ],
+    [
+      "recipient-incapacitated",
+      {},
+      {
+        "recipientActive": false
+      },
+      10,
+      "recipient"
+    ],
+    [
+      "capability-missing",
+      {},
+      {
+        "capability": false
+      },
+      10,
+      "capability"
+    ],
+    [
+      "precondition-failed",
+      {},
+      {
+        "precondition": false
+      },
+      10,
+      "precondition"
+    ],
+    [
+      "bad-sequence",
+      {
+        "sequence": -1
+      },
+      {},
+      10,
+      "invalid-order"
+    ],
+    [
+      "missing-target",
+      {
+        "target": ""
+      },
+      {},
+      10,
+      "invalid-order"
+    ]
+  ],
+  "transit": [
+    [
+      "t9",
+      0,
+      10,
+      9,
+      30,
+      [
+        [
+          0,
+          9,
+          true
+        ]
+      ],
+      true,
+      {
+        "status": "pending",
+        "remaining": 1
+      }
+    ],
+    [
+      "t10",
+      0,
+      10,
+      10,
+      30,
+      [
+        [
+          0,
+          10,
+          true
+        ]
+      ],
+      true,
+      {
+        "status": "due",
+        "remaining": 0
+      }
+    ],
+    [
+      "blocked",
+      0,
+      10,
+      10,
+      30,
+      [
+        [
+          0,
+          4,
+          true
+        ],
+        [
+          4,
+          10,
+          false
+        ]
+      ],
+      true,
+      {
+        "status": "pending",
+        "remaining": 6
+      }
+    ],
+    [
+      "resumed",
+      0,
+      10,
+      16,
+      30,
+      [
+        [
+          0,
+          4,
+          true
+        ],
+        [
+          4,
+          10,
+          false
+        ],
+        [
+          10,
+          16,
+          true
+        ]
+      ],
+      true,
+      {
+        "status": "due",
+        "remaining": 0
+      }
+    ],
+    [
+      "revoked-at-receipt",
+      0,
+      10,
+      10,
+      30,
+      [
+        [
+          0,
+          10,
+          true
+        ]
+      ],
+      false,
+      {
+        "status": "denied",
+        "remaining": 0
+      }
+    ],
+    [
+      "expires-at-arrival",
+      0,
+      10,
+      10,
+      10,
+      [
+        [
+          0,
+          10,
+          true
+        ]
+      ],
+      true,
+      {
+        "status": "expired",
+        "remaining": 0
+      }
+    ],
+    [
+      "expires-in-transit",
+      0,
+      10,
+      6,
+      6,
+      [
+        [
+          0,
+          6,
+          true
+        ]
+      ],
+      true,
+      {
+        "status": "expired",
+        "remaining": 4
+      }
+    ],
+    [
+      "zero-latency",
+      0,
+      0,
+      0,
+      30,
+      [],
+      true,
+      null
+    ],
+    [
+      "not-dispatched",
+      1,
+      10,
+      0,
+      30,
+      [],
+      true,
+      null
+    ],
+    [
+      "overlap",
+      0,
+      10,
+      10,
+      30,
+      [
+        [
+          0,
+          6,
+          true
+        ],
+        [
+          5,
+          10,
+          true
+        ]
+      ],
+      true,
+      null
+    ],
+    [
+      "gap",
+      0,
+      10,
+      10,
+      30,
+      [
+        [
+          0,
+          4,
+          true
+        ],
+        [
+          5,
+          10,
+          true
+        ]
+      ],
+      true,
+      null
+    ],
+    [
+      "excess-progress",
+      0,
+      10,
+      11,
+      30,
+      [
+        [
+          0,
+          11,
+          true
+        ]
+      ],
+      true,
+      null
+    ],
+    [
+      "negative",
+      0,
+      -1,
+      0,
+      30,
+      [],
+      true,
+      null
+    ],
+    [
+      "just-sent",
+      0,
+      10,
+      0,
+      30,
+      [],
+      true,
+      {
+        "status": "pending",
+        "remaining": 10
+      }
+    ],
+    [
+      "positive-start",
+      2,
+      3,
+      5,
+      8,
+      [
+        [
+          2,
+          5,
+          true
+        ]
+      ],
+      true,
+      {
+        "status": "due",
+        "remaining": 0
+      }
+    ]
+  ],
+  "queues": [
+    [
+      "priority-age-id",
+      [
+        {
+          "id": "b",
+          "priority": 1,
+          "at": 1
+        },
+        {
+          "id": "a",
+          "priority": 1,
+          "at": 1
+        },
+        {
+          "id": "c",
+          "priority": 2,
+          "at": 2
+        },
+        {
+          "id": "d",
+          "priority": 1,
+          "at": 0
+        }
+      ],
+      2,
+      4,
+      {
+        "ready": [
+          "c",
+          "d"
+        ],
+        "pending": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    [
+      "zero-capacity",
+      [
+        {
+          "id": "a",
+          "priority": 0,
+          "at": 0
+        }
+      ],
+      0,
+      1,
+      {
+        "ready": [],
+        "pending": [
+          "a"
+        ]
+      }
+    ],
+    [
+      "full",
+      [
+        {
+          "id": "b",
+          "priority": 1,
+          "at": 1
+        },
+        {
+          "id": "a",
+          "priority": 1,
+          "at": 1
+        }
+      ],
+      2,
+      2,
+      {
+        "ready": [
+          "a",
+          "b"
+        ],
+        "pending": []
+      }
+    ],
+    [
+      "over-limit",
+      [
+        {
+          "id": "b",
+          "priority": 1,
+          "at": 1
+        },
+        {
+          "id": "a",
+          "priority": 1,
+          "at": 1
+        }
+      ],
+      1,
+      1,
+      null
+    ],
+    [
+      "duplicate-id",
+      [
+        {
+          "id": "a",
+          "priority": 1,
+          "at": 0
+        },
+        {
+          "id": "a",
+          "priority": 0,
+          "at": 1
+        }
+      ],
+      1,
+      2,
+      null
+    ],
+    [
+      "negative-capacity",
+      [],
+      -1,
+      2,
+      null
+    ],
+    [
+      "fractional-priority",
+      [
+        {
+          "id": "a",
+          "priority": 0.5,
+          "at": 0
+        }
+      ],
+      1,
+      2,
+      null
+    ]
+  ],
+  "receipts": [
+    [
+      "new",
+      null,
+      {},
+      "new"
+    ],
+    [
+      "same-accepted",
+      {
+        "command": {
+          "id": "order-a",
+          "actor": "authority-a",
+          "grant": "grant-a",
+          "version": 1,
+          "target": "group-a",
+          "intent": "move",
+          "destination": "known-point",
+          "issued": 0,
+          "expires": 30,
+          "sequence": 1
+        },
+        "result": "accepted"
+      },
+      {},
+      "replay:accepted"
+    ],
+    [
+      "same-rejected",
+      {
+        "command": {
+          "id": "order-a",
+          "actor": "authority-a",
+          "grant": "grant-a",
+          "version": 1,
+          "target": "group-a",
+          "intent": "move",
+          "destination": "known-point",
+          "issued": 0,
+          "expires": 30,
+          "sequence": 1
+        },
+        "result": "rejected"
+      },
+      {},
+      "replay:rejected"
+    ],
+    [
+      "changed-destination",
+      {
+        "command": {
+          "id": "order-a",
+          "actor": "authority-a",
+          "grant": "grant-a",
+          "version": 1,
+          "target": "group-a",
+          "intent": "move",
+          "destination": "known-point",
+          "issued": 0,
+          "expires": 30,
+          "sequence": 1
+        },
+        "result": "accepted"
+      },
+      {
+        "destination": "other-point"
+      },
+      "conflict"
+    ],
+    [
+      "changed-authority",
+      {
+        "command": {
+          "id": "order-a",
+          "actor": "authority-a",
+          "grant": "grant-a",
+          "version": 1,
+          "target": "group-a",
+          "intent": "move",
+          "destination": "known-point",
+          "issued": 0,
+          "expires": 30,
+          "sequence": 1
+        },
+        "result": "accepted"
+      },
+      {
+        "actor": "other-authority"
+      },
+      "conflict"
+    ],
+    [
+      "changed-expiry",
+      {
+        "command": {
+          "id": "order-a",
+          "actor": "authority-a",
+          "grant": "grant-a",
+          "version": 1,
+          "target": "group-a",
+          "intent": "move",
+          "destination": "known-point",
+          "issued": 0,
+          "expires": 30,
+          "sequence": 1
+        },
+        "result": "accepted"
+      },
+      {
+        "expires": 31
+      },
+      "conflict"
+    ],
+    [
+      "different-id",
+      {
+        "command": {
+          "id": "order-a",
+          "actor": "authority-a",
+          "grant": "grant-a",
+          "version": 1,
+          "target": "group-a",
+          "intent": "move",
+          "destination": "known-point",
+          "issued": 0,
+          "expires": 30,
+          "sequence": 1
+        },
+        "result": "accepted"
+      },
+      {
+        "id": "order-b"
+      },
+      "new"
+    ]
+  ],
+  "cancel": [
+    [
+      "before",
+      [
+        10,
+        3
+      ],
+      [
+        9,
+        9
+      ],
+      true,
+      false,
+      "cancelled"
+    ],
+    [
+      "same-time-earlier-sequence",
+      [
+        10,
+        3
+      ],
+      [
+        10,
+        2
+      ],
+      true,
+      false,
+      "cancelled"
+    ],
+    [
+      "same-time-later-sequence",
+      [
+        10,
+        3
+      ],
+      [
+        10,
+        4
+      ],
+      true,
+      false,
+      "not-before"
+    ],
+    [
+      "same-key",
+      [
+        10,
+        3
+      ],
+      [
+        10,
+        3
+      ],
+      true,
+      false,
+      "ambiguous"
+    ],
+    [
+      "unauthorized",
+      [
+        10,
+        3
+      ],
+      [
+        9,
+        9
+      ],
+      false,
+      false,
+      "unauthorized"
+    ],
+    [
+      "not-delivered",
+      [
+        10,
+        3
+      ],
+      null,
+      true,
+      false,
+      "not-received"
+    ],
+    [
+      "already-effect",
+      [
+        10,
+        3
+      ],
+      [
+        9,
+        9
+      ],
+      true,
+      true,
+      "already-applied"
+    ],
+    [
+      "invalid-sequence",
+      [
+        10,
+        3
+      ],
+      [
+        9,
+        -1
+      ],
+      true,
+      false,
+      "invalid"
+    ],
+    [
+      "later",
+      [
+        10,
+        3
+      ],
+      [
+        11,
+        0
+      ],
+      true,
+      false,
+      "not-before"
+    ]
+  ],
+  "views": [
+    [
+      "before-report",
+      10,
+      [],
+      {
+        "actual": "applied",
+        "hiddenPosition": "secret-a"
+      },
+      {
+        "status": "issued",
+        "observed": null,
+        "received": null
+      }
+    ],
+    [
+      "no-interference",
+      10,
+      [],
+      {
+        "actual": "failed",
+        "hiddenPosition": "secret-b"
+      },
+      {
+        "status": "issued",
+        "observed": null,
+        "received": null
+      }
+    ],
+    [
+      "delivery-report",
+      12,
+      [
+        {
+          "id": "r1",
+          "status": "received",
+          "observed": 10,
+          "received": 12,
+          "authorized": true
+        }
+      ],
+      {
+        "actual": "applied"
+      },
+      {
+        "status": "received",
+        "observed": 10,
+        "received": 12
+      }
+    ],
+    [
+      "future-report",
+      12,
+      [
+        {
+          "id": "r1",
+          "status": "applied",
+          "observed": 10,
+          "received": 13,
+          "authorized": true
+        }
+      ],
+      {
+        "actual": "applied"
+      },
+      {
+        "status": "issued",
+        "observed": null,
+        "received": null
+      }
+    ],
+    [
+      "unauthorized-report",
+      12,
+      [
+        {
+          "id": "r1",
+          "status": "applied",
+          "observed": 10,
+          "received": 12,
+          "authorized": false
+        }
+      ],
+      {
+        "actual": "applied"
+      },
+      {
+        "status": "issued",
+        "observed": null,
+        "received": null
+      }
+    ],
+    [
+      "applied-report",
+      15,
+      [
+        {
+          "id": "r1",
+          "status": "applied",
+          "observed": 10,
+          "received": 15,
+          "authorized": true
+        }
+      ],
+      {
+        "actual": "applied"
+      },
+      {
+        "status": "applied",
+        "observed": 10,
+        "received": 15
+      }
+    ],
+    [
+      "late-old-report",
+      16,
+      [
+        {
+          "id": "r2",
+          "status": "applied",
+          "observed": 12,
+          "received": 14,
+          "authorized": true
+        },
+        {
+          "id": "r1",
+          "status": "received",
+          "observed": 10,
+          "received": 16,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "applied",
+        "observed": 12,
+        "received": 14
+      }
+    ],
+    [
+      "invalid-observation",
+      12,
+      [
+        {
+          "id": "r1",
+          "status": "applied",
+          "observed": 13,
+          "received": 12,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "issued",
+        "observed": null,
+        "received": null
+      }
+    ]
+  ],
+  "modes": [
+    [
+      "direct",
+      "direct",
+      {},
+      {},
+      "eligible"
+    ],
+    [
+      "semi",
+      "semidelegated",
+      {},
+      {},
+      "eligible"
+    ],
+    [
+      "delegated",
+      "delegated",
+      {},
+      {},
+      "eligible"
+    ],
+    [
+      "direct-no-authority",
+      "direct",
+      {},
+      {
+        "active": false
+      },
+      "authority"
+    ],
+    [
+      "delegated-no-authority",
+      "delegated",
+      {},
+      {
+        "active": false
+      },
+      "authority"
+    ],
+    [
+      "unknown-mode",
+      "invalid",
+      {},
+      {},
+      "invalid-mode"
+    ]
+  ],
+  "fallback": [
+    [
+      "linked",
+      true,
+      true,
+      true,
+      true,
+      "await-order"
+    ],
+    [
+      "lost-last-valid",
+      false,
+      true,
+      true,
+      true,
+      "last-valid"
+    ],
+    [
+      "lost-bounded-policy",
+      false,
+      true,
+      false,
+      true,
+      "bounded-policy"
+    ],
+    [
+      "lost-no-policy",
+      false,
+      true,
+      false,
+      false,
+      "hold"
+    ],
+    [
+      "incapacitated",
+      false,
+      false,
+      true,
+      true,
+      "no-authorized-actor"
+    ]
+  ]
+}
