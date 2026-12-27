@@ -5,13 +5,17 @@ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const start=html.indexOf('<script>')+'<script>'.length;
 const end=html.indexOf('const $=id=>',start);
 assert.ok(start>8&&end>start,'missing isolated generator');
-const {generate,generateTerrain,check,digest,crop,channelModel,routeLakes,W,H,N,DRY}=Function(html.slice(start,end)+'\n;return {generate,generateTerrain,check,digest,crop,channelModel,routeLakes,W,H,N,DRY}')();
+const {generate,generateTerrain,generatePhysical,check,checkClimate,climateModel,classifyClimate,digest,crop,channelModel,routeLakes,W,H,N,DRY,BIOMES,CLIMATE_LAYERS}=Function(html.slice(start,end)+'\n;return {generate,generateTerrain,generatePhysical,check,checkClimate,climateModel,classifyClimate,digest,crop,channelModel,routeLakes,W,H,N,DRY,BIOMES,CLIMATE_LAYERS}')();
+// Frozen physical fingerprints from main 18ce8647f2ff60ea0512ca75609f3b789724f50a (v0.3.1).
+const physicalV031={"continents":["a4fcbf02","4a1f4c7b","4e0cecc6","d8a7699c","c4fe25a9","d3637954","7fc0b798","f68cc8fb","9a22421a","7a66bbde","9cc84b5c","2f037889","69544519","ee446c1a","2b55e8d1","8b2efa54","8a523eea","40e3d91d","3257e345","f218789f","4dd4c750","1928f54e","85861db7","fbadfb00","f99a657f","242ebd4c","1a9818d2","6825ab85","deb6531c","91fa3b82"],"archipelago":["69bc00c6","db95fbcf","f24d7466","6fb014e4","90678786","f5dac353","9fd01c7a","9866e8e3","02a94fa1","aab09133","9b5af73e","a2b198cc","e33c952d","372fa415","d82ace8e","6c3b7837","670af9d8","b1848f6e","c2710c98","f323eed4","34eeadd2","079ff1ec","c9da0863","ef211e76","918ba01d","386ac87b","f5a2cc95","6be64e7d","e33229d4","265aaffb"]};
+function physicalDigest(m){let h=2166136261;for(const k of ['z','sea','lake','fill','parent','rank','flow','lakeId','river','surface','bed','majorLake','visible'])for(const v of m[k])h=Math.imul(h^v,16777619);return (h>>>0).toString(16).padStart(8,'0')}
 test('30 continental seeds: deterministic geography, separate continents and small islands',()=>{
  const hashes=new Set();
  for(let i=1;i<=30;i++){
   const seed='ria-'+String(i).padStart(2,'0'),a=generate(seed,'continents'),b=generate(seed,'continents'),t=check(a);
   assert.equal(t.errors.length,0,seed+': '+t.errors.join(','));
   assert.equal(t.raise,0,seed+' unresolved inundation');
+  assert.equal(physicalDigest(a),physicalV031[a.profile][i-1],seed+' physical regression');
   assert.equal(digest(a),digest(b),seed); hashes.add(digest(a));
   assert.ok(t.land/(W*H)>.12&&t.land/(W*H)<.65,seed+' land share');
   assert.ok(t.continents>=2,seed+' continents '+t.continents);
@@ -25,6 +29,7 @@ test('30 archipelago seeds have many distinct islands and no dominant landmass',
   const seed='ria-'+String(i).padStart(2,'0'),a=generate(seed,'archipelago'),t=check(a);
   assert.equal(t.errors.length,0,seed+': '+t.errors.join(','));
   assert.equal(t.raise,0,seed+' unresolved inundation');
+  assert.equal(physicalDigest(a),physicalV031[a.profile][i-1],seed+' physical regression');
   assert.ok(t.land/(W*H)>.07&&t.land/(W*H)<.50,seed+' land share');
   assert.ok(t.islands>=8,seed+' islands '+t.islands);
   assert.ok(t.largestShare<.65,seed+' dominant mass '+t.largestShare);
@@ -42,9 +47,9 @@ test('validator detects emergent mountain in sea, cyclic drainage and broken flo
  c.flow[c.sea.findIndex(v=>v===1)]++;
  assert.ok(check(c).errors.some(x=>x.startsWith('balance ')));
 });
-test('four comarca crops exactly reconstruct all thirteen canonical layers',()=>{
+test('four comarca crops exactly reconstruct all twenty canonical layers',()=>{
  const a=generate('ria-02'),full=crop(a,0,0,W,H),w=W/2,h=H/2;
- assert.equal(full.length,13);
+ assert.equal(full.length,20);
  const patches=[crop(a,0,0,w,h),crop(a,w,0,w,h),crop(a,0,h,w,h),crop(a,w,h,w,h)];
  for(let l=0;l<full.length;l++)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const p=(y>=h?2:0)+(x>=w?1:0);
@@ -89,4 +94,50 @@ test('negative controls: uphill water, invalid bed, missing channel, altered loc
  a.flow[i]++;assert.ok(check(a).errors.some(x=>x.startsWith('local balance ')));a.flow[i]--;
  const l=a.lake.findIndex(v=>v);a.surface[l]++;assert.ok(check(a).errors.some(x=>x.startsWith('lake water ')));a.surface[l]--;
  assert.equal(check(a).errors.length,0);
+});
+
+test('physical layers are unchanged by climate and climate has varied land classes',()=>{
+ const a=generate('ria-02'),b=generatePhysical('ria-02');
+ for(const k of ['z','sea','lake','fill','parent','rank','flow','lakeId','river','surface','bed','majorLake','visible'])assert.deepEqual(a[k],b[k],k);
+ const t=checkClimate(a);assert.deepEqual(t.errors,[]);
+ assert.equal(t.seaOut,t.totalRunoff+t.lakeNet);
+ assert.ok(t.counts.slice(2).filter(n=>n>0).length>=4);
+ assert.ok(a.runoff.some(n=>n===0)&&a.runoff.some(n=>n>0));
+ assert.ok(a.lakeBalance.some(n=>n<0)); // ria-02 has deficits; positive balance tested independently below.
+});
+test('climate classification: hot dry, warm wet, cold and temperate boundaries',()=>{
+ assert.equal(classifyClimate(25,100,1500),4);
+ assert.equal(classifyClimate(25,1800,1500),10);
+ assert.equal(classifyClimate(-5,1200,300),2);
+ assert.equal(classifyClimate(0,400,300),3);
+ assert.equal(classifyClimate(6,500,500),8);
+ assert.equal(classifyClimate(15,1000,900),7);
+});
+test('synthetic mountain cools by 6.5 C/km and reduces rainfall downwind',()=>{
+ const row=40,y=row*W,x=160,i=y+x,j=i+15;
+ const flat={seed:'transect',profile:'continents',z:new Int32Array(N).fill(-10),sea:new Uint8Array(N).fill(1),lake:new Uint8Array(N),lakeId:new Int32Array(N).fill(-1),rank:Int32Array.from({length:N},(_,i)=>i),parent:new Int32Array(N).fill(-1)};
+ for(let k=30;k<W;k++){const a=y+k;flat.z[a]=100;flat.sea[a]=0;flat.parent[a]=a-1;}
+ const high={...flat,z:flat.z.slice()};high.z[i]=1100;
+ const f=climateModel(flat),h=climateModel(high);
+ assert.equal(f.temperature[i]-h.temperature[i],65);
+ assert.ok(h.rain[i]>f.rain[i]);assert.ok(h.rain[j]<f.rain[j]);
+});
+test('climate validator rejects ocean forest, wrong runoff, lake balance and annual flow',()=>{
+ const a=generate('ria-02'),s=a.sea.findIndex(v=>v),l=a.lake.findIndex(v=>v),i=a.sea.findIndex((v,i)=>!v&&!a.lake[i]);
+ a.biome[s]=7;assert.ok(checkClimate(a).errors.some(x=>x.startsWith('marine climate ')));a.biome[s]=0;
+ a.runoff[i]++;assert.ok(checkClimate(a).errors.some(x=>x.startsWith('land climate ')));a.runoff[i]--;
+ a.lakeBalance[l]++;assert.ok(checkClimate(a).errors.some(x=>x.startsWith('lake ')));a.lakeBalance[l]--;
+ a.discharge[i]++;assert.ok(checkClimate(a).errors.some(x=>x.startsWith('climate flow ')));a.discharge[i]--;
+ assert.deepEqual(checkClimate(a).errors,[]);
+});
+
+test('isolated lake in cool wet belt spills; subtropical lake deficit cannot create outflow',()=>{
+ function fixture(row){const i=row*W+160,out=i-1,rank=Int32Array.from({length:N},(_,k)=>k);
+  const m={seed:'lake-balance',profile:'continents',z:new Int32Array(N).fill(-10),sea:new Uint8Array(N).fill(1),lake:new Uint8Array(N),lakeId:new Int32Array(N).fill(-1),rank,parent:new Int32Array(N).fill(-1)};
+  m.sea[i]=0;m.z[i]=100;m.lake[i]=1;m.lakeId[i]=i;m.parent[i]=out;
+  return {i,out,m,c:climateModel(m)};
+ }
+ const wet=fixture(40),dry=fixture(67);
+ for(const a of [wet,dry]){const expected=a.c.rain[a.i]-a.c.pet[a.i];assert.equal(a.c.lakeBalance[a.i],expected);assert.equal(a.c.discharge[a.i],Math.max(0,expected));assert.equal(a.c.discharge[a.out],Math.max(0,expected));}
+ assert.ok(wet.c.lakeBalance[wet.i]>0);assert.ok(dry.c.lakeBalance[dry.i]<0);
 });
