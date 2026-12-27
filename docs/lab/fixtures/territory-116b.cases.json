@@ -1,0 +1,52 @@
+{
+  "id": "territory-116b-preflight",
+  "version": 1,
+  "seed": 116,
+  "baseFixture": {"file": "territory-116a.json", "id": "territory-116", "version": 1, "blobSha": "4d8813755558c2d4aea25da8d4295b757f1a1f74"},
+  "positive": [
+    {
+      "id": "overlapping-political-membership",
+      "edits": [{"path": ["cohortInputs", 0, "communityIds"], "value": ["c1", "c2"]}],
+      "expected": {"residents": {"a": 80, "b": 0, "c": 20}, "transit": 0, "total": 100, "memberships": {"c1": 80, "c2": 100}}
+    },
+    {
+      "id": "single-transit-location",
+      "externalRefs": {"transitIds": ["journey1"]},
+      "edits": [{"path": ["cohortInputs", 1, "location"], "value": {"kind": "transit", "transitId": "journey1"}}],
+      "expected": {"residents": {"a": 80, "b": 0, "c": 0}, "transit": 20, "total": 100, "memberships": {"c1": 80, "c2": 20}}
+    },
+    {
+      "id": "state-link-does-not-rekey-community",
+      "externalRefs": {"stateIds": ["state1"]},
+      "edits": [{"path": ["communities", 0, "stateId"], "value": "state1"}],
+      "expected": {"residents": {"a": 80, "b": 0, "c": 20}, "transit": 0, "total": 100, "memberships": {"c1": 80, "c2": 20}}
+    },
+    {
+      "id": "same-settlement-different-kind",
+      "edits": [{"path": ["settlements", 0, "kind"], "value": "urban"}],
+      "expected": {"residents": {"a": 80, "b": 0, "c": 20}, "transit": 0, "total": 100, "memberships": {"c1": 80, "c2": 20}}
+    },
+    {
+      "id": "two-settlements-in-one-cell",
+      "appendSettlement": {"id": "s3", "communityId": "c2", "cellId": "a", "kind": "commercial", "lifecycle": "active"},
+      "edits": [],
+      "expected": {"residents": {"a": 80, "b": 0, "c": 20}, "transit": 0, "total": 100, "memberships": {"c1": 80, "c2": 20}}
+    }
+  ],
+  "seasonal": [
+    {"tick": 1, "cellId": "b", "residents": 0, "activePresences": 2, "claimIds": ["claim1"]},
+    {"tick": 3, "cellId": "b", "residents": 0, "activePresences": 0, "claimIds": ["claim1"]}
+  ],
+  "negative": [
+    {"id": "unknown-membership", "path": ["cohortInputs", 0, "communityIds"], "value": ["missing"], "expected": "invalid-snapshot"},
+    {"id": "unknown-residence", "path": ["cohortInputs", 0, "location"], "value": {"kind": "cell", "cellId": "outside"}, "expected": "invalid-snapshot"},
+    {"id": "ambiguous-location", "path": ["cohortInputs", 0, "location"], "value": {"kind": "cell", "cellId": "a", "transitId": "journey1"}, "externalRefs": {"transitIds": ["journey1"]}, "expected": "invalid-snapshot"},
+    {"id": "unknown-transit", "path": ["cohortInputs", 1, "location"], "value": {"kind": "transit", "transitId": "missing"}, "externalRefs": {"transitIds": ["journey1"]}, "expected": "invalid-snapshot"},
+    {"id": "unknown-state", "path": ["communities", 0, "stateId"], "value": "missing", "externalRefs": {"stateIds": ["state1"]}, "expected": "invalid-snapshot"},
+    {"id": "unknown-settlement-cell", "path": ["settlements", 0, "cellId"], "value": "outside", "expected": "invalid-snapshot"},
+    {"id": "unknown-settlement-community", "path": ["settlements", 0, "communityId"], "value": "missing", "expected": "invalid-snapshot"},
+    {"id": "duplicate-neighbor", "path": ["cells", 0, "neighbors"], "value": ["b", "b"], "expected": "invalid-snapshot"},
+    {"id": "self-neighbor", "path": ["cells", 0, "neighbors"], "value": ["a", "b"], "expected": "invalid-snapshot"},
+    {"id": "asymmetric-neighbor", "path": ["cells", 0, "neighbors"], "value": [], "expected": "invalid-snapshot"}
+  ]
+}
