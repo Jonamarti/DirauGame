@@ -1,0 +1,20 @@
+{
+  "version":1,"seed":121,"parentVersions":[2,1,1,1,1],
+  "trips":[
+    {"id":"first","order":"O1","shipment":"S1","leg":"ab","execution":"S1-ab-1","line":"wheat-line-1","booking":"B1","profileVersion":1,"destination":"dest-B","depart":"2026-01-08","durationDays":7,"eta":"2026-01-15","arrival":"2026-01-15","sent":30},
+    {"id":"second","order":"O2","shipment":"S2","leg":"ab","execution":"S2-ab-1","line":"wheat-line-2","booking":"B2","profileVersion":1,"destination":"dest-B","depart":"2026-01-22","durationDays":7,"eta":"2026-01-29","arrival":"2026-01-29","sent":20}
+  ],
+  "fullReceipt":{"trip":"first","id":"D1","physicalId":"P1","accepted":30,"lost":0},
+  "supplyFacts":[
+    {"id":"net-loss","trip":"first","physical":"P1","receipt":"D1","accepted":25,"lost":5,"tariff":0,"transport":0,"status":"received"},
+    {"id":"fees","trip":"first","physical":"P2","receipt":"D2","accepted":30,"lost":0,"tariff":6,"transport":4,"status":"received"},
+    {"id":"in-transit","trip":"first","physical":null,"receipt":null,"accepted":0,"lost":0,"tariff":0,"transport":0,"status":"in-transit"}
+  ],
+  "commitment":{"order":"O1","reservation":"R1","hold":"H1","booking":"B1","shipment":"S1"},
+  "reports":{"orderRef":"O1","admissionDate":"2026-01-08","admissionStatus":"committed","receivedDate":"2026-01-15","open":{"lastReport":"REPORT1","knownStatus":"received"},"closed":{"lastReport":"REPORT2","knownStatus":"waiting"}},
+  "barterConfirmation":{"id":"confirm-both","retryId":"repeat-confirmation","physicalFacts":["barter-wood-arrival","barter-wheat-arrival"],"receiptId":"barter-confirm-1","newMovementsOnRetry":0},
+  "terminalBounds":[{"id":"negative-with-conserved-sums","patch":{"received":-1,"lost":31,"paid":-2,"refund":62,"buyer":102,"seller":8},"valid":false},{"id":"negative-loss","patch":{"received":31,"lost":-1,"paid":62,"refund":-2,"buyer":38,"seller":72},"valid":false},{"id":"fraction","patch":{"received":0.5},"valid":false},{"id":"unsafe","patch":{"paid":9007199254740992},"valid":false},{"id":"zero-received","patch":{},"valid":true}],
+  "capacityBounds":[{"id":"negative-occupancy","patch":{"capacityG":29999,"occupiedG":-1},"valid":false},{"id":"negative-capacity","patch":{"capacityG":-1},"valid":false},{"id":"fractional-occupancy","patch":{"occupiedG":0.5},"valid":false},{"id":"unsafe-capacity","patch":{"capacityG":9007199254740992},"valid":false},{"id":"zero-load-factor","patch":{"loadGPerKg":0},"valid":false},{"id":"overoccupied","patch":{"capacityG":1,"occupiedG":2},"valid":false},{"id":"zero-capacity","patch":{"capacityG":0,"occupiedG":0},"valid":true},{"id":"exact-capacity","patch":{"capacityG":30000,"occupiedG":0},"valid":true},{"id":"fully-occupied","patch":{"capacityG":30000,"occupiedG":30000},"valid":true}],
+  "receiptBounds":[{"id":"forged-eta","patch":{"date":"2026-01-08","eta":"2026-01-08"},"valid":false},{"id":"early-date","patch":{"date":"2026-01-09"},"valid":false},{"id":"wrong-physical","patch":{"physicalId":"P-other"},"valid":false},{"id":"wrong-receipt","patch":{"id":"D-other"},"valid":false},{"id":"wrong-line-quantity","patch":{"quantity":29},"valid":false},{"id":"unaccredited-delay","patch":{"date":"2026-01-16"},"valid":false},{"id":"exact-arrival","patch":{},"valid":true}],
+  "transportLinkBounds":[{"id":"wrong-leg","patch":{"leg":"bc"},"valid":false},{"id":"wrong-execution","patch":{"execution":"S1-ab-2"},"valid":false},{"id":"wrong-line","patch":{"line":"other"},"valid":false},{"id":"wrong-booking","patch":{"booking":"B-other"},"valid":false},{"id":"wrong-profile","patch":{"profileVersion":2},"valid":false},{"id":"wrong-destination","patch":{"destination":"other"},"valid":false},{"id":"correct-link","patch":{},"valid":true}]
+}
