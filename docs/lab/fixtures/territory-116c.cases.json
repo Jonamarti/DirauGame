@@ -1,0 +1,44 @@
+{
+  "id": "territory-116c-preflight",
+  "version": 1,
+  "seed": 116,
+  "baseFixture": {"file": "territory-116a.json", "blobSha": "4d8813755558c2d4aea25da8d4295b757f1a1f74"},
+  "queries": [
+    {"id": "day-before-start", "date": "2026-01-07", "cellId": "b", "actorId": "c1", "purpose": "passage", "grantIds": [], "materialExpected": "denied"},
+    {"id": "start-inclusive", "date": "2026-01-08", "cellId": "b", "actorId": "c1", "purpose": "passage", "grantIds": ["right1"], "materialExpected": "allowed"},
+    {"id": "last-day-before-end", "date": "2026-01-28", "cellId": "b", "actorId": "c1", "purpose": "passage", "grantIds": ["right1"], "materialExpected": "allowed"},
+    {"id": "end-exclusive", "date": "2026-01-29", "cellId": "b", "actorId": "c1", "purpose": "passage", "grantIds": [], "materialExpected": "denied"},
+    {"id": "other-holder", "date": "2026-01-15", "cellId": "b", "actorId": "c2", "purpose": "passage", "grantIds": [], "materialExpected": "pending"},
+    {"id": "other-cell", "date": "2026-01-15", "cellId": "c", "actorId": "c1", "purpose": "passage", "grantIds": [], "materialExpected": "pending"},
+    {"id": "other-purpose", "date": "2026-01-15", "cellId": "b", "actorId": "c1", "purpose": "foundation", "grantIds": [], "materialExpected": "denied"}
+  ],
+  "shared": {"date": "2026-01-15", "cellId": "b", "purpose": "seasonal-use", "grantIds": ["right2", "right3"], "holders": ["c1", "c2"], "exclusive": [false, false]},
+  "openEnd": {"rightId": "right1", "until": null, "date": "2026-01-29", "grantIds": ["right1"]},
+  "earlyEnd": {"rightId": "right1", "planDate": "2026-01-15", "executeDate": "2026-01-22", "until": "2026-01-22", "planGrantIds": ["right1"], "originalExecuteGrantIds": ["right1"], "revisedExecuteGrantIds": [], "materialExpected": "denied"},
+  "exclusive": {"rightId": "right1", "from": "2026-01-22", "exclusive": true, "date": "2026-01-22", "grantIds": ["right1"]},
+  "enclave": {
+    "premise": "All required authorities have consented and the physical conditions permit this particular foundation; no adjudication is simulated.",
+    "grant": {"id": "right-enclave", "cellId": "b", "holderId": "c1", "purpose": "foundation", "exclusive": false, "from": "2026-01-22", "until": "2026-01-29", "authorityRef": "fixture-consent-enclave"},
+    "settlement": {"id": "s3", "cellId": "b", "communityId": "c1", "kind": "commercial", "lifecycle": "active"},
+    "grantIdsAtStart": ["right-enclave"],
+    "grantIdsAtEnd": [],
+    "extractionGrantIds": [],
+    "expectedControlled": {"a": ["c1"], "b": [], "c": []},
+    "expectedSovereign": {"a": ["c1"], "b": [], "c": []},
+    "unchanged": ["provinces", "cells", "communities", "cohortInputs", "presences", "claims", "controls", "sovereignties"]
+  },
+  "control": {
+    "premise": "A separate authorized material control record is supplied; no control derivation is simulated.",
+    "record": {"id": "control2", "cellId": "c", "holderId": "c2", "from": "2026-01-22", "until": null},
+    "date": "2026-01-22",
+    "expectedControlled": {"a": ["c1"], "b": [], "c": ["c2"]},
+    "expectedSovereign": {"a": ["c1"], "b": [], "c": []},
+    "provinceCellCount": 3,
+    "expectedCellsByHolder": {"c1": 1, "c2": 1},
+    "unchanged": ["provinces", "cells", "communities", "cohortInputs", "settlements", "presences", "useRights", "claims", "sovereignties"]
+  },
+  "pendingDecisions": [
+    {"id": "true-vacancy", "sameInput": "No presence, title, claim or right; physically viable", "alternatives": ["allowed by explicit open-access policy", "needs-resolution without such policy"]},
+    {"id": "cross-purpose-exclusivity", "sameInput": "Exclusive extraction and nonexclusive passage in the same cell and interval", "alternatives": ["compatible by purpose", "needs-resolution if occupation prevents passage"]}
+  ]
+}
