@@ -1,0 +1,59 @@
+name: DIPLO 123 - pinned Node evidence (one-off)
+on:
+  pull_request:
+    branches: [main]
+    types: [opened]
+    paths:
+      - '.github/workflows/validate-diplo-123.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  diplo:
+    if: github.head_ref == 'test/123-diplo-node24-validation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 14d93860c9e0e481e6f130449f32cb10a8f6ae48
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Verify the merged DIPLO files and run exactly five suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "14d93860c9e0e481e6f130449f32cb10a8f6ae48"
+          test "$(node --version)" = "v24.24.0"
+          printf 'DIPLO_SHA=%s\nNODE_VERSION=%s\n' "$(git rev-parse HEAD)" "$(node --version)"
+          while read -r expected file; do
+            actual="$(git hash-object "$file")"
+            test "$actual" = "$expected"
+            printf '%s %s\n' "$actual" "$file"
+          done <<'HASHES'
+          f3a9cf6a8a31904288e4d4c2f35b45ef8be0fed8 docs/lab/fixtures/agreement-123a.json
+          db459c3229d61f305b83dc3c4db7e1b1a4241518 docs/lab/fixtures/agreement-123a.test.mjs
+          adf25282b4cc4fbfdfc57234a30568c567ed05a5 docs/lab/fixtures/control-123b.cases.json
+          1eb9f724e26310299cc2e6e53b821518872f7e8b docs/lab/fixtures/control-123b.test.mjs
+          9eb3c9199693e0d6d9813de495dc4de2d0702e2f docs/lab/fixtures/agreement-123c.cases.json
+          85abd9e11bf257dd1fb06815c75b59e69532f232 docs/lab/fixtures/agreement-123c.test.mjs
+          ce689feeff2459c219ef06bbca3e9db38e78b9df docs/lab/fixtures/ultimatum-123d.cases.json
+          7aa4a1c64bd62007763ca4d9668355a51d7f7885 docs/lab/fixtures/ultimatum-123d.test.mjs
+          6d59bec72514b905ae8791b407182186a7ef59f0 docs/lab/fixtures/diplo-123e.cases.json
+          cdf627760d5793ad962945e5b767a0052084b263 docs/lab/fixtures/diplo-123e.test.mjs
+          HASHES
+          node --test --test-reporter=tap \
+            docs/lab/fixtures/agreement-123a.test.mjs \
+            docs/lab/fixtures/control-123b.test.mjs \
+            docs/lab/fixtures/agreement-123c.test.mjs \
+            docs/lab/fixtures/ultimatum-123d.test.mjs \
+            docs/lab/fixtures/diplo-123e.test.mjs | tee "$RUNNER_TEMP/diplo-123.tap"
+          grep -Fx '# tests 262' "$RUNNER_TEMP/diplo-123.tap"
+          grep -Fx '# pass 262' "$RUNNER_TEMP/diplo-123.tap"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/diplo-123.tap"
+          grep -Fx '# cancelled 0' "$RUNNER_TEMP/diplo-123.tap"
+          grep -Fx '# skipped 0' "$RUNNER_TEMP/diplo-123.tap"
+          grep -Fx '# todo 0' "$RUNNER_TEMP/diplo-123.tap"
