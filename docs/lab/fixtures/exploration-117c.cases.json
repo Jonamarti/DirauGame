@@ -1,0 +1,36 @@
+{
+  "id":"exploration-117c-preflight","version":1,"seed":117,
+  "baseFixtures":{"exploration-117a.json":"42bbc4b666689b35a82a2d6bc62088649f749633","exploration-117b.cases.json":"86df397129d506fc66f73ce70f9b10b2d1b7e625"},
+  "departure":{"tick":1,"phase":5,"commandId":"cmd-launch","actorId":"A","missionRef":"mission-A-1"},
+  "worlds":[
+    {"id":"W1","cellRef":"material-c42","residents":0,"activeUse":null,"encounter":null,"arrivalDisposition":"evaluate-access","observation":{"id":"draft-empty","kind":"observed-absence","scope":"surveyed-F1","observedTick":3,"value":"no-person-seen"},"publicReport":{"reportRef":"report-A-1","kind":"observed-absence","scope":"surveyed-F1","observedTick":3,"receivedTick":5,"value":"no-person-seen"}},
+    {"id":"W2","cellRef":"material-c99","residents":80,"activeUse":{"holderRef":"material-community-9","purpose":"seasonal-use","from":"2026-01-08","until":"2026-02-12"},"encounter":{"id":"encounter-1","missionId":"internal-m1","causeRef":"arrival-1","tick":3,"phase":2,"participantRef":"material-community-9","disposition":"await-authority"},"arrivalDisposition":"await-authority","observation":{"id":"draft-contact","kind":"contact","scope":"surveyed-F1","observedTick":3,"contactRef":"contact-A-1"},"publicReport":{"reportRef":"report-A-1","kind":"contact","scope":"surveyed-F1","observedTick":3,"receivedTick":5,"contactRef":"contact-A-1"}}
+  ],
+  "publicViews":[
+    {"tick":0,"phase":8,"W1":{"fragments":[],"contacts":[],"options":[],"reports":[]},"W2":{"fragments":[],"contacts":[],"options":[],"reports":[]}},
+    {"tick":1,"phase":8,"W1":{"fragments":[],"contacts":[],"options":[],"reports":[]},"W2":{"fragments":[],"contacts":[],"options":[],"reports":[]}},
+    {"tick":3,"phase":8,"W1":{"fragments":[],"contacts":[],"options":[],"reports":[]},"W2":{"fragments":[],"contacts":[],"options":[],"reports":[]}},
+    {"tick":5,"phase":7,"W1":{"fragments":[],"contacts":[],"options":[],"reports":[]},"W2":{"fragments":[],"contacts":[],"options":[],"reports":[]}},
+    {"tick":5,"phase":8,"W1":{"fragments":["observed-F1"],"contacts":[],"options":[],"reports":["report-A-1"]},"W2":{"fragments":["observed-F1"],"contacts":["contact-A-1"],"options":["request-contact"],"reports":["report-A-1"]}}
+  ],
+  "otherCustodian":{"actorId":"B","fragments":[],"contacts":[],"options":[],"reports":[]},
+  "unchangedAtArrival":{"W1":{"localResidents":0,"origin":92,"visitors":8,"settlements":0,"titles":0,"controls":0,"constructionSteps":0},"W2":{"localResidents":80,"origin":92,"visitors":8,"settlements":0,"titles":0,"controls":0,"constructionSteps":0}},
+  "grant":{"id":"grant-foundation","cellRef":"material-c99","holderId":"A","purpose":"foundation","from":"2026-02-05","until":"2026-02-12","authorityRef":"fixture-all-authorities-consented"},
+  "authorizationCases":[
+    {"id":"empty-without-policy","world":"W1","date":"2026-01-22","authorityResult":"needs-resolution","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"empty-explicit-open-policy","world":"W1","date":"2026-01-22","premise":"explicit authorized open-access policy and compatible physical state","authorityResult":"allowed","otherGuards":true,"mayRequestConstruction":true},
+    {"id":"contact-only","world":"W2","date":"2026-02-05","authorityResult":"denied","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"accepted-not-applied","world":"W2","date":"2026-02-05","agreementAccepted":true,"materialGrantApplied":false,"authorityResult":"denied","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"before-grant-start","world":"W2","date":"2026-02-04","grantPatch":{},"authorityResult":"denied","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"valid-grant-start","world":"W2","date":"2026-02-05","grantPatch":{},"authorityResult":"allowed","otherGuards":true,"mayRequestConstruction":true},
+    {"id":"valid-grant-last-day","world":"W2","date":"2026-02-11","grantPatch":{},"authorityResult":"allowed","otherGuards":true,"mayRequestConstruction":true},
+    {"id":"grant-expired","world":"W2","date":"2026-02-12","grantPatch":{},"authorityResult":"denied","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"passage-only","world":"W2","date":"2026-02-05","grantPatch":{"purpose":"passage"},"authorityResult":"denied","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"foreign-holder","world":"W2","date":"2026-02-05","grantPatch":{"holderId":"B"},"authorityResult":"denied","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"other-cell","world":"W2","date":"2026-02-05","grantPatch":{"cellRef":"material-c42"},"authorityResult":"denied","otherGuards":true,"mayRequestConstruction":false},
+    {"id":"valid-permit-missing-input","world":"W2","date":"2026-02-05","grantPatch":{},"authorityResult":"allowed","otherGuards":false,"mayRequestConstruction":false}
+  ],
+  "revalidation":{"plannedDate":"2026-02-05","executionDate":"2026-02-12","plannedResult":"allowed","executionResult":"denied"},
+  "enclave":{"premise":"independent later authorized #118 registration after all guards and work have completed; not caused by discovery or consent alone","before":{"localResidents":80,"cultureRef":"culture-local","citizenshipRefs":["state-local"],"communityRefs":["community-local"],"sovereigntyRefs":[],"controlRefs":[],"settlementRefs":[]},"after":{"localResidents":80,"cultureRef":"culture-local","citizenshipRefs":["state-local"],"communityRefs":["community-local"],"sovereigntyRefs":[],"controlRefs":[],"settlementRefs":["fixture-authorized-enclave"]}},
+  "pendingExecution":{"status":"not-exercised","checks":["real admission with two worlds and publication of filtered reports","actual encounter and guards of territorialAccess / construction","authority and agreement application, atomic rejection and idempotence","CW and replay in 117d"]}
+}
