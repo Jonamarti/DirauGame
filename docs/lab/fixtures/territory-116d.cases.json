@@ -1,0 +1,60 @@
+{
+  "id": "territory-116d-preflight",
+  "version": 1,
+  "seed": 116,
+  "baseFixture": {"file": "territory-116a.json", "blobSha": "4d8813755558c2d4aea25da8d4295b757f1a1f74"},
+  "integrity": [
+    {"id": "duplicate-right", "collection": "useRights", "sourceId": "right1", "edits": {}, "expected": "reject-snapshot"},
+    {"id": "conflicting-right-id", "collection": "useRights", "sourceId": "right1", "edits": {"holderId": "c2"}, "expected": "reject-snapshot"},
+    {"id": "duplicate-cohort-location", "collection": "cohortInputs", "sourceId": "h1", "edits": {"location": {"kind": "cell", "cellId": "b"}}, "expected": "reject-snapshot"},
+    {"id": "broken-right-holder", "collection": "useRights", "sourceId": "right1", "replace": {"holderId": "unknown-community"}, "expected": "reject-snapshot"},
+    {"id": "outside-claim-cell", "collection": "claims", "sourceId": "claim1", "replace": {"cellId": "outside"}, "expected": "reject-snapshot"},
+    {"id": "broken-control-holder", "collection": "controls", "sourceId": "control1", "replace": {"holderId": "unknown-community"}, "expected": "reject-snapshot"},
+    {"id": "outside-sovereignty-cell", "collection": "sovereignties", "sourceId": "sovereignty1", "replace": {"cellId": "outside"}, "expected": "reject-snapshot"},
+    {"id": "reversed-right-interval", "collection": "useRights", "sourceId": "right1", "replace": {"until": "2026-01-07"}, "expected": "reject-snapshot"},
+    {"id": "empty-claim-interval", "collection": "claims", "sourceId": "claim1", "replace": {"until": "2026-01-01"}, "expected": "reject-snapshot"}
+  ],
+  "exclusivity": {
+    "premise": "For this fixture only, competing grants of the same cell and purpose to different holders are declared incompatible when their intervals overlap and either is exclusive.",
+    "first": {"id": "exclusive1", "cellId": "b", "holderId": "c1", "purpose": "extraction", "exclusive": true, "from": "2026-01-08", "until": "2026-01-22", "authorityRef": "fixture-exclusive-1"},
+    "variants": [
+      {"id": "overlap-exclusive", "grant": {"id": "exclusive2", "cellId": "b", "holderId": "c2", "purpose": "extraction", "exclusive": false, "from": "2026-01-15", "until": "2026-01-29", "authorityRef": "fixture-exclusive-2"}, "expected": "conflict"},
+      {"id": "touching-intervals", "grant": {"id": "exclusive2", "cellId": "b", "holderId": "c2", "purpose": "extraction", "exclusive": true, "from": "2026-01-22", "until": "2026-01-29", "authorityRef": "fixture-exclusive-2"}, "expected": "no-overlap"},
+      {"id": "open-end-overlap", "firstUntil": null, "grant": {"id": "exclusive2", "cellId": "b", "holderId": "c2", "purpose": "extraction", "exclusive": false, "from": "2026-01-22", "until": null, "authorityRef": "fixture-exclusive-2"}, "expected": "conflict"}
+    ]
+  },
+  "cession": {
+    "premise": "All required authorities have approved the sole transfer of the title over A, not any other change.",
+    "tick": 2,
+    "date": "2026-01-15",
+    "citizenshipWitness": {"cohortId": "h1", "stateIds": ["state1"], "citizenshipIds": ["state1"], "communityIds": ["c1", "c2"]},
+    "expectedTitles": [
+      {"id": "sovereignty1", "cellId": "a", "holderId": "c1", "from": "2026-01-01", "until": "2026-01-15"},
+      {"id": "sovereignty2", "cellId": "a", "holderId": "c2", "from": "2026-01-15", "until": null}
+    ],
+    "expectedActiveBefore": ["c1"],
+    "expectedActiveAt": ["c2"],
+    "expectedResidents": 80,
+    "expectedTotal": 100,
+    "unchanged": ["provinces", "cells", "communities", "settlements", "cohortInputs", "presences", "useRights", "claims", "controls"]
+  },
+  "canonical": {"reverseCollections": ["provinces", "cells", "communities", "settlements", "cohortInputs", "presences", "useRights", "claims", "controls", "sovereignties"], "setFields": ["neighbors", "communityIds", "citizenshipIds"], "expectedSame": true},
+  "futureExecution": {
+    "status": "not-exercised",
+    "checkpointTick": 2,
+    "commands": [
+      {"id": "cession-a", "tick": 2, "sequence": 0, "intent": "apply-authorized-cession", "cellId": "a", "fromHolderId": "c1", "toHolderId": "c2"},
+      {"id": "control-c", "tick": 3, "sequence": 0, "intent": "apply-authorized-local-control", "cellId": "c", "holderId": "c2"}
+    ],
+    "checkpoint": {"processedIds": ["cession-a"], "pendingIds": ["control-c"], "residentsA": 80, "total": 100, "activeTitleA": ["c2"]},
+    "final": {"tick": 4, "processedIds": ["cession-a", "control-c"], "pendingIds": [], "residentsA": 80, "total": 100, "activeTitleA": ["c2"], "controlledCells": {"c1": ["a"], "c2": ["c"]}},
+    "negativeCases": [
+      {"id": "unauthorized-cession", "expected": "reject without material change, new material event or RNG consumption"},
+      {"id": "duplicate-command", "expected": "return prior receipt; no extra material event or effect"},
+      {"id": "conflicting-command-id", "expected": "reject different payload for processed ID; no additional effect"},
+      {"id": "invalid-snapshot-restore", "expected": "reject and retain active session"},
+      {"id": "unknown-save-version", "expected": "reject safely unless explicit approved migration exists"},
+      {"id": "replay-after-checkpoint", "expected": "same per-tick world, pending, receipts, events and RNG as uninterrupted execution"}
+    ]
+  }
+}
