@@ -1,0 +1,2620 @@
+{
+  "version": "mil-social-vectors-v1",
+  "dims": [
+    "legitimacy",
+    "trust",
+    "loyalty",
+    "fear",
+    "opposition",
+    "organization",
+    "support",
+    "wellbeing",
+    "satisfaction"
+  ],
+  "snapshots": [
+    [
+      "baseline",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "valid"
+    ],
+    [
+      "later",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 3800,
+          "loyalty": 3300,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "valid"
+    ],
+    [
+      "zero-boundary",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 0,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "valid"
+    ],
+    [
+      "max-boundary",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 10000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "valid"
+    ],
+    [
+      "negative",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": -1,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "range"
+    ],
+    [
+      "overflow",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 10001,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "range"
+    ],
+    [
+      "fraction",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 0.5,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "range"
+    ],
+    [
+      "unknown-not-material",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": null,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "range"
+    ],
+    [
+      "missing-axis",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "axes"
+    ],
+    [
+      "scalar-stability",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200,
+          "stability": 5000
+        }
+      },
+      "axes"
+    ],
+    [
+      "missing-subject",
+      {
+        "scope": "cell-a",
+        "subject": "",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "reference"
+    ],
+    [
+      "bad-time",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": -1,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "time"
+    ],
+    [
+      "high-satisfaction-low-support",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 1000,
+          "wellbeing": 5000,
+          "satisfaction": 9000
+        }
+      },
+      "valid"
+    ],
+    [
+      "opposition-and-trust",
+      {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 8000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 8500,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "valid"
+    ]
+  ],
+  "aggregates": [
+    [
+      "weighted-disjoint",
+      [
+        {
+          "id": "cohort-a",
+          "n": 60,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        },
+        {
+          "id": "cohort-b",
+          "n": 40,
+          "trust": 7000,
+          "affiliations": [
+            "interest-b"
+          ]
+        }
+      ],
+      {
+        "n": 100,
+        "trust": 4600
+      }
+    ],
+    [
+      "permuted",
+      [
+        {
+          "id": "cohort-b",
+          "n": 40,
+          "trust": 7000,
+          "affiliations": [
+            "interest-b"
+          ]
+        },
+        {
+          "id": "cohort-a",
+          "n": 60,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        }
+      ],
+      {
+        "n": 100,
+        "trust": 4600
+      }
+    ],
+    [
+      "empty",
+      [],
+      {
+        "n": 0,
+        "trust": null
+      }
+    ],
+    [
+      "missing-value",
+      [
+        {
+          "id": "cohort-a",
+          "n": 60,
+          "trust": null,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        },
+        {
+          "id": "cohort-b",
+          "n": 40,
+          "trust": 7000,
+          "affiliations": [
+            "interest-b"
+          ]
+        }
+      ],
+      {
+        "n": 100,
+        "trust": null
+      }
+    ],
+    [
+      "zero-is-known",
+      [
+        {
+          "id": "cohort-a",
+          "n": 60,
+          "trust": 0,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        }
+      ],
+      {
+        "n": 60,
+        "trust": 0
+      }
+    ],
+    [
+      "same-label-different-membership",
+      [
+        {
+          "id": "cohort-a",
+          "n": 60,
+          "trust": 3000,
+          "affiliations": [
+            "same-label"
+          ]
+        },
+        {
+          "id": "cohort-b",
+          "n": 40,
+          "trust": 7000,
+          "affiliations": [
+            "same-label"
+          ]
+        }
+      ],
+      {
+        "n": 100,
+        "trust": 4600
+      }
+    ],
+    [
+      "duplicate-partition",
+      [
+        {
+          "id": "cohort-a",
+          "n": 60,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        },
+        {
+          "id": "cohort-a",
+          "n": 60,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        }
+      ],
+      null
+    ],
+    [
+      "negative-size",
+      [
+        {
+          "id": "cohort-a",
+          "n": -1,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        }
+      ],
+      null
+    ],
+    [
+      "zero-size",
+      [
+        {
+          "id": "cohort-a",
+          "n": 0,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        }
+      ],
+      null
+    ],
+    [
+      "fractional-size",
+      [
+        {
+          "id": "cohort-a",
+          "n": 1.5,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        }
+      ],
+      null
+    ],
+    [
+      "unsafe-sum",
+      [
+        {
+          "id": "cohort-a",
+          "n": 9007199254740991,
+          "trust": 3000,
+          "affiliations": [
+            "interest-a",
+            "interest-b"
+          ]
+        },
+        {
+          "id": "cohort-b",
+          "n": 40,
+          "trust": 7000,
+          "affiliations": [
+            "interest-b"
+          ]
+        }
+      ],
+      null
+    ],
+    [
+      "round-down",
+      [
+        {
+          "id": "x",
+          "n": 1,
+          "trust": 1,
+          "affiliations": []
+        },
+        {
+          "id": "y",
+          "n": 2,
+          "trust": 2,
+          "affiliations": []
+        }
+      ],
+      {
+        "n": 3,
+        "trust": 1
+      }
+    ]
+  ],
+  "observation": [
+    [
+      "no-report",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [],
+      {
+        "secret": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "same-knowledge-other-world",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [],
+      {
+        "secret": {
+          "legitimacy": 4500,
+          "trust": 3800,
+          "loyalty": 3300,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "recent",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ],
+    [
+      "before-receipt",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 21,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "wrong-observer",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-b",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "wrong-scope",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-b",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "wrong-subject",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-b",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "not-authorized",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": false
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "prior-window",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-a",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 0,
+          "until": 10,
+          "observed": 10,
+          "received": 12,
+          "unit": "events",
+          "lo": 12,
+          "hi": 12,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "no-fear-inference",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "fear",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "no-loyalty-inference",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "loyalty",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "explicit-zero",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 0,
+          "hi": 0,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {
+        "secret": {
+          "legitimacy": 4500,
+          "trust": 3800,
+          "loyalty": 3300,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ],
+    [
+      "interval",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 1,
+          "hi": 5,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 1,
+            "hi": 5,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ],
+    [
+      "duplicate",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        },
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ],
+    [
+      "conflicting-id",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        },
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 1,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "conflict",
+        "reports": []
+      }
+    ],
+    [
+      "conflicting-sources",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        },
+        {
+          "id": "report-c",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 4,
+          "hi": 7,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "conflict",
+        "reports": [
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          },
+          {
+            "lo": 4,
+            "hi": 7,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ],
+    [
+      "bad-window",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 20,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "bad-interval",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 4,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "bad-unit",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "bp",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "invalid-observation-time",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 23,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "unknown-coverage",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": null,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": null
+          }
+        ]
+      }
+    ],
+    [
+      "older-observation-not-refresh",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        },
+        {
+          "id": "older",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 21,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 21,
+            "coverage": 8000
+          },
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ],
+    [
+      "known-zero-bp",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "trust",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "trust",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "bp",
+          "lo": 0,
+          "hi": 0,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 0,
+            "hi": 0,
+            "unit": "bp",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ],
+    [
+      "invalid-bp",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "trust",
+        "now": 22,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "trust",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 22,
+          "unit": "bp",
+          "lo": 0,
+          "hi": 10001,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "unknown",
+        "reports": []
+      }
+    ],
+    [
+      "older-observed-later-received",
+      {
+        "observer": "observer-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "metric": "public-events",
+        "now": 24,
+        "from": 10,
+        "until": 20
+      },
+      [
+        {
+          "id": "report-b",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 21,
+          "received": 22,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        },
+        {
+          "id": "older-late",
+          "observer": "observer-a",
+          "scope": "cell-a",
+          "subject": "authority-a",
+          "metric": "public-events",
+          "from": 10,
+          "until": 20,
+          "observed": 20,
+          "received": 24,
+          "unit": "events",
+          "lo": 3,
+          "hi": 3,
+          "coverage": 8000,
+          "authorized": true
+        }
+      ],
+      {},
+      {
+        "status": "reported",
+        "reports": [
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 20,
+            "received": 24,
+            "coverage": 8000
+          },
+          {
+            "lo": 3,
+            "hi": 3,
+            "unit": "events",
+            "from": 10,
+            "until": 20,
+            "observed": 21,
+            "received": 22,
+            "coverage": 8000
+          }
+        ]
+      }
+    ]
+  ],
+  "effects": [
+    [
+      "completed-reconstruction",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "documented"
+    ],
+    [
+      "completed-aid",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "aid",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-aid"
+      },
+      "documented"
+    ],
+    [
+      "autonomy-applied",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "autonomy",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "term-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-autonomy"
+      },
+      "documented"
+    ],
+    [
+      "concession-applied",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "concession",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "term-b",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-concession"
+      },
+      "documented"
+    ],
+    [
+      "proposed-not-effect",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "proposed",
+        "authority": true,
+        "ownerReceipt": null,
+        "effectiveAt": null,
+        "contextRef": "context-a",
+        "recordRef": null,
+        "preAt": 10,
+        "postAt": null,
+        "policyRef": "policy-reconstruction"
+      },
+      "pending"
+    ],
+    [
+      "authorized-not-executed",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "authorized",
+        "authority": true,
+        "ownerReceipt": null,
+        "effectiveAt": null,
+        "contextRef": "context-a",
+        "recordRef": null,
+        "preAt": 10,
+        "postAt": null,
+        "policyRef": "policy-reconstruction"
+      },
+      "pending"
+    ],
+    [
+      "accepted-not-applied",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "autonomy",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "authorized",
+        "authority": true,
+        "ownerReceipt": null,
+        "effectiveAt": null,
+        "contextRef": "context-a",
+        "recordRef": null,
+        "preAt": 10,
+        "postAt": null,
+        "policyRef": "policy-autonomy"
+      },
+      "pending"
+    ],
+    [
+      "future-effect",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 21,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "time"
+    ],
+    [
+      "retroactive-effect",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 9,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "time"
+    ],
+    [
+      "missing-owner-receipt",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": null,
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "receipt"
+    ],
+    [
+      "missing-social-ref",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": null,
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "receipt"
+    ],
+    [
+      "wrong-context",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-b",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "context"
+    ],
+    [
+      "bad-authority",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": false,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "authority"
+    ],
+    [
+      "bad-revision",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 0,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "reference"
+    ],
+    [
+      "unrecognized-family",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "other",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-other"
+      },
+      "family"
+    ],
+    [
+      "pending-with-effect",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "proposed",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "premature"
+    ],
+    [
+      "missing-policy-ref",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": null
+      },
+      "reference"
+    ]
+  ],
+  "harms": [
+    [
+      "reported",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "reported",
+        "humanRef": null,
+        "politicalReview": "pending",
+        "legalReview": "pending",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "recorded-allegation"
+    ],
+    [
+      "confirmed",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "confirmed",
+        "humanRef": "human-a",
+        "politicalReview": "pending",
+        "legalReview": "pending",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "recorded-confirmed"
+    ],
+    [
+      "confirmed-no-human-ref",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "confirmed",
+        "humanRef": null,
+        "politicalReview": "pending",
+        "legalReview": "pending",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "human-reference"
+    ],
+    [
+      "missing-review",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "confirmed",
+        "humanRef": "human-a",
+        "politicalReview": "pending",
+        "legalReview": null,
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "review-reference"
+    ],
+    [
+      "unknown-review",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "confirmed",
+        "humanRef": "human-a",
+        "politicalReview": "not-modeled",
+        "legalReview": "pending",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "recorded-confirmed"
+    ],
+    [
+      "recorded-review",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "confirmed",
+        "humanRef": "human-a",
+        "politicalReview": "pending",
+        "legalReview": "recorded",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a",
+        "legalRef": "legal-a"
+      },
+      "recorded-confirmed"
+    ],
+    [
+      "review-without-ref",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "confirmed",
+        "humanRef": "human-a",
+        "politicalReview": "pending",
+        "legalReview": "recorded",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "review-reference"
+    ],
+    [
+      "missing-archive",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "confirmed",
+        "humanRef": "human-a",
+        "politicalReview": "pending",
+        "legalReview": "pending",
+        "diplomaticReview": "pending",
+        "archiveRef": null
+      },
+      "reference"
+    ],
+    [
+      "negative-time",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": -1,
+        "status": "confirmed",
+        "humanRef": "human-a",
+        "politicalReview": "pending",
+        "legalReview": "pending",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "reference"
+    ],
+    [
+      "invalid-status",
+      {
+        "id": "incident-a",
+        "root": "incident-root-a",
+        "scope": "cell-a",
+        "at": 20,
+        "status": "erased",
+        "humanRef": "human-a",
+        "politicalReview": "pending",
+        "legalReview": "pending",
+        "diplomaticReview": "pending",
+        "archiveRef": "archive-a"
+      },
+      "status"
+    ]
+  ],
+  "receipts": [
+    [
+      "new",
+      null,
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "new"
+    ],
+    [
+      "replay",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "replay"
+    ],
+    [
+      "changed-payload",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-b",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-b",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "conflict"
+    ],
+    [
+      "alias-root",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      {
+        "id": "effect-b",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "duplicate-root"
+    ],
+    [
+      "receipt-reuse",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      {
+        "id": "effect-b",
+        "root": "cause-b",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "duplicate-receipt"
+    ],
+    [
+      "separate-receipt",
+      {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      {
+        "id": "effect-b",
+        "root": "cause-b",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-b",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "new"
+    ]
+  ],
+  "contrast": {
+    "before": {
+      "scope": "cell-a",
+      "subject": "authority-a",
+      "at": 10,
+      "metrics": {
+        "legitimacy": 4500,
+        "trust": 4000,
+        "loyalty": 3500,
+        "fear": 3000,
+        "opposition": 6000,
+        "organization": 2500,
+        "support": 3200,
+        "wellbeing": 5000,
+        "satisfaction": 4200
+      }
+    },
+    "after": {
+      "scope": "cell-a",
+      "subject": "authority-a",
+      "at": 20,
+      "metrics": {
+        "legitimacy": 4500,
+        "trust": 3800,
+        "loyalty": 3300,
+        "fear": 3000,
+        "opposition": 6000,
+        "organization": 2500,
+        "support": 3200,
+        "wellbeing": 5000,
+        "satisfaction": 4200
+      }
+    },
+    "oldReport": {
+      "id": "report-a",
+      "observer": "observer-a",
+      "scope": "cell-a",
+      "subject": "authority-a",
+      "metric": "public-events",
+      "from": 0,
+      "until": 10,
+      "observed": 10,
+      "received": 12,
+      "unit": "events",
+      "lo": 12,
+      "hi": 12,
+      "coverage": 8000,
+      "authorized": true
+    },
+    "newReport": {
+      "id": "report-b",
+      "observer": "observer-a",
+      "scope": "cell-a",
+      "subject": "authority-a",
+      "metric": "public-events",
+      "from": 10,
+      "until": 20,
+      "observed": 20,
+      "received": 22,
+      "unit": "events",
+      "lo": 3,
+      "hi": 3,
+      "coverage": 8000,
+      "authorized": true
+    },
+    "expected": {
+      "publicEvents": [
+        12,
+        3
+      ],
+      "loyalty": [
+        3500,
+        3300
+      ],
+      "trust": [
+        4000,
+        3800
+      ]
+    }
+  },
+  "contextual": {
+    "a": {
+      "effect": {
+        "id": "effect-a",
+        "root": "cause-a",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-a",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-a",
+        "effectiveAt": 20,
+        "contextRef": "context-a",
+        "recordRef": "social-a",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "priorContext": "prior-a",
+      "before": {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "after": {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4300,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      }
+    },
+    "b": {
+      "effect": {
+        "id": "effect-b",
+        "root": "cause-b",
+        "family": "reconstruction",
+        "revision": 1,
+        "context": "context-b",
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "status": "documented",
+        "authority": true,
+        "ownerReceipt": "service-b",
+        "effectiveAt": 20,
+        "contextRef": "context-b",
+        "recordRef": "social-b",
+        "preAt": 10,
+        "postAt": 20,
+        "policyRef": "policy-reconstruction"
+      },
+      "priorContext": "prior-b",
+      "before": {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 10,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      },
+      "after": {
+        "scope": "cell-a",
+        "subject": "authority-a",
+        "at": 20,
+        "metrics": {
+          "legitimacy": 4500,
+          "trust": 4000,
+          "loyalty": 3500,
+          "fear": 3000,
+          "opposition": 6000,
+          "organization": 2500,
+          "support": 3200,
+          "wellbeing": 5000,
+          "satisfaction": 4200
+        }
+      }
+    },
+    "expected": {
+      "sameFamily": true,
+      "sameRevision": true,
+      "distinctContext": true,
+      "trustChanges": [
+        300,
+        0
+      ],
+      "samePolicy": true
+    }
+  }
+}
