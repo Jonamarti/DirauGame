@@ -177,6 +177,7 @@ for (const [trace, rows] of Object.entries(f.traces)) test(`trace ${trace}: caus
     if (prior) {
       if (prior.fingerprint === fingerprint) {
         assert.equal(outcome, `repeat-${prior.outcome}`, at); assert.equal(receipt, prior.receipt, at);
+        assert.deepEqual(missing, prior.missing, at);
       } else {
         assert.equal(outcome,'conflict',at); assert.ok(!receipts.has(receipt),at);
       }
@@ -185,7 +186,7 @@ for (const [trace, rows] of Object.entries(f.traces)) test(`trace ${trace}: caus
       const target = signature==='plan' ? (b.state===null && missing.length===0 ? 'planned' : null) : transition(b.state,signature,missing);
       assert.equal(outcome, target===null ? 'rejected' : 'accepted', at);
       if (target!==null) assert.equal(c.state,target,at);
-      seen.set(id,{fingerprint,receipt,outcome});
+      seen.set(id,{fingerprint,receipt,outcome,missing:structuredClone(missing)});
     }
     if (outcome!=='accepted') {
       assert.deepEqual(c,b,at); assert.equal(effect,null,at);
@@ -201,4 +202,14 @@ for (const [trace, rows] of Object.entries(f.traces)) test(`trace ${trace}: caus
   }
   const expected = {arrival:['plan','reserve','depart','arrive'],'cancel-before':['plan','reserve','cancel'],'return-after':['plan','reserve','depart','return','return-arrive'],'atomic-rejection':['plan','reserve','depart']};
   assert.deepEqual(applied,expected[trace]);
+});
+
+// Only the baseline exact-all input is tied to this manifest; spare/overflow cases are independent.
+test('audit: exact boundary is the actual baseline request', () => {
+  assert.deepEqual(f.request.cohorts,p.cohorts.slice(0,2));
+  assert.deepEqual(f.request.lines,p.goods.map(g=>g.slice(0,3)));
+  assert.deepEqual(f.request.freePeople,roles);
+  assert.deepEqual(f.request.freeStock,amounts);
+  assert.equal(f.request.freeCapacity,p.capacityKgEq);
+  assert.deepEqual(f.checks.find(c=>c[0]==='exact-all'),['exact-all',{},[]]);
 });

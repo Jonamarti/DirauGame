@@ -97,3 +97,23 @@ test('completed suspended project can register without another work step', () =>
   }
   assert.equal(verdict('operational', 'finish', ready), null);
 });
+
+// Independent guard matrix transcribed from the documented v3 candidate.
+// A positive example and iteration over the table's own guards cannot detect a removed guard.
+test('audit: every edge preserves its documented guard set', () => {
+  const required = {
+    reserve: ['authority','references','people','stock','capacity'],
+    depart: ['authority','people','stock','capacity','passage'],
+    arrive: ['arrival'], wait: ['arrival'], begin: ['authority','foundation','space'],
+    work: ['authority','foundation','space','work','materials','remainingWork'],
+    suspend: ['authority'], resume: ['authority','arrival','foundation','space','work','materials'],
+    return: ['authority','capacity','passage','recoverable'],
+    'return-arrive': ['returnArrival','disposition'], fail: ['lossAccounted','disposition']
+  };
+  for (const [from,verb,,guards] of f.transitions) {
+    const expected = verb==='cancel' ? (from==='reserved'?['authority','released']:['authority']) :
+      verb==='finish' ? ['authority','foundation','space','complete','registration',...(from==='suspended'?['arrival']:[])] : required[verb];
+    assert.ok(expected, `${from}/${verb}`);
+    assert.deepEqual([...guards].sort(), [...expected].sort(), `${from}/${verb}`);
+  }
+});
