@@ -23,6 +23,10 @@ test('static preview packaging after a red outcome preserves the warning and rel
    await buildPreview({output,unit:'failure',browser:'success',sha});
    assert.match(await readFile(join(output,'preview','index.html'),'utf8'),/PRUEBAS FALLIDAS/);
    assert.match(await readFile(join(output,'index.html'),'utf8'),/href=".\/preview\//);
+   assert.match(await readFile(join(output,'preview','index.html'),'utf8'),/href=".\/maplab\//);
+   const maplab=await readFile(join(output,'preview','maplab','index.html'),'utf8');
+   assert.match(maplab,/PRUEBAS FALLIDAS/);
+   assert.match(maplab,/window\.maplab=/);
  }finally{await rm(output,{recursive:true,force:true})}
 });
 
@@ -60,3 +64,5 @@ import '../prototype/cabinet/parallel.test.mjs';
 import '../prototype/cabinet/council.test.mjs';
 import '../prototype/cabinet/market.test.mjs';
 import '../prototype/cabinet/medieval.test.mjs';
+
+import '../prototype/maplab/check.mjs';
