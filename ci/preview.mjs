@@ -58,7 +58,11 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
     .replace('<!-- cabinet-module -->',()=>'<script type="module">\n'+engine+'\n'+medieval+'\n'+balance+'\n'+adapter+
       '\nactivate(document.getElementById("cabinet-tab"));\n</script>');
   const dir=join(output,'preview'); await mkdir(dir,{recursive:true});
-  await writeFile(join(dir,'index.html'),packaged.replace('<main>',badge+'\n<main>'),'utf8');
+  const maplab=await readFile(new URL('../prototype/maplab/index.html',import.meta.url),'utf8');
+  const mapDir=join(dir,'maplab'); await mkdir(mapDir,{recursive:true});
+  await writeFile(join(mapDir,'index.html'),maplab.replace('<h1>',badge+'\n<h1>'),'utf8');
+  const mapLink='<p><a href="./maplab/">Laboratorio cartografico experimental (no integrado en el juego)</a></p>';
+  await writeFile(join(dir,'index.html'),packaged.replace('<main>',badge+mapLink+'\n<main>'),'utf8');
   await writeFile(join(output,'index.html'),'<!doctype html><html lang="es"><meta charset="utf-8"><title>DIRAU · Preview</title><p><a href="./preview/">Abrir la vista de pruebas de DIRAU</a>. No hay versión estable en este sitio.</p></html>','utf8');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
