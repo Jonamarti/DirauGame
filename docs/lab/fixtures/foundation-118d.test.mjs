@@ -172,3 +172,10 @@ test('deficit alone does not grant return, fail, or operational abandonment',()=
   assert.equal(transition('operational','return',[]),null);
   assert.equal(transition('operational','fail',[]),null);
 });
+
+test('audit: capital disposition cannot manufacture recovery through negative consumption',()=>{
+  const k=f.capital;
+  assert.ok([k.toolsInitial,k.consumed,k.installed,k.loose,k.salvageAuthorized,k.returnTools,k.remainingInstalled].every(nat));
+  assert.equal(k.toolsInitial,a.work.toolsPieces);
+  assert.equal(k.consumed,0); // independent non-consumable profile, not a rule for every tool
+});
