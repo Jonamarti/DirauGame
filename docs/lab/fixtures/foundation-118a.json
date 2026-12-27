@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "seed": 118,
   "states": ["planned", "reserved", "in-transit", "at-destination", "awaiting-authorization", "building", "suspended", "operational", "returning", "cancelled", "returned", "failed"],
-  "guards": ["authority", "references", "people", "stock", "capacity", "passage", "arrival", "foundation", "space", "work", "materials", "complete", "registration", "returnArrival", "lossAccounted", "disposition", "released", "recoverable"],
+  "guards": ["authority", "references", "people", "stock", "capacity", "passage", "arrival", "foundation", "space", "work", "materials", "remainingWork", "complete", "registration", "returnArrival", "lossAccounted", "disposition", "released", "recoverable"],
   "transitions": [
     ["planned", "reserve", "reserved", ["authority", "references", "people", "stock", "capacity"]],
     ["planned", "cancel", "cancelled", ["authority"]],
@@ -12,7 +12,7 @@
     ["at-destination", "wait", "awaiting-authorization", ["arrival"]],
     ["at-destination", "begin", "building", ["authority", "foundation", "space"]],
     ["awaiting-authorization", "begin", "building", ["authority", "foundation", "space"]],
-    ["building", "work", "building", ["authority", "foundation", "space", "work", "materials"]],
+    ["building", "work", "building", ["authority", "foundation", "space", "work", "materials", "remainingWork"]],
     ["building", "suspend", "suspended", ["authority"]],
     ["at-destination", "suspend", "suspended", ["authority"]],
     ["awaiting-authorization", "suspend", "suspended", ["authority"]],
@@ -49,6 +49,7 @@
     ["no-space", "at-destination", "begin", ["space"], null],
     ["no-local-food", "at-destination", "begin", [], "building"],
     ["partial-work", "building", "work", [], "building"],
+    ["already-complete", "building", "work", ["remainingWork"], null],
     ["missing-tools", "building", "work", ["materials"], null],
     ["revoked", "building", "work", ["foundation"], null],
     ["suspend", "building", "suspend", [], "suspended"],

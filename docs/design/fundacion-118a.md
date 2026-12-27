@@ -14,7 +14,7 @@ Receta versionada: kind, espacio requerido (unidad de área acordada con #11/#11
 
 ## Estados y guardas
 
-La tabla ejecutable de oráculo está en foundation-118a.json (25 aristas, 12 estados). No es motor, sólo transición abstracta sobre hechos suministrados por dobles booleanos, sin ejecución de los dominios. Resumen:
+La tabla ejecutable de oráculo está en foundation-118a.json (26 aristas, 12 estados). No es motor, sólo transición abstracta sobre hechos suministrados por dobles booleanos, sin ejecución de los dominios. Resumen:
 
 | Desde | Acción / condición | Resultado |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ La tabla ejecutable de oráculo está en foundation-118a.json (25 aristas, 12 es
 | in-transit | arrive: recibo físico de llegada acreditado | at-destination; #46 ubica personas, #119 recibe desde #120, no Settlement automático |
 | at-destination | wait ante contacto/permiso pendiente | awaiting-authorization |
 | at-destination/awaiting-authorization | begin: autoridad, permiso material de fundación, espacio | building |
-| building | work: revalidar autoridad, permiso, espacio, trabajo, materiales | building; un paso de receta por efecto confirmado |
+| building | work: revalidar autoridad, permiso, espacio, trabajo, materiales y remainingWork | building; un paso de receta por efecto confirmado |
 | building/at-destination/awaiting-authorization | suspend: orden autorizada o evento causal del orquestador | suspended; conservar progreso y ubicación, no liberar recursos implícitamente |
 | suspended | resume: llegada, autoridad, permiso, espacio, trabajo, materiales | building |
 | building | finish: progreso completo, permiso revalidado, espacio y registro preparado por #116 | operational; registro Settlement exactamente una vez, atómico |
@@ -72,3 +72,11 @@ Blobs locales git hash-object y GitHub cotejados en commit de pruebas 38286d595d
 - foundation-118a.test.mjs 82467d3c2c8e7965b8ce17f005d8b26fe97f6e9b
 
 Regresión global #31 no ejecutada: git ls-remote https://github.com/Jonamarti/DirauGame.git refs/heads/main salida 128 DNS Could not resolve host, sin checkout completo ni Node 24.24.0 fijado. Repetir en entorno autorizado: node --test prototype/cabinet/market.test.mjs; node --test --test-isolation=none prototype/cabinet/medieval.test.mjs; node --test ci/preview.test.mjs y verificador prototype/g1-validation/verify.mjs con sus dependencias y perfil navegador fijados. CI-preview en PR a main puede ejecutar unit/browser Linux estándar, no Pages; validate-engine manual no se solicita, no modificar workflows. No hay resultado CI en este corte. Integración, transacciones multi-dominio, guardado/replay, contacto oculto real, móvil y 118b–e bloqueados; no marcar casillas, fusionar ni cerrar issue.
+
+## Segunda revisión de 118a · fixture v2
+
+Sobre head e47c00c1b577641be0e9ad85212499b158c7dc1a, reproducción exacta de los blobs v1: 41/41, mutación de autorización 36/41, salida 1, primer fallo denied. Se corrige el recuento documental (26 aristas, 12 estados) y se exige remainingWork para work: completedSteps entero seguro en [0,totalSteps), totalSteps positivo validado por receta. Si se completó el 100% y falta registro, no se consume otro paso; finish sólo cuando permiso, espacio y registro se confirman. No se resuelve aquí si la última obra y registro se confirman juntos o se registra posteriormente, ni se implementan débitos. La prueba v2 es un oráculo, no un motor.
+
+Node v22.16.0, Git 2.47.3. Comando: node --test docs/lab/fixtures/foundation-118a.test.mjs. Observado 43/43, salida 0, sin skips/TODO/cancelaciones. Fronteras: 0 y total−1 admiten work; total, total+1, −1 y 0.5 lo rechazan. En copia desechable, sustituir facts[g] === true por g === "remainingWork" || facts[g] === true: 40/43, salida 1, tres fallos esperados; primero already-complete. Repetir mutación de autorización v1 sobre v2: 38/43, salida 1, primero denied. Mismo comando sobre copia de los dos archivos, sin modificar originales. No primer tick de motor. Hashes locales v2: JSON f8e321830709847c848dbbbe70f5483d4b901a89, test d76b74f7fb7117855fa052f1b225a18a8db8a156.
+
+CI del corte v1: https://github.com/Jonamarti/DirauGame/actions/runs/52101302410 unit y Chromium correctos, empaquetado/publicación omitidos. No acredita la nueva suite ni Android físico. Regresión completa local sigue bloqueada por DNS y Node fijado ausente. No relanzar manualmente. #140 confirma candidato de cupo, custodia, fechas y recibo físico; destino provisional, factor modal para personas y acoplamiento con #46 pendientes. #123a consume la misma autorización material de #116: un acuerdo aceptado no concede acceso por sí solo. No hay consenso explícito de responsables todavía.

@@ -12,7 +12,8 @@ function verdict(state, action, facts) {
 }
 const all = Object.fromEntries(f.guards.map(g => [g, true]));
 test('version, unique transitions, valid states and guards', () => {
-  assert.equal(f.version, 1);
+  assert.equal(f.version, 2);
+  assert.equal(f.transitions.length, 26);
   assert.equal(f.seed, 118);
   assert.equal(table.size, f.transitions.length);
   for (const [s, , to, guards] of f.transitions) {
@@ -63,4 +64,13 @@ test('arrival and return durations are positive, no early arrival', () => {
   assert.equal(a.returnDurationTicks, 2);
   assert.equal(verdict('in-transit', 'arrive', { ...all, arrival: a.departTick >= a.arriveTick }), null);
   assert.equal(verdict('in-transit', 'arrive', { ...all, arrival: a.arriveTick >= a.arriveTick }), 'at-destination');
+});
+test('work guard distinguishes last step from completed recipe', () => {
+  const total = f.work.steps;
+  for (const [completed, expected] of [[0, 'building'], [total - 1, 'building'], [total, null], [total + 1, null], [-1, null], [0.5, null]]) {
+    const remainingWork = Number.isSafeInteger(completed) && completed >= 0 && completed < total;
+    assert.equal(verdict('building', 'work', { ...all, remainingWork }), expected);
+  }
+  assert.equal(verdict('building', 'finish', { ...all, complete: true, registration: false }), null);
+  assert.equal(verdict('building', 'work', { ...all, remainingWork: false }), null);
 });
