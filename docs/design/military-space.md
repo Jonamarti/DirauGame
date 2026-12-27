@@ -24,7 +24,7 @@ Propuesta de unidad regional: 1 mm; coordenadas/longitudes enteras seguras al se
 En mundo global no usar un plano equirectangular como métrico universal. MG-01 es dueño del sistema global, cartas, proyección, transformaciones, costuras/polos y tolerancia de error. Posición de tránsito se vincula a longitud física certificada de ruta, no a distancia de píxeles ni a una longitud recalculada por zoom. Si no existe transformación versionada o distancia física con error declarado, bloquear esa integración; no inventar proyección. Un cambio de geometría requiere transición/migración explícita de referencias y conservación de entidades, no recalcular posición con artefacto incompatible. Las dos cartas de fixture prueban únicamente traducción exacta y borde semiabierto, no geodesia.
 
 - Mundial: agregados/cartografía general de resolución conocida, no segunda simulación.
-- Regional/comarcal: mismas entidades/celdas y topología, más detalle certificado. 
+- Regional/comarcal: mismas entidades/celdas y topología, más detalle certificado.
 - Local/táctica: subgeometría derivada del artefacto, no otro mapa de batalla ni terreno generado al entrar en cámara. Refinamientos físicos se generan/certifican por MG antes de usarlos; invariantes de costa, cauce, divisorias, enlaces, asentamientos, IDs y área. Si falta detalle, mostrar resolución disponible o desconocida; no rellenar con material inventado. Cambiar LOD de render no modifica geometría, capacidad, ruta, precisión material, población ni resultado. La agregación material de efectivos es otra decisión de #164/#173 por escala física/estado, no por nivel de zoom. No se fija tamaño definitivo de celda, umbral de zoom ni presupuesto móvil en esta casilla.
 
 ## 3. Ruta, posición, velocidad e instante
