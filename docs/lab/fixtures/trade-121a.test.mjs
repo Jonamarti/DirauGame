@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+const f = JSON.parse(readFileSync(new URL('./trade-121a.json', import.meta.url)));
+const o = f.order;
+const valid = x => Number.isSafeInteger(x.quantity) && x.quantity > 0 && Number.isSafeInteger(x.priceMinor) && x.priceMinor > 0 && Number.isSafeInteger(x.quantity * x.priceMinor) && x.unit === 'kg' && x.buyer !== x.seller;
+test('version and order witness', () => { assert.equal(f.version, 1); assert.equal(f.seed, 121); assert.ok(valid(o)); });
+test('hold preserves money and stock', () => { const h = f.held; assert.equal(h.escrow, o.quantity * o.priceMinor); assert.equal(h.buyer + h.seller + h.escrow, 110); assert.equal(h.stock, f.opening.stock); assert.equal(h.reserved, o.quantity); });
+test('dispatch is not receipt', () => { const d = f.departed; assert.equal(d.stock + d.transit, f.opening.stock); assert.equal(d.destination, 0); });
+for (const r of f.receipts) test(`terminal receipt ${r.id}`, () => { assert.equal(r.received + r.lost, o.quantity); assert.equal(r.paid, r.received * o.priceMinor); assert.equal(r.refund, f.held.escrow - r.paid); assert.equal(r.buyer, f.held.buyer + r.refund); assert.equal(r.seller, f.held.seller + r.paid); assert.equal(r.buyer + r.seller, 110); assert.equal(f.departed.stock + r.received + r.lost, 100); });
+test('fees are distinct credits', () => { const x = f.fees; assert.equal(x.buyerOpening - x.buyerClosing, x.price + x.tariff + x.carrier); assert.equal(x.sellerCredit, x.price); assert.equal(x.treasuryCredit, x.tariff); assert.equal(x.carrierCredit, x.carrier); });
+for (const [i, patch] of f.invalid.entries()) test(`invalid witness ${i}`, () => assert.equal(valid({...o, ...patch}), false));
+for (const [date, expected] of [['2026-01-07',false],['2026-01-08',true],['2026-01-28',true],['2026-01-29',false]]) test(`validity ${date}`, () => assert.equal(o.from <= date && date < o.until, expected));
+test('receipt keys are unique in alternative scenarios', () => assert.equal(new Set(f.receipts.map(r => r.id)).size, f.receipts.length));
