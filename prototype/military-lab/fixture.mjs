@@ -8,7 +8,10 @@ export function makeFixture(){
 }
 export function select(s,id,group=false){const u=s.units.find(v=>v.id===id);return !u||u.group!=='A'?[]:group?s.units.filter(v=>v.group===u.group).map(v=>v.id):[id]}
 export function issueMove(s,ids,x,y){
- if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||!ids.every(id=>s.units.some(u=>u.id===id&&u.group==='A'))||!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>W||y<100||y>H)return s;
+ if(!Number.isSafeInteger(s.t+5)||!Number.isSafeInteger(s.seq+1))return s;
+ if(!Array.isArray(ids)||!ids.length||ids.length>s.units.length)return s;
+ const selected=new Set(ids);
+ if(selected.size!==ids.length||selected.has(undefined)||!ids.every(id=>s.units.some(u=>u.id===id&&u.group==='A'))||!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>W||y<100||y>H)return s;
  const seq=s.seq+1,orders=s.orders.filter(o=>!ids.includes(o.id)).concat(ids.map(id=>({id,x,y,due:s.t+5,seq})));return {...s,seq,orders,events:[...s.events,{t:s.t,text:`Orden ${seq}: ${ids.length} fichas; entrega en t=${s.t+5}`}].slice(-30)};
 }
 export function advance(s,n){
