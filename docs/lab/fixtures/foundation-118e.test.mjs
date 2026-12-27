@@ -81,7 +81,7 @@ function verifyTape(name){
     switch(verb){
       case 'reserve': want.heldPeople=48;want.heldGoods=copy(want.origin);want.route='out-hold';break;
       case 'cancel': want.heldPeople=0;want.heldGoods=[0,0,0];want.route=null;break;
-      case 'depart': want.people=[752,0,48,0];want.cargo=copy(want.origin);want.origin=[0,0,0];want.heldPeople=0;want.heldGoods=[0,0,0];want.route='out-active';break;
+      case 'depart': assert.equal(tick,f.facts.normalArrival.depart,at);assert.equal(previous.route,'out-hold',at);want.people=[752,0,48,0];want.cargo=copy(want.origin);want.origin=[0,0,0];want.heldPeople=0;want.heldGoods=[0,0,0];want.route='out-active';break;
       case 'interrupt': assert.equal(tick,f.facts.interrupted.blockedAt,at);want.route='out-blocked';break;
       case 'reroute': assert.equal(previous.route,'out-blocked',at);assert.equal(tick,f.facts.interrupted.replacementDepart,at);want.route='out-replacement';break;
       case 'loss': {const l=f.facts.loss;assert.equal(key,l.id,at);assert.equal(tick,l.tick,at);assert.equal(phase,l.phase,at);assert.equal(l.cohort,'C-civil',at);assert.equal(l.count,1,at);want.people[2]-=l.count;want.people[3]+=l.count;break;}
@@ -162,4 +162,14 @@ test('handoff separates needs, observed facts, and planning intents',()=>{
   assert.equal(h.projectRef,f.project);assert.equal(h.settlementRef,c.identity.settlement);assert.equal(h.needRef,d.profile.good);assert.equal(h.unit,d.profile.unit);
   assert.deepEqual([h.period,h.received,h.consumed,h.deficit],[r[0],r[2],r[3],r[4]]);assert.equal(h.supplyRef,d.plan.recurringRef);
   assert.deepEqual(k,{projectRef:f.project,targetRef:f.publicWorlds[1].plan.targetRef,status:'awaiting-authorization',progressBps:0,knownReports:f.publicWorlds[1].t5,asOf:5,supplyRef:d.plan.recurringRef,actions:['wait','negotiate','request-return']});
+});
+
+test('audit: physical witness refers to the same parent execution, not just a matching ETA',()=>{
+  const x=f.facts.normalArrival, y=f.facts.interrupted, parent=c.executions.arrival, receipt=c.receipts.arrival;
+  assert.ok([x.shipment,x.execution,y.replacementExecution,y.replacementBooking].every(id));
+  assert.deepEqual([x.shipment,x.execution,x.depart,x.duration,x.receiptTick],
+    [parent.shipment,parent.legExecution,parent.depart,parent.duration,receipt.tick]);
+  assert.equal(x.depart,a.arrival.departTick);
+  assert.notEqual(y.replacementExecution,x.execution);
+  assert.ok(pos(y.duration)&&nat(y.replacementDepart)&&nat(y.blockedAt));
 });
