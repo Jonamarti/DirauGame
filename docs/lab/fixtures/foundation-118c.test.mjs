@@ -21,8 +21,9 @@ const step = (state,verb,missing) => {
 // A receipt is compared to independently supplied owner execution, never to its own ETA.
 function receiptOk(x,e,tick) {
   return validId(x.id) && positive(e.duration) && nat(e.depart) && nat(tick) && x.tick===tick &&
-    tick===e.depart+e.duration && x.phase===2 && ['shipment','legExecution','profile','destination'].every(k=>x[k]===e[k]) &&
-    x.destination===i.location && eq(x.lines,e.lines) && x.lines.every(l=>validId(l[0])&&validId(l[1])&&positive(l[2])&&validId(l[3])) &&
+    tick===e.depart+e.duration && x.phase===2 && ['shipment','legExecution','profile','destination'].every(k=>validId(x[k])&&validId(e[k])&&x[k]===e[k]) &&
+    x.destination===i.location && Array.isArray(x.lines)&&x.lines.length>0&&eq(x.lines,e.lines) &&
+    x.lines.every(l=>Array.isArray(l)&&l.length===4&&validId(l[0])&&validId(l[1])&&positive(l[2])&&validId(l[3])) &&
     new Set(x.lines.map(l=>l[3])).size===x.lines.length;
 }
 function arrivalOk(x,p,tick) {
@@ -38,7 +39,10 @@ function workFailures(x) {
   if (x.authority!==true) missing.push('authority');
   if (x.permission!==true) missing.push('foundation');
   if (x.space!==true) missing.push('space');
-  if (!nat(x.work)||x.work<r.workPerStep||!nat(x.tick)||x.tick<r.firstWorkTick||
+  // In this two-step profile, completed work has an actual previous work tick.
+  const historyOk=!nat(x.completed)||(x.completed===0?x.previousWorkTick===null:
+    nat(x.previousWorkTick)&&x.previousWorkTick>=r.firstWorkTick);
+  if (!nat(x.work)||x.work<r.workPerStep||!nat(x.tick)||x.tick<r.firstWorkTick||!historyOk||
       (x.previousWorkTick!==null&&(!nat(x.previousWorkTick)||x.previousWorkTick>=x.tick))) missing.push('work');
   if (![x.stock,x.otherHeld,x.unusable].every(vec)||!x.stock.every((n,j)=>n-x.otherHeld[j]-x.unusable[j]>=r.perStep[j])) missing.push('materials');
   if (!nat(x.completed)||x.completed>=r.steps) missing.push('remainingWork');
@@ -159,4 +163,23 @@ test('no local food production is not a guard; capital is a distinct alternative
   assert.ok(a.transitions.filter(row=>['begin','work','finish'].includes(row[1])).every(row=>!row[3].includes('localFoodProduction')));
   const c=f.capitalAlternative; assert.equal(c.toolMode,'capital'); assert.equal(c.usedTools,0); assert.equal(c.initialTools,c.installedTools+c.freeTools+c.usedTools); assert.equal(c.installedTools,4); assert.equal(c.woodUsed,60);
   assert.deepEqual(f.kinds.map(k=>k[0]),['temporal','military','civil']); assert.equal(f.kinds[2][1],r.id); assert.equal(new Set(f.kinds.map(k=>k[1])).size,3);
+});
+
+// Independent audit cases: matching malformed owner projections are not proof.
+for(const [name,patch] of [
+  ['empty-leg',{legExecution:''}], ['null-profile',{profile:null}],
+  ['numeric-shipment',{shipment:123}], ['empty-manifest',{lines:[]}],
+  ['non-array-manifest',{lines:null}], ['extra-line-field',{lines:[['tool','piece',2,'lot-r','extra']]}]
+]) test('audit receipt '+name,()=>{
+  const e={...f.executions.replacement,...patch}, x={...f.receipts.replacement,...patch};
+  assert.equal(receiptOk(x,e,6),false);
+});
+for(const [name,patch,expected] of [
+  ['first-step',{completed:0,previousWorkTick:null,tick:4},[]],
+  ['next-step',{completed:1,previousWorkTick:4,tick:5},[]],
+  ['missing-previous-tick',{completed:1,previousWorkTick:null},['work']],
+  ['previous-before-first',{completed:1,previousWorkTick:3},['work']],
+  ['history-with-zero-progress',{completed:0,previousWorkTick:4},['work']]
+]) test('audit work '+name,()=>{
+  assert.deepEqual(workFailures({...f.workInput,...patch}),expected);
 });
