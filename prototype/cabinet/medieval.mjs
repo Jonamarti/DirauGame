@@ -57,16 +57,16 @@ export const ports=(()=>{
   function start(){
     const stock=map(()=>0),foreign=map(()=>0);
     Object.assign(stock,{grain:6000,salt:130,bran:300});
-    Object.assign(foreign,{grain:90000,wood:36000});
-    return {month:0,offset:0,stock,foreign,granary:0,sown:1500,cash:{crown:6000,village:40500,inland:200,coast:1300,city:3000,yard:3000,outside:600000},
+    Object.assign(foreign,{grain:90000,wood:36000,ore:3600});
+    return {orePlan:60,month:0,offset:0,stock,foreign,granary:0,sown:1500,cash:{crown:6000,village:40500,inland:200,coast:1300,city:3000,yard:3000,outside:600000},
       debt:0,share:0,idle:0,forest:1200000,mine:100000,quarry:180000};
   }
-  const defaults={imports:true,badHarvest:false,relief:false,tax:10,release:false,aid:'none',route:true,stop:'',preserve:40};
+  const defaults={mixed:false,land:true,sea:true,imports:true,badHarvest:false,relief:false,tax:10,release:false,aid:'none',route:true,stop:'',preserve:40};
   function validate(policy){
     const p={...defaults,...policy};
     check(Object.keys(policy).every(k=>Object.hasOwn(defaults,k))&&
       ['none','loan','grant','stake'].includes(p.aid)&&(p.stop===''||keys.includes(p.stop))&&
-      [p.imports,p.badHarvest,p.relief].every(x=>typeof x==='boolean')&&typeof p.route==='boolean'&&typeof p.release==='boolean'&&
+      [p.mixed,p.land,p.sea,p.imports,p.badHarvest,p.relief].every(x=>typeof x==='boolean')&&typeof p.route==='boolean'&&typeof p.release==='boolean'&&
       Number.isInteger(p.tax)&&p.tax>=0&&p.tax<=40&&Number.isInteger(p.preserve)&&p.preserve>=0&&p.preserve<=100,'Política no válida');
     return p;
   }
@@ -108,7 +108,7 @@ export const ports=(()=>{
     }
     function buy(k,n,payer,unit){
       check(p.route&&s.foreign[k]>=n,'Proveedor sin existencias');
-      pay(payer,'outside',n*unit,k==='wood'?'Roble de Sakana':'Trigo de Castilla');
+      pay(payer,'outside',n*unit,k==='ore'?'Mineral de hierro':k==='wood'?'Roble de Sakana':'Trigo de Castilla');
       s.foreign[k]-=n;change(k,'bought',n);
     }
     function work(key,title,sector,area,slots,capacity,plan,inputs={},extra={}){
@@ -164,8 +164,22 @@ export const ports=(()=>{
     s.forest-=timber.batches;
     work('bread','Panaderos',craft,'Bilbao',5,250,250,{flour:3,water:2,wood:1},4);
     work('coal','Carboneros',craft,'Encartaciones',5,240,240,{wood:5},1);
-    const ore=work('ore','Mineros',land,'Somorrostro',7,120,s.mine,{},1);
+    const demand=Math.max(0,120-stock.ore);
+    const target=p.mixed?Math.min(s.orePlan,demand):120;
+    const ore=work('ore','Mineros',land,'Somorrostro',7,120,Math.min(s.mine,target),{},1);
     s.mine-=ore.batches;
+    const cargo={land:0,sea:0};
+    if(p.mixed){
+      const available=Math.min(s.foreign.ore,Math.floor(cash.village/price.ore),
+        p.route?40*(Number(p.land)+Number(p.sea)):0);
+      const order=Math.min(available,demand-ore.batches);
+      cargo.land=p.land?Math.min(40,order):0;
+      cargo.sea=order-cargo.land;
+      if(order)buy('ore',order,'village',price.ore);
+      // Adjust next month's shifts, never create ore or exceed installed capacity.
+      if(stock.ore<120)s.orePlan=Math.min(120,s.orePlan+15);
+      else if(s.orePlan-15+available>=120)s.orePlan=Math.max(60,s.orePlan-15);
+    }else s.orePlan=60;
     work('iron','Ferrones',craft,'Encartaciones',6,40,40,{ore:3,coal:6},1);
     const stone=work('stone','Canteros',land,'Durangaldea',4,400,s.quarry,{},1);
     s.quarry-=stone.batches;
@@ -240,7 +254,7 @@ export const ports=(()=>{
       const list=rows.filter(r=>r.sector===sector);
       return {key:sector,title:sector,...Object.fromEntries(['jobs','slots','value','margin','tax','exports'].map(k=>[k,totals(list,k)]))};
     });
-    return {state:s,month,goods,rows,sectors,days,households,needs:{...needs},payments,reason,gap,shortage,aid,
+    return {cargo,state:s,month,goods,rows,sectors,days,households,needs:{...needs},payments,reason,gap,shortage,aid,
       jobs:totals(rows,'jobs'),capacity:totals(rows,'slots'),value:totals(rows,'value')};
   }
   function forecast(report,policy,skill){
