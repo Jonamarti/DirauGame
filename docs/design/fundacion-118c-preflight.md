@@ -55,3 +55,31 @@ Controles negativos ejecutados en diez directorios temporales independientes: co
 | en test, exigir registration también al acabar desde suspended (añadir x[0]==='suspended' a la condición de register-fails) | 84 | trace revocationComplete t6/p6 |
 
 Todos exit 1. Son primeras divergencias de oráculos, no de motor. CI estándar a main no ejecuta estas fixtures; #31 global local (empaquetador, Chromium y verificador G0), motor, replay/SaveEnvelope, concurrencia, seguridad de producto, integración de propietarios y Android físico no ejecutados en esta copia. No se ha certificado viabilidad alimentaria a largo plazo. Revisar CI de head y dependencias antes de recomendar fusión documental. No marcar casilla aprobada, no fusionar, cerrar ni avanzar a 118d sin autorización.
+
+## Revisión 2 · contraejemplos de recibo e historial de obra
+
+Declaración previa en #118 comentario 8124433327. Head de partida a1ab97963344b9578907ea6ad8489f6726a1ea8d, CI 52132029993 verde. Main observada a97e3a88ac8eeaa89ae4b6f00d133af7af80d599 (#197 logística consolidada, no aprobación); seis blobs de documentos/fixtures 118a/b iguales entre main y head, sin solapes. La rama sigue independiente, sin rebase ni prueba del árbol integrado completo. No modificar logística ni adoptar D1–D3, catálogo o reloj pendientes.
+
+Reproducción inicial con seis hashes exactos: 203/203, salida 0. En dos copias desechables independientes se añadió respectivamente:
+- receiptOk con legExecution vacío en ejecución y recibo: esperado false, observado true.
+- workFailures con completed=1 y previousWorkTick=null: esperado ['work'], observado [].
+
+Cada contraejemplo falló (85/86, exit 1), sin tocar originales. La coincidencia entre dos datos inválidos no acredita transporte. El perfil de dos pasos exige que el progreso positivo tenga un tick de obra anterior válido; cero pasos no puede declarar un último paso. No es validación global de IDs ni prueba de persistencia del motor.
+
+Cambio mínimo sólo en test: exigir referencias no vacías de tipo string en ambos lados del recibo, manifiesto no vacío y líneas de cuatro campos en este esquema reducido; validar coherencia de historial. Añadidos 6 casos de recibo malformado y 5 de trabajo/historial (2 positivos, 3 negativos). JSON v1 intacto. Node v22.16.0 / Git 2.47.3, copia /tmp/dirau118c-revision2:
+ 
+    node --test docs/lab/fixtures/foundation-118*.test.mjs
+    git hash-object docs/lab/fixtures/foundation-118*
+
+Resultado 214/214 (64+54+96), exit 0, sin skips/TODO/cancelaciones. Test 118c blob 3470443bc38b083a0efcc5f1d8b30e0cdf11ad6a; cinco blobs restantes idénticos a los de la sección anterior. Test publicado en commit 980ee8b6745f77ddbd7656b8cc32cd679c4db019, blob cotejado.
+
+Repetidos los diez controles de la primera revisión en copias independientes: pasan 94,94,95,94,94,94,93,95,95,95 de 96 respectivamente, todos exit 1 y mismo primer fallo por nombre. Cuatro nuevos, mismo comando node --test foundation-118c.test.mjs en cada copia temporal, eliminar copia después:
+
+| Mutación exclusiva del test | Pasan/96 | Primer fallo |
+| --- | ---: | --- |
+| validId(x[k])&&validId(e[k])&&x[k]===e[k] → x[k]===e[k] | 93 | audit receipt empty-leg |
+| Array.isArray(x.lines)&&x.lines.length>0&&eq(x.lines,e.lines) → eq(x.lines,e.lines) | 94 | audit receipt empty-manifest |
+| Array.isArray(l)&&l.length===4&&validId(l[0]) → validId(l[0]) | 95 | audit receipt extra-line-field |
+| quitar !historyOk de la guarda work (sustituir ||!historyOk|| por ||) | 93 | audit work missing-previous-tick |
+
+Los 14 controles salen 1. Hashes originales confirmados después. Son pruebas de oráculos, no de autenticidad de recibo, IDs existentes en motor, seguridad, concurrencia, persistencia, RNG, ni integración. CI previa no cubre este nuevo head ni ejecuta fixtures; revisar nueva CI automática sin lanzar workflows manuales. #31 global sigue bloqueada por DNS y Node fijado ausente. No marcar aceptación, fusionar ni avanzar 118d.
