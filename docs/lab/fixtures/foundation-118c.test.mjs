@@ -12,7 +12,7 @@ const nat = n => Number.isSafeInteger(n) && n >= 0;
 const positive = n => nat(n) && n > 0;
 const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const sum = xs => xs.reduce((s,n)=>s+n,0);
-const validId = x => typeof x === 'string' && x.length > 0;
+const validId = x => typeof x === 'string' && x.trim().length > 0;
 const vec = x => Array.isArray(x) && x.length===3 && x.every(nat);
 const step = (state,verb,missing) => {
   const row = a.transitions.find(([from,action]) => from===state && action===verb);
@@ -167,7 +167,7 @@ test('no local food production is not a guard; capital is a distinct alternative
 
 // Independent audit cases: matching malformed owner projections are not proof.
 for(const [name,patch] of [
-  ['empty-leg',{legExecution:''}], ['null-profile',{profile:null}],
+  ['empty-leg',{legExecution:''}], ['whitespace-leg',{legExecution:' '}], ['null-profile',{profile:null}],
   ['numeric-shipment',{shipment:123}], ['empty-manifest',{lines:[]}],
   ['non-array-manifest',{lines:null}], ['extra-line-field',{lines:[['tool','piece',2,'lot-r','extra']]}]
 ]) test('audit receipt '+name,()=>{
@@ -182,4 +182,11 @@ for(const [name,patch,expected] of [
   ['history-with-zero-progress',{completed:0,previousWorkTick:4},['work']]
 ]) test('audit work '+name,()=>{
   assert.deepEqual(workFailures({...f.workInput,...patch}),expected);
+});
+
+test('audit: capital profile uses nonnegative exact quantities and the original manifest',()=>{
+  const k=f.capitalAlternative;
+  assert.ok([k.initialTools,k.usedTools,k.installedTools,k.freeTools,k.woodUsed].every(nat));
+  assert.equal(k.initialTools,b.request.lines[2][2]);
+  assert.equal(k.woodUsed,a.work.woodKg);
 });
