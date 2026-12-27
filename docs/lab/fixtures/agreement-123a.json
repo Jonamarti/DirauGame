@@ -1,0 +1,43 @@
+{
+  "id": "agreement-123a",
+  "version": 1,
+  "rules": "agreement-authority-proposal-v1",
+  "seed": 123,
+  "dates": ["2026-01-01", "2026-01-08", "2026-01-15", "2026-01-22", "2026-01-29", "2026-02-05", "2026-02-12"],
+  "refs": {"communities": ["c1", "c2"], "cells": ["a", "b", "c"], "catalogVersion": 1, "goods": {"fish": "kg"}, "economicActors":{"c1":"owner-a","c2":"owner-b"}},
+  "agreement": {"id":"ag1","revision":1,"parties":["c1","c2"],"proposerId":"c2","terms":[
+    {"id":"term1","kind":"lease","grantorId":"c2","beneficiaryId":"c1","cellIds":["b"],"effect":"use-right","purpose":"extraction","exclusive":false,"from":"2026-01-15","until":"2026-02-12","authorityRef":"mandate-1","obligationRefs":["ob1"]},
+    {"id":"term2","kind":"use","grantorId":"c2","beneficiaryId":"c1","cellIds":["b"],"effect":"use-right","purpose":"foundation","exclusive":false,"from":"2026-01-15","until":"2026-02-12","authorityRef":"mandate-1","obligationRefs":["ob1"]}
+  ],"obligations":[{"id":"ob1","kind":"goods","payerId":"c1","payeeId":"c2","goodId":"fish","catalogVersion":1,"unit":"kg","quantity":2,"reservationRef":"agreement-hold-a","purposeRef":"ag1:r1:ob1","payerOperatorRef":"owner-a","payeeOperatorRef":"owner-b","due":"2026-01-15"}]},
+  "witnesses": {
+    "initial": {"rights":[],"sovereignty":{"a":"c1"},"control":{"a":"c1"},"occupation":[],"residents":[{"id":"h1","cellId":"a","people":80,"communities":["c1"],"cultureId":"culture1","citizenships":["state1"]},{"id":"h2","cellId":"c","people":20,"communities":["c2"],"cultureId":"culture2","citizenships":[]}],"paidObligations":[],"war":false,"rngDraws":0},
+    "accepted": {"status":"accepted","application":"pending","committedTransactions":0,"materialRef":"initial"},
+    "applied": {"status":"accepted","application":"applied","committedTransactions":1,"newRights":["term1","term2"],"paidObligations":["ob1"],"unchanged":["sovereignty","control","occupation","residents","war","rngDraws"],"after":{"rights":["term1","term2"],"sovereignty":{"a":"c1"},"control":{"a":"c1"},"occupation":[],"residents":[{"id":"h1","cellId":"a","people":80,"communities":["c1"],"cultureId":"culture1","citizenships":["state1"]},{"id":"h2","cellId":"c","people":20,"communities":["c2"],"cultureId":"culture2","citizenships":[]}],"paidObligations":["ob1"],"war":false,"rngDraws":0}},
+    "failed": {"status":"accepted","application":"not-applied","committedTransactions":0,"materialRef":"initial","after":{"rights":[],"sovereignty":{"a":"c1"},"control":{"a":"c1"},"occupation":[],"residents":[{"id":"h1","cellId":"a","people":80,"communities":["c1"],"cultureId":"culture1","citizenships":["state1"]},{"id":"h2","cellId":"c","people":20,"communities":["c2"],"cultureId":"culture2","citizenships":[]}],"paidObligations":[],"war":false,"rngDraws":0}},
+    "cession": {"term":{"id":"term3","kind":"cession","grantorId":"c1","beneficiaryId":"c2","cellIds":["a"],"effect":"sovereignty","purpose":null,"exclusive":null,"from":"2026-01-15","until":null,"authorityRef":"mandate-2","obligationRefs":[]},"after":{"rights":[],"sovereignty":{"a":"c2"},"control":{"a":"c1"},"occupation":[],"residents":[{"id":"h1","cellId":"a","people":80,"communities":["c1"],"cultureId":"culture1","citizenships":["state1"]},{"id":"h2","cellId":"c","people":20,"communities":["c2"],"cultureId":"culture2","citizenships":[]}],"paidObligations":[],"war":false,"rngDraws":0},"unchanged":["control","occupation","residents","rights","paidObligations","war","rngDraws"],"residentsA":80,"residentsTotal":100}
+  },
+  "accessCases": [
+    {"id":"before-start","termId":"term2","date":"2026-01-14","purpose":"foundation","application":"applied","expected":"denied"},
+    {"id":"at-start","termId":"term2","date":"2026-01-15","purpose":"foundation","application":"applied","expected":"allowed"},
+    {"id":"accepted-only","termId":"term2","date":"2026-01-22","purpose":"foundation","application":"pending","expected":"denied"},
+    {"id":"enclave-t3","termId":"term2","date":"2026-01-22","purpose":"foundation","application":"applied","expected":"allowed"},
+    {"id":"last-day","termId":"term1","date":"2026-02-11","purpose":"extraction","application":"applied","expected":"allowed"},
+    {"id":"end-exclusive","termId":"term2","date":"2026-02-12","purpose":"foundation","application":"applied","expected":"denied"},
+    {"id":"other-purpose","termId":"term1","date":"2026-01-22","purpose":"military","application":"applied","expected":"denied"}
+  ],
+  "applicationCases": [
+    {"id":"both-ready","authority":"ready","territory":"ready","obligation":"ready","expected":"applied","effects":3},
+    {"id":"authority-revoked","authority":"denied","territory":"ready","obligation":"ready","expected":"not-applied","effects":0},
+    {"id":"disputed-title","authority":"ready","territory":"needs-resolution","obligation":"ready","expected":"not-applied","effects":0},
+    {"id":"unpaid","authority":"ready","territory":"ready","obligation":"denied","expected":"not-applied","effects":0},
+    {"id":"late-term-failure","authority":"ready","territory":"denied","obligation":"ready","expected":"not-applied","effects":0}
+  ],
+  "dispute":{"id":"d1","cellIds":["b"],"parties":["c1","c2"],"claimRefs":["claim1"],"causeRef":"intrusion-1","opened":"2026-01-15","state":"open","materialEffects":[]},
+  "ultimatum":{"id":"u1","issuerId":"c1","recipientId":"c2","authorityRef":"mandate-3","demandTermRefs":["term1"],"issued":"2026-01-15","deadline":"2026-01-22","decision":null,"state":"issued","credibility":{"observerId":"c2","value":null,"reportRefs":[],"asOf":"2026-01-15"},"materialEffects":[]},
+  "observationCases": {
+    "worlds":[{"hiddenHolder":"hidden-a","hiddenResidents":0,"internalResult":"denied","internalCause":"no-active-permission"},{"hiddenHolder":"hidden-b","hiddenResidents":45,"internalResult":"needs-resolution","internalCause":"disputed-authority"}],
+    "before":[{"observerId":"c1","areaRef":"known-area-b","admission":"queued","knowledge":"unknown","reports":[]},{"observerId":"c1","areaRef":"known-area-b","admission":"queued","knowledge":"unknown","reports":[]}],
+    "after":[{"observerId":"c1","areaRef":"known-area-b","admission":"queued","knowledge":"reported","reports":[{"id":"report-1","areaRef":"known-area-b","value":"contact-reported","observed":"2026-01-15","received":"2026-01-22"}]},{"observerId":"c2","areaRef":"known-area-b","admission":"none","knowledge":"unknown","reports":[]}]
+  },
+  "replayOracle":{"commandId":"apply-ag1-r1","revision":1,"firstEffects":3,"identicalResendEffects":0,"conflictingResendEffects":0,"rejectRngDelta":0,"checkpoint":"accepted-before-application","status":"not-exercised"}
+}
