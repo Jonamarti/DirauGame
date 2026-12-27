@@ -1,0 +1,867 @@
+{
+  "version": "mil-space-candidate-v1",
+  "world": {
+    "id": "world-fixture",
+    "geometry": "geom-1",
+    "frames": [
+      {
+        "id": "west",
+        "originXmm": 0,
+        "originYmm": 0,
+        "widthMm": 600000,
+        "heightMm": 800000
+      },
+      {
+        "id": "east",
+        "originXmm": 600000,
+        "originYmm": 0,
+        "widthMm": 600000,
+        "heightMm": 800000
+      }
+    ],
+    "cells": [
+      {
+        "id": "a",
+        "minXmm": 0,
+        "maxXmm": 600000,
+        "minYmm": 0,
+        "maxYmm": 700000,
+        "terrain": "land"
+      },
+      {
+        "id": "b",
+        "minXmm": 600000,
+        "maxXmm": 1200000,
+        "minYmm": 0,
+        "maxYmm": 700000,
+        "terrain": "land"
+      },
+      {
+        "id": "water",
+        "minXmm": 0,
+        "maxXmm": 1200000,
+        "minYmm": 700000,
+        "maxYmm": 800000,
+        "terrain": "water"
+      }
+    ],
+    "nodes": [
+      "n-a",
+      "n-b",
+      "n-c"
+    ],
+    "legs": [
+      {
+        "id": "ab",
+        "from": "n-a",
+        "to": "n-b",
+        "mode": "land",
+        "lengthMm": 600000,
+        "physical": "allowed",
+        "access": "allowed"
+      },
+      {
+        "id": "ba",
+        "from": "n-b",
+        "to": "n-a",
+        "mode": "land",
+        "lengthMm": 600000,
+        "physical": "allowed",
+        "access": "allowed"
+      },
+      {
+        "id": "bc-water",
+        "from": "n-b",
+        "to": "n-c",
+        "mode": "land",
+        "lengthMm": 200000,
+        "physical": "denied",
+        "access": "allowed"
+      },
+      {
+        "id": "bc-river",
+        "from": "n-b",
+        "to": "n-c",
+        "mode": "river",
+        "lengthMm": 210000,
+        "physical": "allowed",
+        "access": "allowed"
+      },
+      {
+        "id": "bc-denied",
+        "from": "n-b",
+        "to": "n-c",
+        "mode": "land",
+        "lengthMm": 250000,
+        "physical": "allowed",
+        "access": "denied"
+      },
+      {
+        "id": "bc-unresolved",
+        "from": "n-b",
+        "to": "n-c",
+        "mode": "land",
+        "lengthMm": 250000,
+        "physical": "allowed",
+        "access": "needs-resolution"
+      }
+    ]
+  },
+  "anchors": [
+    {
+      "id": "origin",
+      "frame": "west",
+      "x": 0,
+      "y": 0,
+      "expected": {
+        "x": 0,
+        "y": 0,
+        "cell": "a"
+      }
+    },
+    {
+      "id": "before-seam",
+      "frame": "west",
+      "x": 599999,
+      "y": 100,
+      "expected": {
+        "x": 599999,
+        "y": 100,
+        "cell": "a"
+      }
+    },
+    {
+      "id": "at-seam",
+      "frame": "east",
+      "x": 0,
+      "y": 100,
+      "expected": {
+        "x": 600000,
+        "y": 100,
+        "cell": "b"
+      }
+    },
+    {
+      "id": "west-outside",
+      "frame": "west",
+      "x": 600000,
+      "y": 100,
+      "expected": null
+    },
+    {
+      "id": "east-outside",
+      "frame": "east",
+      "x": 600000,
+      "y": 100,
+      "expected": null
+    },
+    {
+      "id": "negative",
+      "frame": "west",
+      "x": -1,
+      "y": 0,
+      "expected": null
+    },
+    {
+      "id": "fraction",
+      "frame": "west",
+      "x": 0.1,
+      "y": 0,
+      "expected": null
+    },
+    {
+      "id": "negative-zero-string",
+      "frame": "west",
+      "x": "0",
+      "y": 0,
+      "expected": null
+    },
+    {
+      "id": "unknown-frame",
+      "frame": "north",
+      "x": 0,
+      "y": 0,
+      "expected": null
+    },
+    {
+      "id": "shore-before",
+      "frame": "east",
+      "x": 0,
+      "y": 699999,
+      "expected": {
+        "x": 600000,
+        "y": 699999,
+        "cell": "b"
+      }
+    },
+    {
+      "id": "shore-at",
+      "frame": "east",
+      "x": 0,
+      "y": 700000,
+      "expected": {
+        "x": 600000,
+        "y": 700000,
+        "cell": "water"
+      }
+    },
+    {
+      "id": "last-mm",
+      "frame": "east",
+      "x": 599999,
+      "y": 799999,
+      "expected": {
+        "x": 1199999,
+        "y": 799999,
+        "cell": "water"
+      }
+    },
+    {
+      "id": "outer-edge",
+      "frame": "east",
+      "x": 599999,
+      "y": 800000,
+      "expected": null
+    }
+  ],
+  "paths": [
+    {
+      "id": "one-leg",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-b",
+      "legs": [
+        "ab"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "eligible",
+        "lengthMm": 600000
+      }
+    },
+    {
+      "id": "reverse-explicit",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-b",
+      "end": "n-a",
+      "legs": [
+        "ba"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "eligible",
+        "lengthMm": 600000
+      }
+    },
+    {
+      "id": "no-reverse-inference",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-b",
+      "end": "n-a",
+      "legs": [
+        "ab"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "disconnected"
+      }
+    },
+    {
+      "id": "barrier",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-c",
+      "legs": [
+        "ab",
+        "bc-water"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "physical-denied"
+      }
+    },
+    {
+      "id": "mode-missing",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-c",
+      "legs": [
+        "ab",
+        "bc-river"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "mode-denied"
+      }
+    },
+    {
+      "id": "mode-allowed",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-c",
+      "legs": [
+        "ab",
+        "bc-river"
+      ],
+      "modes": [
+        "land",
+        "river"
+      ],
+      "expected": {
+        "status": "eligible",
+        "lengthMm": 810000
+      }
+    },
+    {
+      "id": "permission-denied",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-b",
+      "end": "n-c",
+      "legs": [
+        "bc-denied"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "access-denied"
+      }
+    },
+    {
+      "id": "unresolved",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-b",
+      "end": "n-c",
+      "legs": [
+        "bc-unresolved"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "access-unresolved"
+      }
+    },
+    {
+      "id": "stale",
+      "world": "world-fixture",
+      "geometry": "geom-0",
+      "start": "n-a",
+      "end": "n-b",
+      "legs": [
+        "ab"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "invalid-reference"
+      }
+    },
+    {
+      "id": "other-world",
+      "world": "other",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-b",
+      "legs": [
+        "ab"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "invalid-reference"
+      }
+    },
+    {
+      "id": "broken-leg",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-c",
+      "legs": [
+        "missing"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "invalid-reference"
+      }
+    },
+    {
+      "id": "empty-not-arrival",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-b",
+      "legs": [],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "disconnected"
+      }
+    },
+    {
+      "id": "same-node",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-a",
+      "legs": [],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "eligible",
+        "lengthMm": 0
+      }
+    },
+    {
+      "id": "invalid-node",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "bad",
+      "end": "bad",
+      "legs": [],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "invalid-reference"
+      }
+    },
+    {
+      "id": "end-mismatch",
+      "world": "world-fixture",
+      "geometry": "geom-1",
+      "start": "n-a",
+      "end": "n-c",
+      "legs": [
+        "ab"
+      ],
+      "modes": [
+        "land"
+      ],
+      "expected": {
+        "status": "disconnected"
+      }
+    }
+  ],
+  "measure": [
+    {
+      "id": "600m-start",
+      "segments": [
+        600000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 0,
+      "expected": {
+        "offset": [
+          "0",
+          "1"
+        ],
+        "due": 600,
+        "segment": 0,
+        "local": [
+          "0",
+          "1"
+        ],
+        "arrived": false
+      }
+    },
+    {
+      "id": "600m-half",
+      "segments": [
+        600000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 300,
+      "expected": {
+        "offset": [
+          "300000",
+          "1"
+        ],
+        "due": 600,
+        "segment": 0,
+        "local": [
+          "300000",
+          "1"
+        ],
+        "arrived": false
+      }
+    },
+    {
+      "id": "600m-before",
+      "segments": [
+        600000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 599,
+      "expected": {
+        "offset": [
+          "599000",
+          "1"
+        ],
+        "due": 600,
+        "segment": 0,
+        "local": [
+          "599000",
+          "1"
+        ],
+        "arrived": false
+      }
+    },
+    {
+      "id": "600m-exact",
+      "segments": [
+        600000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 600,
+      "expected": {
+        "offset": [
+          "600000",
+          "1"
+        ],
+        "due": 600,
+        "segment": null,
+        "local": null,
+        "arrived": true
+      }
+    },
+    {
+      "id": "600m-after",
+      "segments": [
+        600000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 601,
+      "expected": {
+        "offset": [
+          "600000",
+          "1"
+        ],
+        "due": 600,
+        "segment": null,
+        "local": null,
+        "arrived": true
+      }
+    },
+    {
+      "id": "fractional-internal-segments",
+      "segments": [
+        1250,
+        1250
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 2,
+      "expected": {
+        "offset": [
+          "2000",
+          "1"
+        ],
+        "due": 3,
+        "segment": 1,
+        "local": [
+          "750",
+          "1"
+        ],
+        "arrived": false
+      }
+    },
+    {
+      "id": "fractional-arrival",
+      "segments": [
+        1250,
+        1250
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 3,
+      "expected": {
+        "offset": [
+          "2500",
+          "1"
+        ],
+        "due": 3,
+        "segment": null,
+        "local": null,
+        "arrived": true
+      }
+    },
+    {
+      "id": "internal-joint",
+      "segments": [
+        500,
+        500,
+        1000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 1,
+      "expected": {
+        "offset": [
+          "1000",
+          "1"
+        ],
+        "due": 2,
+        "segment": 2,
+        "local": [
+          "0",
+          "1"
+        ],
+        "arrived": false
+      }
+    },
+    {
+      "id": "rational-speed",
+      "segments": [
+        10000
+      ],
+      "speed": [
+        1000,
+        3
+      ],
+      "seconds": 10,
+      "expected": {
+        "offset": [
+          "10000",
+          "3"
+        ],
+        "due": 30,
+        "segment": 0,
+        "local": [
+          "10000",
+          "3"
+        ],
+        "arrived": false
+      }
+    },
+    {
+      "id": "rational-arrival",
+      "segments": [
+        10000
+      ],
+      "speed": [
+        1000,
+        3
+      ],
+      "seconds": 30,
+      "expected": {
+        "offset": [
+          "10000",
+          "1"
+        ],
+        "due": 30,
+        "segment": null,
+        "local": null,
+        "arrived": true
+      }
+    },
+    {
+      "id": "zero-speed",
+      "segments": [
+        1000
+      ],
+      "speed": [
+        0,
+        1
+      ],
+      "seconds": 1,
+      "expected": null
+    },
+    {
+      "id": "bad-denominator",
+      "segments": [
+        1000
+      ],
+      "speed": [
+        1000,
+        0
+      ],
+      "seconds": 1,
+      "expected": null
+    },
+    {
+      "id": "fractional-tick",
+      "segments": [
+        1000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 0.5,
+      "expected": null
+    },
+    {
+      "id": "negative-tick",
+      "segments": [
+        1000
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": -1,
+      "expected": null
+    },
+    {
+      "id": "degenerate-segment",
+      "segments": [
+        1000,
+        0
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 1,
+      "expected": null
+    },
+    {
+      "id": "empty-segment",
+      "segments": [],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 1,
+      "expected": null
+    },
+    {
+      "id": "overflow-length",
+      "segments": [
+        9007199254740991,
+        1
+      ],
+      "speed": [
+        1000,
+        1
+      ],
+      "seconds": 1,
+      "expected": null
+    },
+    {
+      "id": "overflow-due",
+      "segments": [
+        9007199254740991
+      ],
+      "speed": [
+        1,
+        2
+      ],
+      "seconds": 1,
+      "expected": null
+    }
+  ],
+  "conversions": [
+    {
+      "id": "meter-exact",
+      "mm": 600000,
+      "expected": 600
+    },
+    {
+      "id": "meter-fraction",
+      "mm": 600001,
+      "expected": null
+    },
+    {
+      "id": "meter-zero",
+      "mm": 0,
+      "expected": null
+    },
+    {
+      "id": "days-exact",
+      "seconds": 86400,
+      "expected": 1
+    },
+    {
+      "id": "days-fraction",
+      "seconds": 600,
+      "expected": null
+    },
+    {
+      "id": "days-zero",
+      "seconds": 0,
+      "expected": null
+    }
+  ],
+  "contacts": [
+    {
+      "id": "exact",
+      "fraction": [
+        "60",
+        "1"
+      ],
+      "expected": 60
+    },
+    {
+      "id": "fraction",
+      "fraction": [
+        "119",
+        "2"
+      ],
+      "expected": 60
+    },
+    {
+      "id": "after",
+      "fraction": [
+        "121",
+        "2"
+      ],
+      "expected": 61
+    },
+    {
+      "id": "invalid",
+      "fraction": [
+        "1",
+        "0"
+      ],
+      "expected": null
+    }
+  ]
+}
