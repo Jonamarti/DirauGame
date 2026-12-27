@@ -1,7 +1,7 @@
 {
-  "id":"logistics-120b", "version":1, "seed":120, "date":"2026-01-08",
+  "id":"logistics-120b", "version":2, "seed":120, "date":"2026-01-08",
   "parent":{"commit":"63e4cc1037de45053085e4a0f4a7ea8b07797bbe","profile":"synthetic-v1","capacityVersion":2},
-  "defaults":{"stock":100,"localReserved":0,"otherReserved":0,"localNeed":0,"floor":30,"pending":90,"flowG":50000,"occupiedG":0,"fleetG":50000,"loadTerminalG":100000,"unloadTerminalG":100000,"freePassages":1},
+  "defaults":{"stock":100,"localReserved":0,"otherReserved":0,"localNeed":0,"floor":30,"pending":90,"flowG":50000,"occupiedG":0,"fleetG":50000,"payloadG":50000,"orderCommitted":0,"loadTerminalG":100000,"unloadTerminalG":100000,"freePassages":1},
   "quantityCases":[
     {"id":"main","expected":50},
     {"id":"protected-stock","input":{"floor":70},"expected":30},
@@ -16,8 +16,17 @@
     {"id":"loading-limit","input":{"loadTerminalG":15000},"expected":15},
     {"id":"unloading-limit","input":{"unloadTerminalG":25000},"expected":25},
     {"id":"order-limit","input":{"pending":12},"expected":12},
-    {"id":"no-stock","input":{"stock":0},"expected":0}
+    {"id":"no-stock","input":{"stock":0},"expected":0},
+    {"id":"audit-single-passage-two-vehicles","input":{"stock":200,"pending":100,"flowG":100000,"fleetG":100000,"freePassages":1},"expected":50},
+    {"id":"audit-two-passages-two-vehicles","input":{"stock":200,"pending":100,"flowG":100000,"fleetG":100000,"freePassages":2},"expected":100},
+    {"id":"audit-two-passages-one-vehicle","input":{"stock":200,"pending":100,"flowG":100000,"freePassages":2},"expected":50},
+    {"id":"audit-order-already-committed","input":{"stock":200,"pending":90,"otherReserved":50,"occupiedG":50000,"flowG":100000,"orderCommitted":50},"expected":40},
+    {"id":"audit-fully-committed","input":{"stock":200,"pending":50,"otherReserved":50,"orderCommitted":50},"expected":0},
+    {"id":"audit-other-order-holds","input":{"stock":200,"pending":90,"otherReserved":50,"occupiedG":50000,"flowG":100000},"expected":50},
+    {"id":"audit-local-and-order-protection","input":{"localReserved":20,"otherReserved":30,"localNeed":30,"floor":20,"orderCommitted":20},"expected":20}
   ],
+  "invalidQuantity":[{"id":"zero-payload","input":{"payloadG":0}},{"id":"non-homogeneous-fleet","input":{"fleetG":50001}},{"id":"commitment-exceeds-pending","input":{"pending":20,"otherReserved":30,"orderCommitted":30}},{"id":"commitment-exceeds-reserved","input":{"otherReserved":20,"orderCommitted":30}},{"id":"negative-commitment","input":{"orderCommitted":-1}}],
+  "selectiveCancellation":{"stock":90,"transit":10,"pending":90,"capacityG":100000,"bookings":[{"id":"a","order":"order-a","quantity":20,"state":"held","vehicles":1},{"id":"b","order":"order-a","quantity":30,"state":"held","vehicles":1},{"id":"c","order":"order-b","quantity":10,"state":"departed","vehicles":1}],"cases":[{"id":"cancel-a","cancel":"a","active":["b"],"reserved":30,"usedG":10000,"heldG":30000,"heldVehicles":1,"committedVehicles":1,"uncommitted":60},{"id":"cancel-b","cancel":"b","active":["a"],"reserved":20,"usedG":10000,"heldG":20000,"heldVehicles":1,"committedVehicles":1,"uncommitted":70},{"id":"unknown","cancel":"missing","active":["a","b"],"reserved":50,"usedG":10000,"heldG":50000,"heldVehicles":2,"committedVehicles":1,"uncommitted":40},{"id":"already-departed","cancel":"c","active":["a","b"],"reserved":50,"usedG":10000,"heldG":50000,"heldVehicles":2,"committedVehicles":1,"uncommitted":40}]},
   "priorityCases":[
     {"id":"vital-first","orders":[["ordinary","ordinary","2026-01-01",50],["strategic","strategic","2026-01-01",30],["vital","vital","2026-01-08",30]],"expected":[["vital",30],["strategic",20],["ordinary",0]]},
     {"id":"tie-by-date-and-id","orders":[["z","vital","2026-01-08",30],["b","vital","2026-01-01",30],["a","vital","2026-01-08",30]],"expected":[["b",30],["a",20],["z",0]]},
@@ -26,6 +35,7 @@
   "snapshotFields":["stock","reserved","transit","destination","pending","heldG","usedG","fleetHeld","fleetCommitted","transportHoldRefs","rngCounter"],
   "snapshots":{"initial":[100,0,0,0,90,0,0,0,0,0,7],"held":[100,50,0,0,90,50000,0,1,0,1,7],"departed":[50,0,50,0,40,0,50000,0,1,1,7],"cancelled":[100,0,0,0,90,0,0,0,0,0,7]},
   "multiDeparture":{"vehicles":2,"passages":2,"payloadG":50000,"rows":[["a",20,20,80,20000,1,1],["b",40,30,50,50000,0,0],["c",10,0,50,50000,0,0]]},
+  "multiVehicleDeparture":{"stock":300,"flowG":150000,"vehicles":3,"passages":3,"payloadG":50000,"rows":[["a",75,75,225,75000,1,1],["b",60,50,175,125000,0,0],["c",25,0,175,125000,0,0]]},
   "guards":[
     {"id":"all-allowed","phase":"prepare","fail":[],"after":"held","expected":true},
     {"id":"permission-denied","phase":"prepare","fail":["access"],"after":"initial","expected":false},

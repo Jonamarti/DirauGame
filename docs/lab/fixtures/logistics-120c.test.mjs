@@ -9,6 +9,7 @@ const v2=read('./logistics-120a.capacity-v2.json');
 const goods=new Map(a.goods.map(g=>[g.id,g]));
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const civil=s=>typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s+'T00:00:00Z')) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+const usableAt=(date,expires)=>civil(date)&&(expires===null||(civil(expires)&&date<expires));
 const validLoss=(q,bp,carry)=>[q,bp,carry].every(nat)&&bp<=10000&&carry<10000;
 function loss(q,bp,carry) {
   assert.ok(validLoss(q,bp,carry));
@@ -18,7 +19,7 @@ function loss(q,bp,carry) {
 // Check supplied snapshots/deltas only; not a state machine or domain scheduler.
 test('parent departure and profiles',()=>{
   assert.equal(f.seed,a.seed); assert.equal(f.seed,b.seed); assert.equal(f.seed,v2.seed);
-  assert.equal(f.version,1); assert.equal(f.parent.departureDate,b.date);
+  assert.equal(f.version,2); assert.equal(f.parent.departureDate,b.date);
   assert.deepEqual(f.snapshots.departed.slice(0,3),[b.snapshots.departed[0],b.snapshots.departed[2],b.snapshots.departed[3]]);
   assert.deepEqual(f.snapshots.cancelledBeforeDeparture.slice(0,3),[b.snapshots.cancelled[0],b.snapshots.cancelled[2],b.snapshots.cancelled[3]]);
 });
@@ -81,8 +82,8 @@ test('mixed lines conserve by unit, and load is converted separately',()=>{
 });
 for(const c of f.receiptCases) test(`receipt guard ${c.id}`,()=>{
   const d=f.receiptDefaults,r={...d,...c.input};
-  const fields=['shipment','line','leg','goodId','unit','version','owner','lot','expires'];
-  const ok=fields.every(k=>r[k]===d[k])&&civil(r.date)&&r.date>='2026-01-15'&&r.phase===2&&r.finalLeg&&r.access==='allowed'&&!r.consumed&&r.ledgerReady&&nat(r.quantity)&&r.quantity>0&&r.quantity===f.snapshots.afterLoss[1];
+  const fields=['shipment','line','leg','legExecutionId','destination','goodId','unit','version','owner','lot','expires'];
+  const ok=fields.every(k=>r[k]===d[k])&&usableAt(r.date,r.expires)&&r.date>='2026-01-15'&&r.phase===2&&r.finalLeg&&r.access==='allowed'&&!r.consumed&&r.ledgerReady&&nat(r.quantity)&&r.quantity>0&&r.quantity===f.snapshots.afterLoss[1];
   assert.equal(ok,c.expected);
 });
 test('due event order is date, phase, ordinal ID, including crossed dates',()=>{
@@ -92,11 +93,23 @@ test('due event order is date, phase, ordinal ID, including crossed dates',()=>{
   assert.deepEqual(order(events),expected);assert.deepEqual(order([...events].reverse()),expected);
 });
 test('same receipt, conflicting payload and alias of consumed physical fact witnesses',()=>{
-  const w=f.repeatWitness;assert.deepEqual(w.first,w.repeat);assert.equal(w.first.id,w.conflict.id);assert.notDeepEqual(w.first,w.conflict);assert.notEqual(w.first.id,w.alias.id);assert.equal(w.first.quantity,w.alias.quantity);assert.ok(w.physicalFact);
+  const w=f.repeatWitness;assert.deepEqual(w.first,w.repeat);assert.equal(w.first.id,w.conflict.id);assert.notDeepEqual(w.first,w.conflict);assert.notEqual(w.first.id,w.alias.id);assert.equal(w.first.quantity,w.alias.quantity);assert.equal(w.physicalFact,[f.receiptDefaults.shipment,f.receiptDefaults.legExecutionId,f.receiptDefaults.line,'receipt'].join('/'));
   for(const k of ['afterRepeat','afterConflict','afterAlias']) assert.deepEqual(f.snapshots[w[k]],f.snapshots.delivered);
 });
 for(const c of f.returnCases) test(`return booking ${c.id}`,()=>{
   const duration=(Date.parse(c.eta)-Date.parse(c.depart))/86400000;
   const ok=civil(c.depart)&&civil(c.eta)&&duration===c.durationDays&&duration>0&&c.freeVehicles>0&&c.quantity*goods.get('fish').loadG<=c.capacityG-c.occupiedG;
   assert.equal(ok,c.expected);
+});
+
+// The receipt guard above is admission to usable stock, not physical receipt in quarantine.
+for(const x of f.expiryWitness.dateCases)test('usable date '+x.date+' / '+x.expires,()=>assert.equal(usableAt(x.date,x.expires),x.usable));
+test('expiry alternatives conserve physical stock without rejuvenation or double loss',()=>{
+  const w=f.expiryWitness,[o,t,z,q,l]=w.before;
+  assert.equal(w.expires,f.receiptDefaults.expires);assert.equal(usableAt(w.expires,w.expires),false);
+  assert.deepEqual(w.before,[f.snapshots.afterLoss[0],f.snapshots.afterLoss[1],0,0,f.snapshots.afterLoss[3]]);
+  assert.deepEqual(w.lossInTransit,[o,0,z,q,l+t]);
+  assert.deepEqual(w.segregated,[o,0,z,q+t,l]);
+  assert.deepEqual(w.disposed,[o,0,z,0,l+t]);
+  for(const s of [w.before,w.lossInTransit,w.segregated,w.disposed]){assert.ok(s.every(nat));assert.equal(s.reduce((a,b)=>a+b,0),100);assert.equal(s[2],0);}
 });

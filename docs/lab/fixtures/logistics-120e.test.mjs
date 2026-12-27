@@ -18,11 +18,56 @@ function invariant(s){
   assert.equal(s[4]*1000,s[5]);assert.ok(s[5]+s[6]<=cap&&s[7]+s[8]<=cap);
   assert.ok(s[9]<=1&&s[10]<=1);assert.equal(s[11],7);
 }
+const civil=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+const phaseFor={book:4,depart:5,loss:2,receive:2,wait:2,'return-book':4,'return-depart':5,'return-receive':2,cancel:4};
+const profile=f.executionProfile;
+const context=(status,kind,ref,activeBookings=[])=>({status,position:{kind,ref},activeBookings,profileVersion:profile.id});
+function validateEvent(frame,e){
+  assert.ok(civil(e.date),'civil event date');assert.equal(e.phase,phaseFor[e.kind],'event phase');
+  assert.equal(e.shipmentId,profile.shipmentId,'shipment identity');assert.equal(e.lineRef,profile.lineRef,'line reference');
+  assert.equal(e.profileVersion,profile.id,'profile version');
+  const leg=profile.legs.find(x=>x.legRef===e.legRef);assert.ok(leg,'unknown leg');
+  assert.equal(e.legExecutionId,leg.executionId,'leg execution');assert.equal(e.bookingRef,leg.bookingRef,'booking reference');assert.equal(e.destination,leg.to,'destination');
+  const returning=e.kind.startsWith('return-');assert.equal(leg.legRef,returning?'ba':'ab','direction of event');
+  const departKind=returning?'return-depart':'depart',bookKind=returning?'return-book':'book';
+  const earlier=kind=>frame.processed.find(x=>x.kind===kind&&x.legExecutionId===e.legExecutionId);
+  if([bookKind,departKind,'cancel'].includes(e.kind))assert.ok(e.date>=leg.windowFrom&&e.date<leg.windowUntil,'booking interval');
+  if(e.kind===departKind||e.kind==='cancel'){
+    const booked=earlier(bookKind);assert.ok(booked&&eventOrder(booked,e)<0,'causal booking');
+  }
+  if(e.kind===departKind){
+    assert.ok(civil(e.eta)&&leg.durationDays>0&&(Date.parse(e.eta)-Date.parse(e.date))/86400000===leg.durationDays,'ETA from actual departure');
+  }
+  if(['loss','receive','return-receive','wait'].includes(e.kind)){
+    const departed=earlier(departKind);assert.ok(departed&&eventOrder(departed,e)<0&&e.date>=departed.eta,'arrival before ETA');
+  }
+  if(e.kind==='receive'||e.kind==='return-receive'){
+    assert.equal(e.fact,[e.shipmentId,e.legExecutionId,e.lineRef,'receipt'].join('/'),'receipt fact');assert.ok(e.receiptId,'receipt identity');
+  }
+  const atOrigin=(status,bookings=[])=>context(status,'node',leg.from,bookings);
+  const atDest=status=>context(status,'node',leg.to);
+  const travelling=status=>context(status,'leg-execution',leg.executionId);
+  const transitions={
+    book:[atOrigin('queued'),atOrigin('reserved',[leg.bookingRef])],
+    depart:[atOrigin('reserved',[leg.bookingRef]),travelling('in_transit')],
+    loss:[travelling('in_transit'),atDest('arrival_pending')],
+    receive:[atDest('arrival_pending'),atDest('partially_delivered')],
+    wait:[atDest('arrival_pending'),atDest('blocked')],
+    'return-book':[atOrigin('blocked'),atOrigin('return_reserved',[leg.bookingRef])],
+    'return-depart':[atOrigin('return_reserved',[leg.bookingRef]),travelling('returning')],
+    'return-receive':[travelling('returning'),atDest('returned')],
+    cancel:[atOrigin('reserved',[leg.bookingRef]),atOrigin('cancelled')]
+  };
+  const [before,after]=transitions[e.kind];
+  assert.deepEqual(frame.context,before,'checkpoint context');assert.deepEqual(before,f.contexts[e.contextFrom],'context before witness');assert.deepEqual(after,f.contexts[e.contextTo],'context after witness');
+  return after;
+}
 // Tape reader for supplied deltas and snapshots only. No logistics simulation or SaveEnvelope.
 function apply(frame,e){
   const previous=frame.processed.find(x=>x.id===e.id);
   if(previous){assert.deepEqual(previous,e,'conflicting event ID');return frame;}
   assert.ok(!frame.processed.some(x=>x.fact===e.fact),'duplicate physical fact');
+  const nextContext=validateEvent(frame,e);
   assert.deepEqual(frame.state,f.snapshots[e.from],e.id+' before');
   const next=frame.state.map((v,i)=>v+e.delta[i]);
   invariant(next);assert.deepEqual(next,f.snapshots[e.to],e.id+' after');
@@ -54,13 +99,15 @@ function apply(frame,e){
   assert.equal(rng,0);
   if(e.kind!=='depart')assert.equal(u,0,'historical outbound quota');
   if(e.kind!=='return-depart')assert.equal(ub,0,'historical return quota');
-  return {state:next,processed:[...frame.processed,clone(e)]};
+  return {state:next,context:nextContext,processed:[...frame.processed,clone(e)]};
 }
-const start=()=>({state:clone(f.snapshots.initial),processed:[]});
+const start=()=>({state:clone(f.snapshots.initial),context:clone(f.contexts.initial),processed:[]});
 const run=(frame,ids)=>ids.reduce((x,id)=>apply(x,events.get(id)),frame);
 test('parent fixtures and trace identities',()=>{
   for(const p of [a,v2,b,c,d])assert.equal(p.seed,f.seed);
-  assert.equal(f.version,1);assert.equal(events.size,f.events.length);assert.equal(new Set(f.events.map(e=>e.fact)).size,f.events.length);
+  assert.equal(f.version,2);assert.equal(events.size,f.events.length);assert.equal(new Set(f.events.map(e=>e.fact)).size,f.events.length);
+  assert.equal(b.version,2);assert.equal(c.version,2);assert.equal(profile.id,a.profile.id);
+  for(const leg of profile.legs){const original=a.legs.find(x=>x.id===leg.legRef);assert.ok(original);for(const k of ['from','to','durationDays'])assert.equal(leg[k],original[k]);assert.ok(civil(leg.windowFrom)&&civil(leg.windowUntil)&&leg.windowFrom<leg.windowUntil);}
   assert.deepEqual(f.snapshots.departed.slice(0,4),c.snapshots.departed.slice(0,4));
   assert.deepEqual(f.snapshots.delivered.slice(0,4),c.snapshots.delivered.slice(0,4));
   assert.deepEqual(f.snapshots.returned.slice(0,4),c.snapshots.returned.slice(0,4));
@@ -70,7 +117,7 @@ for(const [id,s] of Object.entries(f.snapshots))test('invariant '+id,()=>invaria
 for(const t of f.traces){
   test('continuous tape '+t.id,()=>{
     const es=t.events.map(id=>events.get(id));assert.deepEqual(es,[...es].sort(eventOrder));
-    const end=run(start(),t.events);assert.deepEqual(end.state,f.snapshots[t.final]);assert.equal(end.processed.length,t.events.length);
+    const end=run(start(),t.events);assert.deepEqual(end.state,f.snapshots[t.final]);assert.deepEqual(end.context,f.contexts[t.final]);assert.equal(end.processed.length,t.events.length);
   });
   for(const cut of t.cuts)test('checkpoint '+t.id+' '+cut,()=>{
     const full=run(start(),t.events);
@@ -130,8 +177,22 @@ test('unknown references and unauthorized actor do not reveal internal IDs or st
 test('handoff receipt reconciles net delivery with provenance and unique fact',()=>{
   const h=f.handoff,e=events.get('04-deliver');
   assert.equal(h.physicalFact,e.fact);assert.equal(h.date,e.date);assert.equal(h.quantity,e.delta[2]);
+  for(const k of ['shipmentId','lineRef','legRef','legExecutionId','bookingRef','profileVersion','destination','receiptId'])assert.equal(h[k],e[k],'receipt '+k);
+  assert.equal(h.legRef,c.receiptDefaults.leg);assert.equal(h.legExecutionId,c.receiptDefaults.legExecutionId);assert.equal(h.destination,c.receiptDefaults.destination);assert.equal(h.destination,a.legs.find(l=>l.id===h.legRef).to);assert.equal(h.physicalFact,c.repeatWitness.physicalFact);
   assert.equal(h.sent,h.quantity+h.lost);assert.equal(h.lost,f.snapshots.delivered[3]);
   assert.equal(h.unit,a.goods.find(g=>g.id===h.goodId).unit);assert.equal(h.catalogVersion,c.receiptDefaults.version);
   for(const [k,v] of [['sourceLotId','lot'],['ownerId','owner'],['expires','expires'],['lineRef','line'],['shipmentId','shipment']])assert.equal(h[k],c.receiptDefaults[v]);
   assert.ok(h.originDate<=h.date&&h.date<h.expires);assert.ok(h.receiptId&&h.orderRef);
+});
+
+for(const x of f.auditRejects)test('audit rejection '+x.id,()=>{
+  const frame=run(start(),x.prefix),original=clone(frame);
+  assert.throws(()=>apply(frame,{...events.get(x.event),...x.patch}),new RegExp(x.message));
+  assert.deepEqual(frame,original);
+});
+test('corrupt checkpoint position and active commitments are rejected by the tape reader',()=>{
+  const frame=run(start(),['01-book']);const badPosition=clone(frame),badBooking=clone(frame);
+  badPosition.context.position.ref='B';badBooking.context.activeBookings=[];
+  for(const bad of [badPosition,badBooking])assert.throws(()=>apply(bad,events.get('02-depart')),/checkpoint context/);
+  assert.deepEqual(frame.context,f.contexts.held);
 });

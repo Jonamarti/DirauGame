@@ -1,5 +1,5 @@
 {
-  "id":"logistics-120c", "version":1, "seed":120,
+  "id":"logistics-120c", "version":2, "seed":120,
   "parent":{"commit":"24292266c0585c40ce1ee7cf6a66cfd8b4ec799b","departureDate":"2026-01-08"},
   "fields":["origin","transit","destination","loss","status","legIndex","lossEvents","receiptEvents","costEvents"],
   "snapshots":{
@@ -51,7 +51,7 @@
   "invalidLoss":[[-1,1000,0],[1,10001,0],[1,-1,0],[1,1000,10000],[1,1000,-1],[1.5,1000,0],[9007199254740992,1000,0]],
   "rounding":{"exposures":[3,3,4],"bp":1000,"carryLost":[0,0,1],"carryResidual":[3000,6000,0],"independentFloorLost":[0,0,0]},
   "mixed":{"lines":[{"id":"fish-line","goodId":"fish","unit":"kg","version":1,"owner":"owner-a","lot":"fish-lot","expires":"2026-02-01","sent":30,"bp":1000,"loss":3,"received":27},{"id":"tool-line","goodId":"tool","unit":"piece","version":1,"owner":"owner-a","lot":"tool-lot","expires":null,"sent":4,"bp":2500,"loss":1,"received":3}],"sentLoadG":42000,"receivedLoadG":36000,"lossLoadG":6000},
-  "receiptDefaults":{"id":"receipt-1","shipment":"ship-1","line":"fish-line","leg":"ab","goodId":"fish","unit":"kg","version":1,"owner":"owner-a","lot":"fish-lot","expires":"2026-02-01","quantity":45,"date":"2026-01-15","phase":2,"access":"allowed","finalLeg":true,"consumed":false,"ledgerReady":true},
+  "receiptDefaults":{"id":"receipt-1","shipment":"ship-1","line":"fish-line","leg":"ab","legExecutionId":"ship-1-ab-1","destination":"B","goodId":"fish","unit":"kg","version":1,"owner":"owner-a","lot":"fish-lot","expires":"2026-02-01","quantity":45,"date":"2026-01-15","phase":2,"access":"allowed","finalLeg":true,"consumed":false,"ledgerReady":true},
   "receiptCases":[
     {"id":"valid","expected":true},
     {"id":"before-eta","input":{"date":"2026-01-14"},"expected":false},
@@ -69,10 +69,17 @@
     {"id":"permission-unresolved","input":{"access":"needs-resolution"},"expected":false},
     {"id":"receipt-consumed","input":{"consumed":true},"expected":false},
     {"id":"ledger-not-ready","input":{"ledgerReady":false},"expected":false},
-    {"id":"wrong-shipment","input":{"shipment":"ship-other"},"expected":false}
+    {"id":"wrong-shipment","input":{"shipment":"ship-other"},"expected":false},
+    {"id":"audit-day-before-expiry","input":{"date":"2026-01-31"},"expected":true},
+    {"id":"audit-expired-at-receipt","input":{"date":"2026-02-01"},"expected":false},
+    {"id":"audit-after-expiry","input":{"date":"2026-02-02"},"expected":false},
+    {"id":"audit-wrong-leg","input":{"leg":"bc"},"expected":false},
+    {"id":"audit-wrong-leg-execution","input":{"legExecutionId":"ship-1-ba-1"},"expected":false},
+    {"id":"audit-wrong-destination","input":{"destination":"C"},"expected":false}
   ],
+  "expiryWitness":{"fields":["origin","transit","usableDestination","segregatedDestination","loss"],"expires":"2026-02-01","before":[50,45,0,0,5],"lossInTransit":[50,0,0,0,50],"segregated":[50,0,0,45,5],"disposed":[50,0,0,0,50],"dateCases":[{"date":"2026-01-31","expires":"2026-02-01","usable":true},{"date":"2026-02-01","expires":"2026-02-01","usable":false},{"date":"2026-02-02","expires":"2026-02-01","usable":false},{"date":"2026-02-01","expires":null,"usable":true},{"date":"2026-02-30","expires":null,"usable":false},{"date":"2026-01-15","expires":"2026-02-30","usable":false}]},
   "eventWitness":{"events":[["b","2026-01-18",2],["c","2026-01-15",2],["a","2026-01-15",2],["d","2026-01-15",5],["future","2026-01-22",2]],"through":"2026-01-18","expected":["a","c","d","b"]},
-  "repeatWitness":{"physicalFact":"ship-1/ab/fish-line/receipt","first":{"id":"receipt-1","quantity":45},"repeat":{"id":"receipt-1","quantity":45},"conflict":{"id":"receipt-1","quantity":44},"alias":{"id":"receipt-2","quantity":45},"afterRepeat":"delivered","afterConflict":"delivered","afterAlias":"delivered"},
+  "repeatWitness":{"physicalFact":"ship-1/ship-1-ab-1/fish-line/receipt","first":{"id":"receipt-1","quantity":45},"repeat":{"id":"receipt-1","quantity":45},"conflict":{"id":"receipt-1","quantity":44},"alias":{"id":"receipt-2","quantity":45},"afterRepeat":"delivered","afterConflict":"delivered","afterAlias":"delivered"},
   "returnCases":[
     {"id":"fits-next-interval","depart":"2026-01-18","eta":"2026-01-25","quantity":45,"durationDays":7,"capacityG":50000,"occupiedG":5000,"freeVehicles":1,"expected":true},
     {"id":"capacity-short","depart":"2026-01-18","eta":"2026-01-25","quantity":45,"durationDays":7,"capacityG":50000,"occupiedG":6000,"freeVehicles":1,"expected":false},
