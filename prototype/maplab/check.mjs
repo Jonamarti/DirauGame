@@ -5,7 +5,7 @@ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const start=html.indexOf('<script>')+'<script>'.length;
 const end=html.indexOf('const $=id=>',start);
 assert.ok(start>8&&end>start,'missing isolated generator');
-const {generate,generateTerrain,generatePhysical,check,checkClimate,climateModel,classifyClimate,digest,crop,channelModel,routeLakes,W,H,N,DRY,BIOMES,CLIMATE_LAYERS,seasonalModel,checkSeasonal,seasonalDigest,cropSeason,snowCycle,seasonInputs,splitAnnual}=Function(html.slice(start,end)+'\n;return {generate,generateTerrain,generatePhysical,check,checkClimate,climateModel,classifyClimate,digest,crop,channelModel,routeLakes,W,H,N,DRY,BIOMES,CLIMATE_LAYERS,seasonalModel,checkSeasonal,seasonalDigest,cropSeason,snowCycle,seasonInputs,splitAnnual}')();
+const {generate,generateTerrain,generatePhysical,check,checkClimate,climateModel,classifyClimate,digest,crop,channelModel,routeLakes,W,H,N,DRY,BIOMES,CLIMATE_LAYERS,seasonalModel,checkSeasonal,seasonalDigest,cropSeason,snowCycle,seasonInputs,splitAnnual,generateAnnual,lakeLevel,reservoirStep,storageModel,checkStorage,storageDigest,cropStorage}=Function(html.slice(start,end)+'\n;return {generate,generateTerrain,generatePhysical,check,checkClimate,climateModel,classifyClimate,digest,crop,channelModel,routeLakes,W,H,N,DRY,BIOMES,CLIMATE_LAYERS,seasonalModel,checkSeasonal,seasonalDigest,cropSeason,snowCycle,seasonInputs,splitAnnual,generateAnnual,lakeLevel,reservoirStep,storageModel,checkStorage,storageDigest,cropStorage}')();
 // Frozen physical fingerprints from main 18ce8647f2ff60ea0512ca75609f3b789724f50a (v0.3.1).
 const physicalV031={"continents":["a4fcbf02","4a1f4c7b","4e0cecc6","d8a7699c","c4fe25a9","d3637954","7fc0b798","f68cc8fb","9a22421a","7a66bbde","9cc84b5c","2f037889","69544519","ee446c1a","2b55e8d1","8b2efa54","8a523eea","40e3d91d","3257e345","f218789f","4dd4c750","1928f54e","85861db7","fbadfb00","f99a657f","242ebd4c","1a9818d2","6825ab85","deb6531c","91fa3b82"],"archipelago":["69bc00c6","db95fbcf","f24d7466","6fb014e4","90678786","f5dac353","9fd01c7a","9866e8e3","02a94fa1","aab09133","9b5af73e","a2b198cc","e33c952d","372fa415","d82ace8e","6c3b7837","670af9d8","b1848f6e","c2710c98","f323eed4","34eeadd2","079ff1ec","c9da0863","ef211e76","918ba01d","386ac87b","f5a2cc95","6be64e7d","e33229d4","265aaffb"]};
 const annualV04={"continents":["e098cce4","66a8ceb5","078f2064","574c559f","0e504f24","df17b7e3","6015686d","8a823dc4","e5681d01","842c05cb","546241cd","52f27b7c","73f393c5","3ee172d6","82575553","396b45a9","8ec528ba","91364c57","d547e352","d34f1d68","35bef089","a5744840","3e9cab08","dd3befc7","bc72c059","3a03df03","13bddd52","2f0d7d47","906d43f2","f9bf209e"],"archipelago":["5cfe3f4f","60dc27b5","f5075122","1aca8630","3c5b9795","40f68a19","b37cf140","033319a4","a87ca64c","1fb16a16","c38adcbb","9032d919","fa513446","1b7fe66e","9ef5e255","936877ec","83f328e0","b358cf2f","3627a4a8","cfd8efcc","d55dac9e","af6976d0","e2b8d30d","57e71f78","f2ab9076","3ef55d3b","2acf1ad3","dbd001e7","157eae90","2d37ebdb"]};
@@ -19,7 +19,8 @@ test('30 continental seeds: deterministic geography, separate continents and sma
   assert.equal(physicalDigest(a),physicalV031[a.profile][i-1],seed+' physical regression');
   assert.equal(digest(a),annualV04[a.profile][i-1],seed+' annual regression');
   assert.equal(t.seasonal.errors.length,0);
-  assert.equal(digest(a),digest(b),seed);assert.equal(seasonalDigest(a),seasonalDigest(b),seed); hashes.add(seasonalDigest(a));
+  assert.equal(t.storage.errors.length,0);
+  assert.equal(digest(a),digest(b),seed);assert.equal(seasonalDigest(a),seasonalDigest(b),seed); assert.equal(storageDigest(a),storageDigest(b));hashes.add(seasonalDigest(a));
   assert.ok(t.land/(W*H)>.12&&t.land/(W*H)<.65,seed+' land share');
   assert.ok(t.continents>=2,seed+' continents '+t.continents);
   assert.ok(t.islands>=3,seed+' islands '+t.islands);
@@ -35,10 +36,11 @@ test('30 archipelago seeds have many distinct islands and no dominant landmass',
   assert.equal(physicalDigest(a),physicalV031[a.profile][i-1],seed+' physical regression');
   assert.equal(digest(a),annualV04[a.profile][i-1],seed+' annual regression');
   assert.equal(t.seasonal.errors.length,0);
+  assert.equal(t.storage.errors.length,0);
   assert.ok(t.land/(W*H)>.07&&t.land/(W*H)<.50,seed+' land share');
   assert.ok(t.islands>=8,seed+' islands '+t.islands);
   assert.ok(t.largestShare<.65,seed+' dominant mass '+t.largestShare);
-  const b=generate(seed,'archipelago');assert.equal(digest(a),digest(b));assert.equal(seasonalDigest(a),seasonalDigest(b));hashes.add(seasonalDigest(a));
+  const b=generate(seed,'archipelago');assert.equal(digest(a),digest(b));assert.equal(seasonalDigest(a),seasonalDigest(b));assert.equal(storageDigest(a),storageDigest(b));hashes.add(seasonalDigest(a));
   assert.notEqual(digest(a),digest(generate(seed,'continents')));
  }
  assert.equal(hashes.size,30);
@@ -180,4 +182,42 @@ test('seasonal crop continuity for 4 quarters and all eleven layers',()=>{
   for(let l=0;l<full.length;l++)for(let y=0;y<H;y++)for(let x=0;x<W;x++){let p=(y>=h?2:0)+(x>=w?1:0);assert.equal(full[l][y][x],patches[p][l][y%h][x%w]);}
  }
  assert.equal(seasonalDigest(m),hash);assert.throws(()=>cropSeason(m,4,0,0,1,1),/season crop/);
+});
+
+test('lake geometry: volume sets common surface, partial wet area and capacity',()=>{
+ const g={floors:[0,1000,3000],cells:[0,1,2],spill:4000,capacity:8000};
+ assert.equal(lakeLevel(g,0),0);assert.equal(lakeLevel(g,500),500);assert.equal(lakeLevel(g,2000),1500);assert.equal(lakeLevel(g,8000),4000);
+ const a=reservoirStep(g,0,500,[100,100,100]);assert.equal(a.after,400);assert.equal(a.evaporation,100);assert.equal(a.overflow,0);
+ const b=reservoirStep(g,400,0,[1000,1000,1000]);assert.equal(b.after,0);assert.equal(b.evaporation,400);
+ const c=reservoirStep(g,7500,2000,[100,100,100]);assert.equal(c.after,8000);assert.equal(c.overflow,1200);assert.equal(c.evaporation,300);
+ assert.throws(()=>reservoirStep(g,8001,0,[0,0,0]),/reservoir input/);
+ assert.throws(()=>reservoirStep(g,0,-1,[0,0,0]),/reservoir input/);
+ assert.throws(()=>reservoirStep(g,0,1,[0,-1,0]),/reservoir input/);
+});
+test('stored lake water is carried between seasons, and only overflow reaches the sea',()=>{
+ const i=W+10,o=i-1,up=i+1,N0=N;
+ const m={z:new Int32Array(N0),fill:new Int32Array(N0),sea:new Uint8Array(N0).fill(1),lake:new Uint8Array(N0),lakeId:new Int32Array(N0).fill(-1),parent:new Int32Array(N0).fill(-1),rank:new Int32Array(N0),seasons:[]};
+ m.sea[i]=m.sea[up]=0;m.lake[i]=1;m.lakeId[i]=0;m.fill[i]=1;m.parent[i]=o;m.parent[up]=i;
+ const order=Array.from({length:N0},(_,k)=>k).filter(k=>k!==i&&k!==up).concat([i,up]);order.forEach((v,k)=>m.rank[v]=k);
+ for(let k=0;k<4;k++){const q={rain:new Uint16Array(N0),snowfall:new Uint16Array(N0),melt:new Uint32Array(N0),pet:new Uint16Array(N0),runoff:new Uint32Array(N0),actualET:new Uint32Array(N0)};q.rain[up]=q.runoff[up]=[600,700,0,0][k];q.pet[i]=[0,0,400,1200][k];m.seasons.push(q);}
+ Object.assign(m,storageModel(m));assert.deepEqual(m.storage.map(q=>q.records[0].after),[600,1000,600,0]);assert.deepEqual(m.storage.map(q=>q.flow[o]),[0,300,0,0]);assert.equal(m.hydroperiod[i],3);
+ assert.deepEqual(checkStorage(m).errors,[]);
+});
+test('storage model preserves v0.5 forcing and conserves water for every season',()=>{
+ const m=generate('ria-02'),v=checkStorage(m);assert.deepEqual(v.errors,[]);
+ assert.ok(v.summary.some(q=>q.stored>0));assert.ok(v.summary.some(q=>q.wetCells>0));
+ assert.ok(v.summary.some(q=>q.wetCells< m.lake.reduce((a,b)=>a+b,0)));
+ for(const q of v.summary)assert.equal(q.rain+q.initial,q.landET+q.lakeET+q.seaOut+q.snowChange+q.stored);
+ const old=generateAnnual('ria-02');Object.assign(old,seasonalModel(old));assert.equal(digest(m),digest(old));assert.equal(seasonalDigest(m),seasonalDigest(old));
+ assert.equal(storageDigest(m),storageDigest(generate('ria-02')));
+});
+test('storage negative controls and crop continuity',()=>{
+ const m=generate('ria-01'),q=m.storage[0],r=q.records.find(x=>x.after>0);assert.ok(r);
+ r.after++;assert.ok(checkStorage(m).errors.some(x=>x.startsWith('storage balance ')));r.after--;
+ const i=q.depth.findIndex(x=>x>0);q.depth[i]+=1;assert.ok(checkStorage(m).errors.some(x=>x.startsWith('storage depth ')));q.depth[i]-=1;
+ q.flow[r.root]++;assert.ok(checkStorage(m).errors.some(x=>x.startsWith('storage flow ')));q.flow[r.root]--;
+ m.hydroperiod[i]++;assert.ok(checkStorage(m).errors.some(x=>x.startsWith('storage hydroperiod ')));m.hydroperiod[i]--;
+ assert.deepEqual(checkStorage(m).errors,[]);
+ const w=W/2,h=H/2;for(let k=0;k<4;k++){const full=cropStorage(m,k,0,0,W,H),parts=[cropStorage(m,k,0,0,w,h),cropStorage(m,k,w,0,w,h),cropStorage(m,k,0,h,w,h),cropStorage(m,k,w,h,w,h)];assert.equal(full.length,3);for(let l=0;l<3;l++)for(let y=0;y<H;y++)for(let x=0;x<W;x++)assert.equal(full[l][y][x],parts[(y>=h?2:0)+(x>=w?1:0)][l][y%h][x%w]);}
+ assert.throws(()=>cropStorage(m,4,0,0,1,1),/storage crop/);
 });
