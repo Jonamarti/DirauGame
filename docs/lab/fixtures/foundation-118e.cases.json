@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "seed": 118,
+  "lab": "TRIBU",
+  "profile": "118b-c-test-v1",
+  "project": "project-A",
+  "columns": ["state","people","origin","site","cargo","used","lost","heldPeople","heldGoods","route","steps","registry"],
+  "snapshots": {
+    "initial":[null,[800,0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]],
+    "planned":["planned",[800,0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]],
+    "reserved":["reserved",[800,0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],[0,0,0],48,[100,60,4],"out-hold",0,[]],
+    "out":["in-transit",[752,0,48,0],[0,0,0],[0,0,0],[100,60,4],[0,0,0],[0,0,0],0,[0,0,0],"out-active",0,[]],
+    "blocked":["in-transit",[752,0,48,0],[0,0,0],[0,0,0],[100,60,4],[0,0,0],[0,0,0],0,[0,0,0],"out-blocked",0,[]],
+    "rerouted":["in-transit",[752,0,48,0],[0,0,0],[0,0,0],[100,60,4],[0,0,0],[0,0,0],0,[0,0,0],"out-replacement",0,[]],
+    "arrived":["at-destination",[752,48,0,0],[0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]],
+    "waiting":["awaiting-authorization",[752,48,0,0],[0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]],
+    "building":["building",[752,48,0,0],[0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]],
+    "half":["building",[752,48,0,0],[0,0,0],[100,30,2],[0,0,0],[0,30,2],[0,0,0],0,[0,0,0],null,1,[]],
+    "suspended":["suspended",[752,48,0,0],[0,0,0],[100,30,2],[0,0,0],[0,30,2],[0,0,0],0,[0,0,0],null,1,[]],
+    "complete":["building",[752,48,0,0],[0,0,0],[100,0,0],[0,0,0],[0,60,4],[0,0,0],0,[0,0,0],null,2,[]],
+    "operational":["operational",[752,48,0,0],[0,0,0],[100,0,0],[0,0,0],[0,60,4],[0,0,0],0,[0,0,0],null,2,["settlement-A"]],
+    "back":["returning",[752,0,48,0],[0,0,0],[0,0,0],[100,30,2],[0,30,2],[0,0,0],0,[0,0,0],"return-active",1,[]],
+    "returned":["returned",[800,0,0,0],[100,30,2],[0,0,0],[0,0,0],[0,30,2],[0,0,0],0,[0,0,0],null,1,[]],
+    "cancelled":["cancelled",[800,0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]],
+    "loss":["in-transit",[752,0,47,1],[0,0,0],[0,0,0],[100,60,4],[0,0,0],[0,0,0],0,[0,0,0],"out-active",0,[]],
+    "arrivedLoss":["at-destination",[752,47,0,1],[0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]],
+    "failed":["failed",[752,47,0,1],[0,0,0],[100,60,4],[0,0,0],[0,0,0],[0,0,0],0,[0,0,0],null,0,[]]
+  },
+  "prefix": [[0,1,"p","plan","planned",[],"accepted"],[0,4,"r","reserve","reserved",[],"accepted"],[1,5,"d","depart","out",[],"accepted"]],
+  "tapes": {
+    "normal": {"prefix":3,"rows":[[1,5,"d","depart","out",[],"repeat"],[1,5,"d","depart","out",[],"conflict","other-manifest"],[2,2,"a0","arrive","out",["arrival"],"rejected"],[3,2,"a","arrive","arrived",[],"accepted"],[3,2,"a","arrive","arrived",[],"repeat"],[3,2,"a0","arrive","arrived",["arrival"],"repeat"],[3,2,"a2","arrive","arrived",[],"rejected"],[4,6,"b","begin","building",[],"accepted"],[4,6,"w1","work","half",[],"accepted"],[5,6,"w2","work","complete",[],"accepted"],[5,6,"f","finish","operational",[],"accepted"],[5,6,"f","finish","operational",[],"repeat"],[5,6,"f2","finish","operational",[],"rejected"]]},
+    "hidden-revoked-return": {"prefix":3,"rows":[[3,2,"a","arrive","arrived",[],"accepted"],[3,2,"wait","wait","waiting",[],"accepted"],[4,6,"b0","begin","waiting",["foundation"],"rejected"],[5,6,"b","begin","building",[],"accepted"],[5,6,"w1","work","half",[],"accepted"],[6,6,"w2","work","half",["foundation"],"rejected"],[6,6,"s","suspend","suspended",[],"accepted"],[7,5,"rt0","return","suspended",["passage"],"rejected"],[8,5,"rt","return","back",[],"accepted"],[9,2,"ra0","return-arrive","back",["returnArrival"],"rejected"],[10,2,"ra","return-arrive","returned",[],"accepted"],[10,2,"ra","return-arrive","returned",[],"repeat"]]},
+    "cancel": {"prefix":2,"rows":[[0,4,"c0","cancel","reserved",["released"],"rejected"],[0,4,"c","cancel","cancelled",[],"accepted"],[0,4,"c","cancel","cancelled",[],"repeat"],[1,5,"d","depart","cancelled",[],"rejected"]]},
+    "interrupted": {"prefix":3,"rows":[[2,2,"block","interrupt","blocked",[],"accepted"],[3,2,"a0","arrive","blocked",["arrival"],"rejected"],[3,5,"reroute","reroute","rerouted",[],"accepted"],[4,2,"a","arrive","arrived",[],"accepted"],[4,2,"a","arrive","arrived",[],"repeat"]]},
+    "one-loss": {"prefix":3,"rows":[[2,2,"loss1","loss","loss",[],"accepted"],[2,2,"loss1","loss","loss",[],"repeat"],[3,2,"a","arrive","arrivedLoss",[],"accepted"],[3,7,"f0","fail","arrivedLoss",["disposition"],"rejected"],[3,7,"f","fail","failed",[],"accepted"]]}
+  },
+  "facts": {
+    "permits":{"normal":{"from":3,"until":6,"result":"allowed"},"hidden-revoked-return":{"from":5,"until":6,"result":"allowed"}},
+    "normalArrival":{"shipment":"ship-A","execution":"leg-A-1","depart":1,"duration":2,"receiptTick":3,"peopleReceipt":[40,8],"goods":[100,60,4]},
+    "interrupted":{"blockedAt":2,"oldArrival":3,"replacementExecution":"leg-A-2","replacementDepart":3,"duration":1,"receiptTick":4,"oldBookingUsed":true,"replacementBooking":"booking-A-2"},
+    "loss":{"id":"loss1","cohort":"C-civil","count":1,"tick":2,"phase":2,"arrivalPeople":[39,8],"disposition":"provisional-B"},
+    "return":{"depart":8,"duration":2,"receiptTick":10,"peopleReceipt":[40,8],"goods":[100,30,2],"destination":"origin-A"}
+  },
+  "publicWorlds": [
+    {"id":"W1","local":0,"plan":{"targetRef":"known-B","admission":"accepted"},"t3":[],"t5":[],"material":"allowed"},
+    {"id":"W2","local":80,"plan":{"targetRef":"known-B","admission":"accepted"},"t3":[],"t5":["contact-report"],"material":"needs-resolution"}
+  ],
+  "handoff":{"122":{"projectRef":"project-A","settlementRef":"settlement-A","needRef":"ration-test","unit":"ration","period":3,"received":0,"consumed":0,"deficit":10,"supplyRef":"order-A"},"124":{"projectRef":"project-A","targetRef":"known-B","status":"awaiting-authorization","progressBps":0,"knownReports":["contact-report"],"asOf":5,"supplyRef":"order-A","actions":["wait","negotiate","request-return"]}}
+}
