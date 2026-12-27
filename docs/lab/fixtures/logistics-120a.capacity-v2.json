@@ -1,0 +1,37 @@
+{
+  "id": "logistics-120a-capacity-v2", "version": 2, "seed": 120,
+  "epoch": "2026-01-08", "intervalDays": 7,
+  "tripFields": ["id","from","to","depart","arrive","ready","count","loadKg"],
+  "defaults": {"fleet":{"A":1,"B":0},"payloadKg":50,"flowKg":100,"direction":"shared","passages":10,"terminalKg":{"A":100,"B":100}},
+  "cases": [
+    {"id":"round-trip-full","trips":[["out","A","B",0,2,3,1,50],["back","B","A",3,5,6,1,50]],"totalKg":100,"errors":[]},
+    {"id":"shared-30-20","profile":{"flowKg":50},"trips":[["out","A","B",0,2,3,1,30],["back","B","A",3,5,6,1,20]],"totalKg":50,"errors":[]},
+    {"id":"shared-30-30","profile":{"flowKg":50},"trips":[["out","A","B",0,2,3,1,30],["back","B","A",3,5,6,1,30]],"totalKg":60,"errors":["flow"]},
+    {"id":"separate-50-50","profile":{"flowKg":50,"direction":"separate"},"trips":[["out","A","B",0,2,3,1,50],["back","B","A",3,5,6,1,50]],"totalKg":100,"errors":[]},
+    {"id":"wrong-location","trips":[["back","B","A",0,2,3,1,10]],"totalKg":10,"errors":["fleet"]},
+    {"id":"still-unloading","trips":[["out","A","B",0,2,3,1,50],["back","B","A",2,4,5,1,20]],"totalKg":70,"errors":["fleet"]},
+    {"id":"long-trip-next-interval","trips":[["out","A","B",0,8,9,1,50],["second","A","B",7,9,10,1,50]],"totalKg":100,"errors":["fleet"]},
+    {"id":"empty-return-releases-at-ready","trips":[["out","A","B",0,2,3,1,50],["empty","B","A",3,5,6,1,0],["next","A","B",6,8,9,1,50]],"totalKg":100,"errors":[]},
+    {"id":"empty-return-not-ready","trips":[["out","A","B",0,2,3,1,50],["empty","B","A",3,5,6,1,0],["next","A","B",5,7,8,1,50]],"totalKg":100,"errors":["fleet"]},
+    {"id":"empty-return-counts-passage","profile":{"passages":1},"trips":[["out","A","B",0,2,3,1,50],["empty","B","A",3,5,6,1,0]],"totalKg":50,"errors":["passages"]},
+    {"id":"road-bottleneck","profile":{"fleet":{"A":2,"B":0},"flowKg":50},"trips":[["out","A","B",0,2,3,2,100]],"totalKg":100,"errors":["flow"]},
+    {"id":"terminal-loading-bottleneck","profile":{"fleet":{"A":2,"B":0},"terminalKg":{"A":80,"B":100}},"trips":[["out","A","B",0,2,3,2,100]],"totalKg":100,"errors":["terminal"]},
+    {"id":"terminal-unloading-bottleneck","profile":{"fleet":{"A":2,"B":0},"terminalKg":{"A":100,"B":80}},"trips":[["out","A","B",0,2,3,2,100]],"totalKg":100,"errors":["terminal"]},
+    {"id":"terminal-shared-handling","profile":{"terminalKg":{"A":100,"B":50}},"trips":[["out","A","B",0,2,3,1,30],["back","B","A",3,5,6,1,30]],"totalKg":60,"errors":["terminal"]},
+    {"id":"expanded-fleet","profile":{"fleet":{"A":2,"B":0}},"trips":[["out","A","B",0,2,3,2,100]],"totalKg":100,"errors":[]},
+    {"id":"overloaded-vehicle","trips":[["out","A","B",0,2,3,1,51]],"totalKg":51,"errors":["payload"]},
+    {"id":"no-fleet","profile":{"fleet":{"A":0,"B":0}},"trips":[["out","A","B",0,2,3,1,1]],"totalKg":1,"errors":["fleet"]},
+    {"id":"zero-flow","profile":{"flowKg":0},"trips":[["out","A","B",0,2,3,1,1]],"totalKg":1,"errors":["flow"]},
+    {"id":"next-interval-fresh-quota","profile":{"flowKg":50},"trips":[["out","A","B",0,2,3,1,50],["back","B","A",7,9,10,1,50]],"totalKg":100,"errors":[]},
+    {"id":"unload-charged-on-arrival","profile":{"fleet":{"A":1,"B":1},"terminalKg":{"A":100,"B":50}},"trips":[["out","A","B",6,8,9,1,50],["back","B","A",8,10,11,1,50]],"totalKg":100,"errors":["terminal"]},
+    {"id":"separate-not-extra-fleet","profile":{"direction":"separate","flowKg":50},"trips":[["out","A","B",0,2,3,1,30],["back","B","A",0,2,3,1,30]],"totalKg":60,"errors":["fleet"]},
+    {"id":"simultaneous-double-use","trips":[["a","A","B",0,2,3,1,20],["b","A","B",0,2,3,1,20]],"totalKg":40,"errors":["fleet"]},
+    {"id":"empty-schedule","trips":[],"totalKg":0,"errors":[]}
+  ],
+  "invalidTrips": [
+    ["zero-time","A","B",0,0,1,1,10], ["early-ready","A","B",0,2,1,1,10],
+    ["zero-count","A","B",0,2,3,0,10], ["negative-load","A","B",0,2,3,1,-1],
+    ["unknown-node","A","C",0,2,3,1,10], ["same-node","A","A",0,2,3,1,10],
+    ["fractional-time","A","B",0,2.5,3,1,10]
+  ]
+}
