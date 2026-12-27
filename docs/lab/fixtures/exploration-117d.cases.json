@@ -1,0 +1,31 @@
+{
+  "id":"exploration-117d-preflight","version":1,"seed":117,
+  "baseFixtures":{"exploration-117a.json":"42bbc4b666689b35a82a2d6bc62088649f749633","exploration-117b.cases.json":"86df397129d506fc66f73ce70f9b10b2d1b7e625","exploration-117c.cases.json":"4b3820fb7e90f3ddc0d00838f2d93e1a96ebf08a"},
+  "cwDependencies":[{"id":"CW-LAB-01","issue":105,"seed":101,"status":"not-exercised"},{"id":"CW-LAB-02","issue":106,"seed":102,"status":"not-exercised"},{"id":"CW-LAB-03","issue":107,"seed":103,"status":"not-exercised"}],
+  "admissions":{"W1":{"status":"accepted","missionRef":"mission-A-1"},"W2":{"status":"accepted","missionRef":"mission-A-1"}},
+  "profiles":{
+    "waiting":{"fragments":[],"contacts":[],"options":[],"reports":[],"geometryRefs":[],"hitboxRefs":[],"routePreview":"uncertain","decision":"wait-for-report","errors":[],"notifications":[]},
+    "received-empty":{"fragments":["observed-F1"],"contacts":[],"options":[],"reports":["report-A-1"],"geometryRefs":["observed-F1"],"hitboxRefs":["observed-F1"],"routePreview":"uncertain","decision":"review-observation","errors":[],"notifications":["report-A-1"]},
+    "received-contact":{"fragments":["observed-F1"],"contacts":["contact-A-1"],"options":["request-contact"],"reports":["report-A-1"],"geometryRefs":["observed-F1"],"hitboxRefs":["observed-F1"],"routePreview":"uncertain","decision":"review-observation","errors":[],"notifications":["report-A-1"]}
+  },
+  "comparisons":[
+    {"tick":0,"phase":8,"W1":"waiting","W2":"waiting","B":"waiting"},
+    {"tick":1,"phase":8,"W1":"waiting","W2":"waiting","B":"waiting"},
+    {"tick":3,"phase":8,"W1":"waiting","W2":"waiting","B":"waiting"},
+    {"tick":4,"phase":8,"W1":"waiting","W2":"waiting","B":"waiting"},
+    {"tick":5,"phase":7,"W1":"waiting","W2":"waiting","B":"waiting"},
+    {"tick":5,"phase":8,"W1":"received-empty","W2":"received-contact","B":"waiting"}
+  ],
+  "expectedFirstPublicDifference":{"tick":5,"phase":8},
+  "oldReport":{"observedTick":3,"receivedTick":6,"queryTick":7,"halfLifeTicks":4,"expectedAge":4,"expectedFreshnessBp":5000,"ownerOracle":"CW-LAB-03"},
+  "lateHistory":{"newer":{"id":"report-new","topic":"political","observedTick":5,"receivedTick":5},"late":{"id":"report-old","topic":"political","observedTick":1,"receivedTick":7},"other":{"id":"report-economy","topic":"economic","observedTick":7,"receivedTick":7},"queryTick":7,"expectedPoliticalRef":"report-new","expectedHistoryRefs":["report-old","report-new"],"expectedPoliticalAge":2},
+  "failedReturn":{"premise":"independent blocked-return sample with no further material or delivery receipts supplied; no simulation of survival or waiting costs","tick":5,"phase":8,"state":"on-site","people":[92,0,8],"grain":[8,0,0,9,3],"tool":[1,0,0,2,0],"report":[1,0,0],"A":"waiting","B":"waiting"},
+  "checkpoints":[
+    {"tick":2,"phase":8,"traceRef":"eat-out","processedIds":["cmd-plan","cmd-launch"],"pendingIds":["cmd-return"],"pendingReceiptRefs":["arrival-1"],"draftRefs":[],"receivedRefs":[],"people":[92,8,0],"grain":[8,0,9,0,3],"tool":[1,0,2,0,0],"report":[0,0,0],"expectedFinalRef":"publish"},
+    {"tick":4,"phase":8,"traceRef":"eat-back","processedIds":["cmd-plan","cmd-launch","cmd-return"],"pendingIds":[],"pendingReceiptRefs":["return-arrival","report-A-1"],"draftRefs":["draft-1"],"receivedRefs":[],"people":[92,8,0],"grain":[8,0,6,0,6],"tool":[1,0,2,0,0],"report":[1,0,0],"expectedFinalRef":"publish"},
+    {"tick":5,"phase":8,"traceRef":"publish","processedIds":["cmd-plan","cmd-launch","cmd-return"],"pendingIds":[],"pendingReceiptRefs":[],"draftRefs":[],"receivedRefs":["report-A-1"],"people":[100,0,0],"grain":[14,0,0,0,6],"tool":[3,0,0,0,0],"report":[1,1,1],"expectedFinalRef":"publish"}
+  ],
+  "repeat":{"original":{"id":"cmd-launch","actorId":"A","tick":1,"sequence":0,"intent":"launch","missionRef":"mission-A-1"},"same":{"id":"cmd-launch","actorId":"A","tick":1,"sequence":0,"intent":"launch","missionRef":"mission-A-1"},"conflict":{"id":"cmd-launch","actorId":"A","tick":1,"sequence":0,"intent":"launch","missionRef":"mission-other"},"expectedReceiptRef":"receipt-launch","expectedDepartures":1,"expectedConflict":"no-material-effect"},
+  "integration":[{"issue":108,"boundary":"authorized topics and delivery only"},{"issue":109,"boundary":"received military intervals only"},{"issue":111,"boundary":"capability and archives by custodian"},{"issue":112,"boundary":"atlas, hitboxes and routes from authorized ReadModel"},{"issue":113,"boundary":"observer-only decisions and common save/replay"}],
+  "pendingExecution":{"status":"not-exercised","checks":["CW-LAB-01/02/03 owner suites","actual projection, admission, AI, errors and geometry from material alternatives","failed return and report history through owner contracts","command dedupe/conflict and save/load/replay at t2/t4/t5","integration 108/109/111/112/113 when available"]}
+}
