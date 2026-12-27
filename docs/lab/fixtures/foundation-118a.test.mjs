@@ -12,8 +12,8 @@ function verdict(state, action, facts) {
 }
 const all = Object.fromEntries(f.guards.map(g => [g, true]));
 test('version, unique transitions, valid states and guards', () => {
-  assert.equal(f.version, 2);
-  assert.equal(f.transitions.length, 26);
+  assert.equal(f.version, 3);
+  assert.equal(f.transitions.length, 27);
   assert.equal(f.seed, 118);
   assert.equal(table.size, f.transitions.length);
   for (const [s, , to, guards] of f.transitions) {
@@ -73,4 +73,27 @@ test('work guard distinguishes last step from completed recipe', () => {
   }
   assert.equal(verdict('building', 'finish', { ...all, complete: true, registration: false }), null);
   assert.equal(verdict('building', 'work', { ...all, remainingWork: false }), null);
+});
+test('explicit positive examples cover every edge; all states are structurally reachable', () => {
+  const expected = new Set(f.transitions.map(row => JSON.stringify(row.slice(0, 3))));
+  const covered = new Set(f.cases.filter(c => c[4] !== null).map(c => JSON.stringify(c.slice(1, 3).concat(c[4]))));
+  assert.deepEqual(covered, expected);
+  assert.equal(new Set(f.cases.map(c => c[0])).size, f.cases.length);
+  const reached = new Set(['planned']);
+  for (let i = 0; i < f.states.length; i++) {
+    for (const [from, , to] of f.transitions) if (reached.has(from)) reached.add(to);
+  }
+  assert.deepEqual(reached, new Set(f.states));
+});
+test('completed suspended project can register without another work step', () => {
+  const total = f.work.steps;
+  const ready = { ...all, work: false, materials: false, remainingWork: false };
+  assert.equal(verdict('building', 'suspend', { ...ready, foundation: false }), 'suspended');
+  assert.equal(verdict('suspended', 'resume', ready), null);
+  assert.equal(verdict('suspended', 'finish', { ...ready, foundation: false }), null);
+  for (const [completed, expected] of [[0, null], [total - 1, null], [total, 'operational'], [total + 1, null], [-1, null], [0.5, null]]) {
+    const complete = Number.isSafeInteger(completed) && completed === total;
+    assert.equal(verdict('suspended', 'finish', { ...ready, complete }), expected);
+  }
+  assert.equal(verdict('operational', 'finish', ready), null);
 });

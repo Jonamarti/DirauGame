@@ -14,7 +14,7 @@ Receta versionada: kind, espacio requerido (unidad de área acordada con #11/#11
 
 ## Estados y guardas
 
-La tabla ejecutable de oráculo está en foundation-118a.json (26 aristas, 12 estados). No es motor, sólo transición abstracta sobre hechos suministrados por dobles booleanos, sin ejecución de los dominios. Resumen:
+La tabla ejecutable de oráculo está en foundation-118a.json (27 aristas, 12 estados, fixture v3). No es motor, sólo transición abstracta sobre hechos suministrados por dobles booleanos, sin ejecución de los dominios. Resumen:
 
 | Desde | Acción / condición | Resultado |
 | --- | --- | --- |
@@ -27,7 +27,8 @@ La tabla ejecutable de oráculo está en foundation-118a.json (26 aristas, 12 es
 | building | work: revalidar autoridad, permiso, espacio, trabajo, materiales y remainingWork | building; un paso de receta por efecto confirmado |
 | building/at-destination/awaiting-authorization | suspend: orden autorizada o evento causal del orquestador | suspended; conservar progreso y ubicación, no liberar recursos implícitamente |
 | suspended | resume: llegada, autoridad, permiso, espacio, trabajo, materiales | building |
-| building | finish: progreso completo, permiso revalidado, espacio y registro preparado por #116 | operational; registro Settlement exactamente una vez, atómico |
+| building | finish: progreso completo, autoridad, permiso revalidado, espacio y registro preparado por #116 | operational; registro Settlement exactamente una vez, atómico |
+| suspended | finish (candidato B, v3): llegada acreditada, autoridad, permiso revalidado, espacio, progreso completo y registro preparado por #116 | operational; sin nuevo paso de trabajo ni consumo de materiales; registro atómico una sola vez |
 | in-transit/at-destination/awaiting-authorization/building/suspended | return/evacuate: autoridad, cupo, paso, disposición recuperable | returning; movimiento real, no teletransporte |
 | returning | return-arrive: recibo físico y disposición de personas/carga | returned |
 | in-transit/at-destination/awaiting-authorization/building/suspended/returning | fail: pérdidas y disposición de supervivientes/bienes contabilizadas | failed |
@@ -80,3 +81,27 @@ Sobre head e47c00c1b577641be0e9ad85212499b158c7dc1a, reproducción exacta de los
 Node v22.16.0, Git 2.47.3. Comando: node --test docs/lab/fixtures/foundation-118a.test.mjs. Observado 43/43, salida 0, sin skips/TODO/cancelaciones. Fronteras: 0 y total−1 admiten work; total, total+1, −1 y 0.5 lo rechazan. En copia desechable, sustituir facts[g] === true por g === "remainingWork" || facts[g] === true: 40/43, salida 1, tres fallos esperados; primero already-complete. Repetir mutación de autorización v1 sobre v2: 38/43, salida 1, primero denied. Mismo comando sobre copia de los dos archivos, sin modificar originales. No primer tick de motor. Hashes locales v2: JSON f8e321830709847c848dbbbe70f5483d4b901a89, test d76b74f7fb7117855fa052f1b225a18a8db8a156.
 
 CI del corte v1: https://github.com/Jonamarti/DirauGame/actions/runs/52101302410 unit y Chromium correctos, empaquetado/publicación omitidos. No acredita la nueva suite ni Android físico. Regresión completa local sigue bloqueada por DNS y Node fijado ausente. No relanzar manualmente. #140 confirma candidato de cupo, custodia, fechas y recibo físico; destino provisional, factor modal para personas y acoplamiento con #46 pendientes. #123a consume la misma autorización material de #116: un acuerdo aceptado no concede acceso por sí solo. No hay consenso explícito de responsables todavía.
+
+## Cuarta revisión: finalización suspendida (fixture v3)
+
+Contraejemplo documentado en #118, comentario 8123290418. Base inmediata 9d56464b6e699956517386b3047df09ff85c3577; main original b56a1930d3928a318f724306ed3e27e60bfc4a6b. Main observada 568fcc0fa585a98b06f7041cf9f6018583c2c589: cambios de maplab/empaquetado sin solape; no rebase. No se modifica código de producto ni 118b–e.
+
+Al alcanzar los dos pasos previstos, progress=10000 bps. Revocación temporal de permiso impide finish y permite suspensión por evento autorizado. Recuperado el permiso, si no quedan materiales o capacidad para otro paso, la tabla v2 bloquea suspended/resume y suspended/finish. Dos alternativas: A transición de reanudación especial de obra completa sin consumir, luego finish; B finish directo desde suspended con arrival, authority, foundation, space, complete, registration, sin work, materials ni remainingWork. Para la misma entrada A requeriría dos transiciones, B una; ambas conservan materiales y población y no registran nada con permiso revocado. La fixture v3 prueba B, candidato mínimo (no se aprueba política de producto). Mantiene resume anterior, no redefine los motivos de suspensión ni la política de permisos de #116. complete requiere pasos enteros iguales al total positivo y validado de la receta, no porcentaje redondeado ni afirmación del cliente. El recibo de llegada debe acreditar ubicación vigente, no una llegada histórica a otro sitio. #116 prepara registro y el orquestador confirma el registro y transición juntos; ninguna alta si falla. No implica crear derechos ni resuelve permisos específicos, ubicación provisional, desalojo, caducidad de reservas o fase de registro. Confirmación de #116/#35 pendiente.
+
+### Evidencia reproducida en esta revisión
+
+Copia aislada con Node v22.16.0 y Git 2.47.3. Reproducción del corte v2 sobre los blobs f8e321830709847c848dbbbe70f5483d4b901a89 y d76b74f7fb7117855fa052f1b225a18a8db8a156: 43/43, salida 0. v3 seed 118: 64/64, salida 0, sin skip/TODO/cancelaciones. Se añaden 19 casos declarados (12 positivos faltantes, 1 nueva transición positiva, 6 negativas de sus guardas) y 2 pruebas (cobertura/alcanzabilidad y frontera de progreso exacto). Ahora 27/27 aristas con ejemplo positivo explícito frente a 14/26; los 12 estados son alcanzables en el grafo abstracto, no prueba de alcanzabilidad material. Las guardas se comprueban independientemente. No hay simulación de consumo, mutaciones del mundo, recibos reales ni replay.
+
+Comando en cada versión desde el directorio con los dos archivos:
+    node --test docs/lab/fixtures/foundation-118a.test.mjs
+    git hash-object docs/lab/fixtures/foundation-118a*
+Blobs de v3 comprobados localmente: JSON ca1c923d2d66941d47e0f3c01ace6bc006b689ae; test 8cb52876c0fc54812146c96d6301bf4a3e8e386c.
+
+Controles negativos ejecutados con el mismo node --test sobre copias desechables independientes de los dos archivos (eliminar copia tras comprobar exit=1):
+1. En JSON, añadir work y materials a la lista de guardas de suspended/finish. 62/64, dos fallos, primero finish-suspended-complete (esperado operational, observado null).
+2. En test, sustituir facts[g] === true por g === "remainingWork" || facts[g] === true. 61/64, tres fallos, primero already-complete.
+3. En test, sustituir facts[g] === true por facts[g] !== false || g === "foundation". 57/64, siete fallos, primero denied.
+4. En JSON, eliminar fila de caso return-suspended, conservando la transición. 62/63, un fallo, primero explicit positive examples cover every edge; all states are structurally reachable. Detecta pérdida de cobertura sin cambiar regla.
+Los cuatro devuelven 1. Original intacto tras mutaciones (mismos hashes). Primera divergencia es nombre de caso contractual; no tick de motor.
+
+CI del corte v2 https://github.com/Jonamarti/DirauGame/actions/runs/52101915510 verde (unit y Chromium; sin Pages), no acredita v3 ni ejecución de estas fixtures. git ls-remote https://github.com/Jonamarti/DirauGame.git refs/heads/main devuelve 128 por DNS (Could not resolve host); Node requerido 24.24.0 no disponible en el entorno local utilizado. No se ejecutó regresión global #31, motor, persistencia, móvil ni integración. CI automática estándar de PR puede ejecutarse, no se modifica workflow ni se solicita ejecución manual. #117/#175 confirma candidato de referencias de misión y encuentro; #119/#155 y #120/#140/#179 mantienen ledger/custodia y cupos por sus propietarios. G0, contratos y revisión pendientes. No fusionar, cerrar ni marcar casillas.
