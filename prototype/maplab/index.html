@@ -1,11 +1,11 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DIRAU | Laboratorio cartografico 0.4</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DIRAU | Laboratorio cartografico 0.5</title>
 <style>body{font:15px system-ui,sans-serif;background:#f4f3ef;color:#243637;max-width:1000px;margin:20px auto;padding:0 12px}h1{font-size:23px;margin:0 0 8px}p{line-height:1.45}label{display:inline-block;margin:4px}input,select,button{font:inherit;padding:8px;max-width:100%;margin:2px}canvas{display:block;width:100%;height:auto;background:#38758e;image-rendering:auto;border-radius:4px;cursor:crosshair}small,pre{font:13px system-ui,sans-serif;white-space:pre-wrap} .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.legend b{font-weight:500}.legend i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:middle}#status{padding:10px;background:#fff;border:1px solid #ddd}</style>
-<h1>DIRAU | Laboratorio cartografico 0.4</h1><p>Ensayo cartografico independiente. Costas deformadas, golfos, peninsulas y cuencas. Zoom = recorte del mismo mundo. No es el mapa del juego.</p>
-<label>Semilla <input id="seed" value="ria-01" size="12" maxlength="64"></label><label>Perfil <select id="profile"><option value="continents">Continentes e islas</option><option value="archipelago">Archipielago</option></select></label><button id="generate">Generar</button><button id="next">Otra semilla</button><label>Capa <select id="layer"><option value="terrain">Relieve y rios</option><option value="height">Altimetria</option><option value="water">Hidrografia</option><option value="basins">Cuencas de drenaje</option><option value="correction">Ajustes del cauce</option><option value="temperature">Temperatura anual</option><option value="rain">Precipitacion anual</option><option value="biome">Biomas potenciales</option><option value="discharge">Escorrentia anual</option><option value="lakeBalance">Balance de lagos</option></select></label><button id="zoom">Comarca central</button><button id="all">Mapa completo</button><button id="save">PNG</button>
-<canvas id="map" width="1152" height="672" aria-label="Mapa topografico generado; tocar para centrar comarca"></canvas><div class="legend"><b><i style="background:#38758e"></i>Mar</b><b><i style="background:#58b7cc"></i>Lago / rio</b><b><i style="background:#9cae70"></i>Llano</b><b><i style="background:#b49b6f"></i>Colina</b><b><i style="background:#e8e3d7"></i>Montana</b></div><div id="legendClimate" class="legend" aria-label="Leyenda climatica"></div><div id="status" role="status"></div><p><small>Altitud en metros sinteticos, nivel del mar 0. Malla regional 384 x 224. Peninsulas, entrantes costeros, sierras y depresiones sinteticas. El drenaje usa una altura acondicionada distinta del relieve bruto. Depresiones candidatas al nivel de desague, no necesariamente lagos permanentes; cada componente tiene una salida. Lagos grandes en azul, depresiones menores en azul grisaceo. Cauce sintetico: lecho separado del relieve bruto y superficie no ascendente. Naranja: incision mayor de 1 m; magenta: nivel sobre terreno original, posible inundacion pendiente de modelar. Red geometrica: numero de muestras contribuyentes; capa climatica: excedente anual, no caudal permanente. Colores de cuencas = destinos de drenaje distintos, no provincias. Clima anual sintetico: latitud 65 N a 65 S, viento zonal, descenso de 6.5 C/km, lluvia y evaporacion potencial en mm/ano. Escorrentia en mm-celda/ano, no m3/s. Lagos potenciales con balance anual, sin prueba de permanencia. Sin estaciones, caudales fisicos, batimetria real, proyeccion planetaria ni celdas politicas. La vista no modifica datos. Los tests son invariantes de esta maqueta, no validacion geografica ni de rendimiento del producto.</small></p>
+<h1>DIRAU | Laboratorio cartografico 0.5</h1><p>Ensayo cartografico independiente. Estaciones, nieve y escorrentia sobre la misma geografia de v0.4. Zoom = recorte del mismo mundo. No es el mapa del juego.</p>
+<label>Semilla <input id="seed" value="ria-01" size="12" maxlength="64"></label><label>Perfil <select id="profile"><option value="continents">Continentes e islas</option><option value="archipelago">Archipielago</option></select></label><button id="generate">Generar</button><button id="next">Otra semilla</button><label>Capa <select id="layer"><option value="terrain">Relieve y rios</option><option value="height">Altimetria</option><option value="water">Hidrografia</option><option value="basins">Cuencas de drenaje</option><option value="correction">Ajustes del cauce</option><option value="temperature">Temperatura anual</option><option value="rain">Precipitacion anual</option><option value="biome">Biomas potenciales</option><option value="discharge">Escorrentia anual</option><option value="lakeBalance">Balance anual de lagos</option><option value="seasonTemp">Temperatura estacional</option><option value="seasonRain">Precipitacion estacional</option><option value="snowpack">Nieve acumulada (fin de estacion)</option><option value="melt">Deshielo estacional</option><option value="seasonFlow">Escorrentia estacional</option><option value="seasonLake">Balance estacional de lagos</option></select></label><label>Estacion <select id="season"><option value="0">Dic-Feb</option><option value="1">Mar-May</option><option value="2">Jun-Ago</option><option value="3">Sep-Nov</option></select></label><button id="zoom">Comarca central</button><button id="all">Mapa completo</button><button id="save">PNG</button>
+<canvas id="map" width="1152" height="672" aria-label="Mapa topografico generado; tocar para centrar comarca"></canvas><div class="legend"><b><i style="background:#38758e"></i>Mar</b><b><i style="background:#58b7cc"></i>Lago / rio</b><b><i style="background:#9cae70"></i>Llano</b><b><i style="background:#b49b6f"></i>Colina</b><b><i style="background:#e8e3d7"></i>Montana</b></div><div id="legendClimate" class="legend" aria-label="Leyenda climatica"></div><div id="status" role="status"></div><p><small>Altitud en metros sinteticos, nivel del mar 0. Malla regional 384 x 224. Peninsulas, entrantes costeros, sierras y depresiones sinteticas. El drenaje usa una altura acondicionada distinta del relieve bruto. Depresiones candidatas al nivel de desague, no necesariamente lagos permanentes; cada componente tiene una salida. Lagos grandes en azul, depresiones menores en azul grisaceo. Cauce sintetico: lecho separado del relieve bruto y superficie no ascendente. Naranja: incision mayor de 1 m; magenta: nivel sobre terreno original, posible inundacion pendiente de modelar. Red geometrica: numero de muestras contribuyentes; capa climatica: excedente anual, no caudal permanente. Colores de cuencas = destinos de drenaje distintos, no provincias. Clima anual sintetico: latitud 65 N a 65 S, viento zonal, descenso de 6.5 C/km, lluvia y evaporacion potencial en mm/ano. Escorrentia en mm-celda/ano, no m3/s. Lagos potenciales con balance anual, sin prueba de permanencia. Cuatro estaciones de calendario, hemisferios opuestos. Nieve en mm equivalentes de agua; modelo de acumulacion/deshielo por temperatura. Evaporacion real limitada al agua disponible. Lagos sin almacenamiento liquido: balance al desague de cada estacion, no superficie ni permanencia. Acumulacion nival anual positiva es potencial, no glaciar simulado. No hay caudal en m3/s, meteorologia diaria, suelo con memoria, batimetria real, proyeccion planetaria ni celdas politicas. La vista no modifica datos. Los tests son invariantes de esta maqueta, no validacion geografica ni de rendimiento del producto.</small></p>
 <script>
 'use strict';
-const W=384,H=224,N=W*H,VERSION='0.4';
+const W=384,H=224,N=W*H,VERSION='0.5';
 const PROFILES=['continents','archipelago'],LAKE_DEPTH=25,LAKE_AREA=5;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
@@ -192,33 +192,124 @@ function checkClimate(m){const errors=[],incoming=new Float64Array(N),groups=new
  for(let i=0;i<N;i++){let expected=incoming[i]+m.runoff[i];if(m.lake[i]){const g=groups.get(m.lakeId[i]);if(g.root===i){const raw=incoming[i]+g.delta;expected=Math.max(0,raw);lakeNet+=expected-incoming[i];if(m.lakeBalance[i]!==raw)errors.push('lake balance '+i);}else if(m.lakeBalance[i]!==m.lakeBalance[g.root])errors.push('lake group balance '+i);}if(m.discharge[i]!==expected)errors.push('climate flow '+i);}
  if(seaOut!==totalRunoff+lakeNet)errors.push('annual balance');return {errors,counts,totalRunoff,seaOut,lakeNet};}
 
-function generate(seed,profile='continents'){const m=generatePhysical(seed,profile);return Object.assign(m,climateModel(m));}
-function check(m){const t=checkPhysical(m);if(t.errors.length)return t;const c=checkClimate(m);return {...t,climate:c,errors:[...t.errors,...c.errors]};}
-const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');let m,view=[0,0,W,H],seq=1;
+// Four meteorological quarters, with opposite seasons across the equator.
+// All water quantities are integer mm water equivalent per synthetic cell.
+// No storage in lakes yet: their surface is a potential spill-level extent.
+const SEASONS=['Dic-Feb','Mar-May','Jun-Ago','Sep-Nov'];
+const SEASON_LAYERS=['temperature','rain','pet','snowfall','snowpack','melt','runoff','actualET','discharge','lakeBalance'];
+function splitAnnual(total,weights){
+ const sum=weights.reduce((a,b)=>a+b,0),raw=weights.map(w=>total*w/sum),out=raw.map(Math.floor);
+ let left=total-out.reduce((a,b)=>a+b,0);const order=[0,1,2,3].sort((a,b)=>(raw[b]-out[b])-(raw[a]-out[a])||a-b);
+ for(let k=0;k<left;k++)out[order[k]]++;return out;
+}
+function snowCycle(temps,precip){
+ const snowfall=temps.map((t,i)=>Math.round(precip[i]*clamp((20-t)/40,0,1)));
+ const cap=temps.map(t=>Math.round(Math.max(0,t/10)*45));
+ const delta=snowfall.map((n,i)=>n-cap[i]),net=delta.reduce((a,b)=>a+b,0);
+ // Minimal periodic carry-in if annual melt capacity is sufficient; otherwise
+ // start from zero and expose positive accumulation, not an invented glacier equilibrium.
+ let initial=0;if(net<=0){let suffix=0;for(let i=3;i>=0;i--){suffix+=delta[i];initial=Math.max(initial,suffix)}}
+ let pack=initial;const melt=[],snowpack=[];
+ for(let i=0;i<4;i++){pack+=snowfall[i];melt[i]=Math.min(pack,cap[i]);pack-=melt[i];snowpack[i]=pack;}
+ return {initial,snowfall,melt,snowpack};
+}
+function seasonInputs(m,i){
+ const lat=65*(1-2*((i/W)|0)/(H-1)),abs=Math.abs(lat),north=lat>=0?1:-1;
+ // A simple land/sea and altitude proxy for continentality.
+ // Seasonal amplitudes are candidate parameters, not reconstructed observations.
+ const amp=Math.round((m.sea[i]?1.5+abs*.075:3+abs*.17+Math.min(3,Math.max(0,m.z[i])/1000))*10);
+ const temps=[m.temperature[i]-north*amp,m.temperature[i],m.temperature[i]+north*amp,m.temperature[i]];
+ if(m.sea[i])return {temps,rain:[0,0,0,0],pet:[0,0,0,0]};
+ const warmBias=abs<23?.38:abs<34?-.30:abs<55?-.18:.08;
+ const rain=splitAnnual(m.rain[i],[1-north*warmBias,1,1+north*warmBias,1]);
+ const pet=splitAnnual(m.pet[i],temps.map(t=>Math.max(4,16+t/10)));
+ return {temps,rain,pet};
+}
+function seasonalModel(m){
+ const seasons=Array.from({length:4},()=>({temperature:new Int16Array(N),rain:new Uint16Array(N),pet:new Uint16Array(N),snowfall:new Uint16Array(N),snowpack:new Uint32Array(N),melt:new Uint32Array(N),runoff:new Uint32Array(N),actualET:new Uint32Array(N),discharge:new Float64Array(N),lakeBalance:new Float64Array(N)}));
+ const snowInitial=new Uint32Array(N),order=new Int32Array(N),groups=new Map();
+ for(let i=0;i<N;i++){
+  order[m.rank[i]]=i;const a=seasonInputs(m,i);const sc=snowCycle(a.temps,a.rain);snowInitial[i]=sc.initial;
+  if(m.lake[i]){const id=m.lakeId[i];let g=groups.get(id);if(!g){g={root:-1,delta:[0,0,0,0]};groups.set(id,g)}if(m.lakeId[m.parent[i]]!==id)g.root=i;}
+  for(let k=0;k<4;k++){
+   const q=seasons[k];q.temperature[i]=a.temps[k];q.rain[i]=a.rain[k];q.pet[i]=a.pet[k];q.snowfall[i]=sc.snowfall[k];q.snowpack[i]=sc.snowpack[k];q.melt[i]=sc.melt[k];
+   if(m.sea[i])continue;const liquid=q.rain[i]-q.snowfall[i]+q.melt[i];
+   if(m.lake[i]){groups.get(m.lakeId[i]).delta[k]+=liquid-q.pet[i];}
+   else{q.actualET[i]=Math.min(liquid,q.pet[i]);q.runoff[i]=liquid-q.actualET[i];q.discharge[i]=q.runoff[i];}
+  }
+ }
+ for(let k=0;k<4;k++){
+  const q=seasons[k];for(let n=N-1;n>=0;n--){const i=order[n],j=m.parent[i];if(m.lake[i]){const g=groups.get(m.lakeId[i]);if(g.root===i){const available=q.discharge[i]+g.delta[k];q.lakeBalance[i]=available;q.discharge[i]=Math.max(0,available);}}if(j>=0)q.discharge[j]+=q.discharge[i];}
+  for(let i=0;i<N;i++)if(m.lake[i])q.lakeBalance[i]=q.lakeBalance[groups.get(m.lakeId[i]).root];
+ }
+ return {seasons,snowInitial};
+}
+function checkSeasonal(m){
+ const errors=[],summary=[];const annualRain=new Uint32Array(N),annualPet=new Uint32Array(N),annualT=new Int32Array(N);
+ if(!m.seasons||m.seasons.length!==4||!m.snowInitial||m.snowInitial.length!==N)return {errors:['season shape'],summary};
+ for(let k=0;k<4;k++){
+  const q=m.seasons[k],incoming=new Float64Array(N),groups=new Map();let totalRain=0,totalET=0,totalRunoff=0,seaOut=0,lakeNet=0,lakeLiquid=0,lakeET=0,snowChange=0,snowCells=0,meltTotal=0,wetRivers=0;
+  if(SEASON_LAYERS.some(key=>!q[key]||q[key].length!==N))return {errors:['season layer shape '+k],summary};
+  for(let i=0;i<N;i++){
+   const j=m.parent[i],prev=k?m.seasons[k-1].snowpack[i]:m.snowInitial[i];annualRain[i]+=q.rain[i];annualPet[i]+=q.pet[i];annualT[i]+=q.temperature[i];
+   const liquid=q.rain[i]-q.snowfall[i]+q.melt[i];if(j>=0)incoming[j]+=q.discharge[i];
+   if(q.snowfall[i]>q.rain[i]||q.melt[i]>prev+q.snowfall[i]||prev+q.snowfall[i]-q.melt[i]!==q.snowpack[i]||q.snowfall[i]!==Math.round(q.rain[i]*clamp((20-q.temperature[i])/40,0,1))||q.melt[i]!==Math.min(prev+q.snowfall[i],Math.round(Math.max(0,q.temperature[i]/10)*45)))errors.push('season snow '+k+':'+i);
+   if(!Number.isFinite(q.discharge[i])||q.discharge[i]<0)errors.push('season discharge '+k+':'+i);
+   if(m.sea[i]){seaOut+=q.discharge[i];if(q.rain[i]||q.pet[i]||q.snowpack[i]||prev||q.runoff[i]||q.actualET[i]||q.lakeBalance[i])errors.push('season marine '+k+':'+i);continue;}
+   totalRain+=q.rain[i];snowChange+=q.snowpack[i]-prev;meltTotal+=q.melt[i];if(q.snowpack[i])snowCells++;if(m.river[i]&&q.discharge[i]>0)wetRivers++;
+   if(m.lake[i]){let g=groups.get(m.lakeId[i]);if(!g){g={root:-1,delta:0,liquid:0,pet:0};groups.set(m.lakeId[i],g)}g.delta+=liquid-q.pet[i];g.liquid+=liquid;g.pet+=q.pet[i];lakeLiquid+=liquid;if(m.lakeId[j]!==m.lakeId[i])g.root=i;if(q.runoff[i]||q.actualET[i])errors.push('season lake source '+k+':'+i);}
+   else{totalET+=q.actualET[i];totalRunoff+=q.runoff[i];if(q.actualET[i]!==Math.min(liquid,q.pet[i])||q.runoff[i]!==liquid-q.actualET[i]||q.lakeBalance[i])errors.push('season land '+k+':'+i);}
+  }
+  for(let i=0;i<N;i++){let expected=incoming[i]+q.runoff[i];if(m.lake[i]){const g=groups.get(m.lakeId[i]);if(g.root===i){const available=incoming[i]+g.delta;expected=Math.max(0,available);lakeNet+=expected-incoming[i];lakeET+=Math.min(g.pet,incoming[i]+g.liquid);if(q.lakeBalance[i]!==available)errors.push('season lake balance '+k+':'+i);}else if(q.lakeBalance[i]!==q.lakeBalance[g.root])errors.push('season lake group '+k+':'+i);}if(q.discharge[i]!==expected)errors.push('season flow '+k+':'+i);}
+  if(seaOut!==totalRunoff+lakeNet||totalRain!==seaOut+totalET+lakeET+snowChange)errors.push('season global balance '+k);
+  summary.push({totalRain,totalET,lakeET,seaOut,snowChange,snowCells,meltTotal,wetRivers,lakeLiquid});
+ }
+ let growingSnow=0;for(let i=0;i<N;i++){
+  if(annualRain[i]!==m.rain[i]||annualPet[i]!==m.pet[i]||annualT[i]!==4*m.temperature[i])errors.push('season annual inputs '+i);
+  const a=seasonInputs(m,i),sc=snowCycle(a.temps,a.rain);if(m.snowInitial[i]!==sc.initial)errors.push('season carry '+i);
+  for(let k=0;k<4;k++){const q=m.seasons[k];if(q.temperature[i]!==a.temps[k]||q.rain[i]!==a.rain[k]||q.pet[i]!==a.pet[k])errors.push('season forcing '+k+':'+i);}
+  const change=m.seasons[3].snowpack[i]-m.snowInitial[i];if(change<0)errors.push('season annual snow loss '+i);if(change>0)growingSnow++;
+ }
+ return {errors,summary,growingSnow};
+}
+function seasonalDigest(m){let h=2166136261;for(const a of [m.snowInitial,...m.seasons.flatMap(q=>SEASON_LAYERS.map(key=>q[key]))])for(const v of a)h=Math.imul(h^v,16777619);return (h>>>0).toString(16).padStart(8,'0')}
+function cropSeason(m,k,x,y,w,h){if(!Number.isInteger(k)||k<0||k>3||![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>W||y+h>H)throw new Error('season crop: invalid bounds');return [m.snowInitial,...SEASON_LAYERS.map(key=>m.seasons[k][key])].map(a=>Array.from({length:h},(_,r)=>Array.from(a.subarray((y+r)*W+x,(y+r)*W+x+w))))}
+
+function generateAnnual(seed,profile='continents'){const m=generatePhysical(seed,profile);return Object.assign(m,climateModel(m));}
+function generate(seed,profile='continents'){const m=generateAnnual(seed,profile);return Object.assign(m,seasonalModel(m));}
+function check(m){const t=checkPhysical(m);if(t.errors.length)return t;const c=checkClimate(m);if(c.errors.length)return {...t,climate:c,errors:c.errors};const q=checkSeasonal(m);return {...t,climate:c,seasonal:q,errors:q.errors};}
+const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');let m,view=[0,0,W,H],seq=1,verified=null;
 const ramp=[[0,191,187,139],[80,135,162,105],[350,112,142,99],[760,163,158,112],[1300,160,143,119],[2000,181,173,157],[2800,239,235,226]];
 function rgb(h,mode){if(mode==='water')return [218,219,199];if(mode==='height'){let g=clamp(90+h/13,70,250);return [g,g,g]}for(let i=1;i<ramp.length;i++){if(h<=ramp[i][0]){let a=ramp[i-1],b=ramp[i],t=clamp((h-a[0])/(b[0]-a[0]),0,1);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*t)}}return ramp.at(-1).slice(1)}
 const palette=[[40,91,129],[91,168,190],[238,241,245],[166,180,166],[225,191,119],[193,174,103],[156,184,102],[72,133,81],[55,105,87],[177,160,79],[37,112,68]];
 function gradient(a,b,t){return a.map((v,j)=>v+(b[j]-v)*clamp(t,0,1));}
-function climateColor(m,i,mode){if(mode==='biome')return palette[m.biome[i]];if(mode==='temperature'){const t=m.temperature[i]/10;return t<10?gradient([55,94,172],[245,241,184],(t+25)/35):gradient([245,241,184],[180,48,35],(t-10)/22);}if(!['rain','lakeBalance','discharge'].includes(mode))return null;if(m.sea[i])return palette[0];if(mode==='rain')return gradient([236,202,127],[32,99,151],m.rain[i]/1800);if(mode==='lakeBalance')return m.lake[i]?(m.lakeBalance[i]<0?[216,118,55]:[50,148,185]):[214,212,190];if(mode==='discharge')return gradient([232,216,169],[45,116,169],Math.log1p(m.discharge[i])/Math.log(2000000));return null;}
+function seasonalColor(m,i,mode){const q=m.seasons[Number($('season').value)];if(mode==='seasonTemp'){let t=q.temperature[i]/10;return t<10?gradient([55,94,172],[245,241,184],(t+25)/35):gradient([245,241,184],[180,48,35],(t-10)/22);}if(!['seasonRain','snowpack','melt','seasonFlow','seasonLake'].includes(mode))return null;if(m.sea[i])return palette[0];if(mode==='seasonRain')return gradient([236,202,127],[32,99,151],q.rain[i]/600);if(mode==='snowpack')return gradient([156,146,105],[243,249,255],q.snowpack[i]/450);if(mode==='melt')return gradient([224,211,172],[43,143,189],q.melt[i]/350);if(mode==='seasonFlow')return gradient([232,216,169],[45,116,169],Math.log1p(q.discharge[i])/Math.log(600000));return m.lake[i]?(q.lakeBalance[i]<0?[216,118,55]:[50,148,185]):[214,212,190];}
+function climateColor(m,i,mode){const sc=seasonalColor(m,i,mode);if(sc)return sc;if(mode==='biome')return palette[m.biome[i]];if(mode==='temperature'){const t=m.temperature[i]/10;return t<10?gradient([55,94,172],[245,241,184],(t+25)/35):gradient([245,241,184],[180,48,35],(t-10)/22);}if(!['rain','lakeBalance','discharge'].includes(mode))return null;if(m.sea[i])return palette[0];if(mode==='rain')return gradient([236,202,127],[32,99,151],m.rain[i]/1800);if(mode==='lakeBalance')return m.lake[i]?(m.lakeBalance[i]<0?[216,118,55]:[50,148,185]):[214,212,190];if(mode==='discharge')return gradient([232,216,169],[45,116,169],Math.log1p(m.discharge[i])/Math.log(2000000));return null;}
 function updateClimateLegend(mode,t){
  const el=$('legendClimate');el.replaceChildren();let items=[];
  if(mode==='biome')items=BIOMES.map((b,i)=>[b+(i?' ('+(t.climate?.counts[i]??0)+')':''),palette[i]]).concat([['Cauce sin excedente',[172,137,100]]]);
  if(mode==='temperature')items=[['-25 C',[55,94,172]],['10 C',[245,241,184]],['32 C',[180,48,35]]];
  if(mode==='rain')items=[['0 mm/ano',[236,202,127]],['1800+ mm/ano',[32,99,151]],['Mar (sin lluvia modelada)',palette[0]]];
  if(mode==='discharge')items=[['0 mm-celda/ano',[232,216,169]],['2 millones mm-celda/ano',[45,116,169]],['Cauce sin excedente',[172,137,100]]];
+ if(mode==='seasonTemp')items=[['-25 C',[55,94,172]],['10 C',[245,241,184]],['32 C',[180,48,35]]];
+ if(mode==='seasonRain')items=[['0 mm/estacion',[236,202,127]],['600+ mm/estacion',[32,99,151]]];
+ if(mode==='snowpack')items=[['0 mm agua equivalente',[156,146,105]],['450+ mm agua equivalente',[243,249,255]]];
+ if(mode==='melt')items=[['0 mm/estacion',[224,211,172]],['350+ mm/estacion',[43,143,189]]];
+ if(mode==='seasonFlow')items=[['0 mm-celda/estacion',[232,216,169]],['600000+ mm-celda/estacion',[45,116,169]],['Cauce sin excedente',[172,137,100]]];
+ if(mode==='seasonLake')items=[['Excedente o equilibrio al desague',[50,148,185]],['Deficit al desague',[216,118,55]],['Sin almacenamiento liquido',[214,212,190]]];
  if(mode==='lakeBalance')items=[['Excedente o equilibrio al desague',[50,148,185]],['Deficit al desague',[216,118,55]],['No prueba permanencia',[214,212,190]]];
  for(const [label,color] of items){const b=document.createElement('b'),i=document.createElement('i');i.style.background='rgb('+color.join(',')+')';b.append(i,document.createTextNode(label));el.append(b);}
 }
 function paint(){let [x0,y0,w,h]=view,dx=canvas.width/w,dy=canvas.height/h,mode=$('layer').value;
- const basins=mode==='basins'?drainageBasins(m):null;
+ const basins=mode==='basins'?drainageBasins(m):null,quarter=Number($('season').value),q=m.seasons[quarter];
  const tile=document.createElement('canvas');tile.width=w;tile.height=h;const tc=tile.getContext('2d'),im=tc.createImageData(w,h);
  for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){let i=y*W+x,z=m.z[i],c;const cc=climateColor(m,i,mode);
   if(cc)c=cc;else if(m.sea[i]){let d=clamp(-z/1700,0,1);c=[73-39*d,139-55*d,160-43*d]}else if(m.lake[i])c=m.majorLake[i]?[81,169,190]:[130,166,171];else{if(basins){const id=basins.ids[i],size=basins.sizes.get(id)??0;c=size<55?[210,211,198]:[100+Math.floor(rnd(id,1,1)*120),120+Math.floor(rnd(id,2,1)*105),90+Math.floor(rnd(id,3,1)*130)]}else c=rgb(z,mode);let shade=(mode==='water'||mode==='basins')?0:clamp(((m.z[y*W+Math.max(0,x-1)]-m.z[y*W+Math.min(W-1,x+1)])+(m.z[Math.max(0,y-1)*W+x]-m.z[Math.min(H-1,y+1)*W+x])*.65)*.20,-36,36);c=c.map(v=>v+shade)}
   let p=((y-y0)*w+x-x0)*4;im.data[p]=c[0];im.data[p+1]=c[1];im.data[p+2]=c[2];im.data[p+3]=255;
  }
  tc.putImageData(im,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=true;ctx.drawImage(tile,0,0,canvas.width,canvas.height);
- if(!['height','temperature','rain','lakeBalance'].includes(mode)){ctx.lineCap='round';ctx.lineJoin='round';for(let i=0;i<N;i++){let j=m.parent[i],x=i%W,y=(i/W)|0;if(j<0||m.sea[i]||m.lake[i]||!m.river[i]||(!m.visible[i]&&mode!=='correction')||x<x0-1||x>x0+w||y<y0-1||y>y0+h)continue;ctx.strokeStyle=(mode==='discharge'||mode==='biome')?(m.discharge[i]>0?'#26668e':'#ac8964'):mode==='correction'?(m.surface[i]>m.z[i]?'#b62d80':m.z[i]-m.bed[i]>1?'#e98c30':'#377b9c'):'#377b9c';ctx.lineWidth=clamp(Math.sqrt(m.flow[i]/260)*.8,.65,2.7)*Math.min(3,dx/3);ctx.beginPath();ctx.moveTo((x-x0+.5)*dx,(y-y0+.5)*dy);ctx.lineTo((j%W-x0+.5)*dx,(((j/W)|0)-y0+.5)*dy);ctx.stroke()}}
- const t=check(m);updateClimateLegend(mode,t);$('status').textContent=`Semilla: ${m.seed} | perfil ${m.profile} | version ${VERSION} | huella ${digest(m)} | ${W} x ${H} muestras | tierra ${(100*t.land/N).toFixed(1)}% | ${t.continents} masas grandes | ${t.islands} islas menores | ${t.lakes} muestras de lago | ${t.majorBasins} cuencas principales | ${t.lakeCount} lagos candidatos grandes | ${t.pondCount} depresiones menores | ${t.mouths} desembocaduras | ${t.confluences} confluencias | ${t.rawUphill} ascensos sobre relieve bruto | ${t.cut} incisiones >1 m (max ${t.maxCut} m) | ${t.raise} niveles sobre terreno (max ${t.maxRaise} m) | ${t.errors.length?'FALLO: '+t.errors[0]:'Invariantes basicas: OK'} | ventana ${x0},${y0} ${w}x${h}`}
-function refresh(){try{const next=generate($('seed').value,$('profile').value);m=next;view=[0,0,W,H];paint()}catch(e){$('status').textContent=e.message}}
-$('generate').onclick=refresh;$('next').onclick=()=>{$('seed').value='ria-'+String(++seq).padStart(2,'0');refresh()};$('profile').onchange=refresh;$('layer').onchange=paint;$('all').onclick=()=>{view=[0,0,W,H];paint()};function zoom(x,y){view=[Math.max(0,Math.min(W-128,Math.floor(x-64))),Math.max(0,Math.min(H-74,Math.floor(y-37))),128,74];paint()};$('zoom').onclick=()=>zoom(W/2,H/2);canvas.onclick=e=>{let b=canvas.getBoundingClientRect();zoom(view[0]+(e.clientX-b.left)/b.width*view[2],view[1]+(e.clientY-b.top)/b.height*view[3])};$('save').onclick=()=>{let a=document.createElement('a');a.download='dirau-'+digest(m)+'.png';a.href=canvas.toDataURL();a.click()};window.maplab={generate,generatePhysical,check,checkClimate,digest,crop,drainageBasins,get map(){return m},get view(){return view.slice()},W,H};refresh();
+ if(!['height','temperature','rain','lakeBalance','seasonTemp','seasonRain','snowpack','melt','seasonLake'].includes(mode)){ctx.lineCap='round';ctx.lineJoin='round';for(let i=0;i<N;i++){let j=m.parent[i],x=i%W,y=(i/W)|0;if(j<0||m.sea[i]||m.lake[i]||!m.river[i]||(!m.visible[i]&&mode!=='correction')||x<x0-1||x>x0+w||y<y0-1||y>y0+h)continue;ctx.strokeStyle=mode==='seasonFlow'?(q.discharge[i]>0?'#26668e':'#ac8964'):(mode==='discharge'||mode==='biome')?(m.discharge[i]>0?'#26668e':'#ac8964'):mode==='correction'?(m.surface[i]>m.z[i]?'#b62d80':m.z[i]-m.bed[i]>1?'#e98c30':'#377b9c'):'#377b9c';ctx.lineWidth=clamp(Math.sqrt(m.flow[i]/260)*.8,.65,2.7)*Math.min(3,dx/3);ctx.beginPath();ctx.moveTo((x-x0+.5)*dx,(y-y0+.5)*dy);ctx.lineTo((j%W-x0+.5)*dx,(((j/W)|0)-y0+.5)*dy);ctx.stroke()}}
+ const t=verified;updateClimateLegend(mode,t);const qs=t.seasonal?.summary[quarter];$('status').textContent=`Semilla: ${m.seed} | perfil ${m.profile} | version ${VERSION} | huella ${digest(m)} | ${W} x ${H} muestras | tierra ${(100*t.land/N).toFixed(1)}% | ${t.continents} masas grandes | ${t.islands} islas menores | ${t.lakes} muestras de lago | ${t.majorBasins} cuencas principales | ${t.lakeCount} lagos candidatos grandes | ${t.pondCount} depresiones menores | ${t.mouths} desembocaduras | ${t.confluences} confluencias | ${t.rawUphill} ascensos sobre relieve bruto | ${t.cut} incisiones >1 m (max ${t.maxCut} m) | ${t.raise} niveles sobre terreno (max ${t.maxRaise} m) | ${t.errors.length?'FALLO: '+t.errors[0]:'Invariantes basicas: OK'} | ventana ${x0},${y0} ${w}x${h} | estacion ${SEASONS[quarter]} | huella estacional ${seasonalDigest(m)} | nieve en ${qs?.snowCells??0} muestras | ${qs?.wetRivers??0} tramos de red con excedente | acumulacion anual positiva en ${t.seasonal?.growingSnow??0} muestras`}
+function refresh(){try{const next=generate($('seed').value,$('profile').value);m=next;verified=check(m);view=[0,0,W,H];paint()}catch(e){$('status').textContent=e.message}}
+$('generate').onclick=refresh;$('next').onclick=()=>{$('seed').value='ria-'+String(++seq).padStart(2,'0');refresh()};$('profile').onchange=refresh;$('layer').onchange=paint;$('season').onchange=paint;$('all').onclick=()=>{view=[0,0,W,H];paint()};function zoom(x,y){view=[Math.max(0,Math.min(W-128,Math.floor(x-64))),Math.max(0,Math.min(H-74,Math.floor(y-37))),128,74];paint()};$('zoom').onclick=()=>zoom(W/2,H/2);canvas.onclick=e=>{let b=canvas.getBoundingClientRect();zoom(view[0]+(e.clientX-b.left)/b.width*view[2],view[1]+(e.clientY-b.top)/b.height*view[3])};$('save').onclick=()=>{let a=document.createElement('a');a.download='dirau-'+digest(m)+'-'+$('layer').value+'-'+$('season').value+'.png';a.href=canvas.toDataURL();a.click()};window.maplab={generate,generateAnnual,generatePhysical,check,checkClimate,checkSeasonal,digest,seasonalDigest,crop,cropSeason,drainageBasins,get map(){return m},get view(){return view.slice()},W,H};refresh();
 </script></html>
