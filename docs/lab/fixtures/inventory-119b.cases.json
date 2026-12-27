@@ -1,0 +1,45 @@
+{
+  "id":"inventory-119b-preflight",
+  "version":1,
+  "seed":119,
+  "catalogFixture":{"file":"inventory-119a.json","blobSha":"cfce5ba9415d562cf6d4defe8920931ea211972e"},
+  "date":"2026-01-15",
+  "scope":{"inventoryId":"store-a","ownerId":"owner-a","goodId":"grain","unit":"kg"},
+  "snapshots":{
+    "initial":{"stock":100,"reserved":0,"free":100,"transit":0,"destination":0},
+    "held":{"stock":100,"reserved":30,"free":70,"transit":0,"destination":0},
+    "full":{"stock":100,"reserved":100,"free":0,"transit":0,"destination":0},
+    "dispatched":{"stock":70,"reserved":0,"free":70,"transit":30,"destination":0},
+    "received":{"stock":70,"reserved":0,"free":70,"transit":0,"destination":30},
+    "released":{"stock":100,"reserved":0,"free":100,"transit":0,"destination":0},
+    "partlyDispatched":{"stock":90,"reserved":20,"free":70,"transit":10,"destination":0}
+  },
+  "reservation":{"id":"R","lotId":"grain-100","quantity":30,"commandId":"reserve-r","receiptRef":"receipt-r"},
+  "positive":[
+    {"id":"reserve-30","before":"initial","after":"held","delta":{"stock":0,"reserved":30,"transit":0,"destination":0}},
+    {"id":"repeat-R","before":"held","after":"held","delta":{"stock":0,"reserved":0,"transit":0,"destination":0}},
+    {"id":"reserve-exact-free","before":"held","after":"full","delta":{"stock":0,"reserved":70,"transit":0,"destination":0}},
+    {"id":"withdraw-R","before":"held","after":"dispatched","delta":{"stock":-30,"reserved":-30,"transit":30,"destination":0}},
+    {"id":"receive-R","before":"dispatched","after":"received","delta":{"stock":0,"reserved":0,"transit":-30,"destination":30}},
+    {"id":"release-R","before":"held","after":"released","delta":{"stock":0,"reserved":-30,"transit":0,"destination":0}},
+    {"id":"partial-withdraw","before":"held","after":"partlyDispatched","delta":{"stock":-10,"reserved":-10,"transit":10,"destination":0}}
+  ],
+  "negative":[
+    {"id":"reserve-71","operation":"reserve","quantity":71,"unit":"kg","reason":"insufficient-free"},
+    {"id":"unreserved-withdraw-71","operation":"withdraw","quantity":71,"unit":"kg","reason":"insufficient-free"},
+    {"id":"reserved-withdraw-31","operation":"withdraw","reservationId":"R","quantity":31,"unit":"kg","reason":"insufficient-reservation"},
+    {"id":"negative-quantity","operation":"reserve","quantity":-1,"unit":"kg","reason":"invalid-quantity"},
+    {"id":"zero-quantity","operation":"reserve","quantity":0,"unit":"kg","reason":"invalid-quantity"},
+    {"id":"fractional-quantity","operation":"reserve","quantity":0.5,"unit":"kg","reason":"invalid-quantity"},
+    {"id":"unsafe-quantity","operation":"reserve","quantity":9007199254740992,"unit":"kg","reason":"invalid-quantity"},
+    {"id":"wrong-unit","operation":"reserve","quantity":1,"unit":"l","reason":"unit-mismatch"},
+    {"id":"expired-lot","operation":"reserve","quantity":1,"unit":"kg","lotId":"lot-expired","goodId":"fish","reason":"expired-lot"},
+    {"id":"foreign-lot","operation":"reserve","quantity":1,"unit":"kg","lotId":"lot-other","goodId":"fish","reason":"owner-mismatch"}
+  ],
+  "identity":{"original":{"id":"reserve-r","reservationId":"R","quantity":30},"repeat":{"id":"reserve-r","reservationId":"R","quantity":30},"conflict":{"id":"reserve-r","reservationId":"R","quantity":31},"expectedReceiptRef":"receipt-r","expectedMaterialEffects":1},
+  "balance":{"opening":100,"flows":[{"id":"make","phase":3,"produced":20,"consumed":0,"departed":0},{"id":"send","phase":5,"produced":0,"consumed":0,"departed":40},{"id":"eat","phase":6,"produced":0,"consumed":30,"departed":0}],"expectedAfterEach":[120,80,50],"closing":50,"transit":40,"destination":0},
+  "handoff":{"lot":{"id":"grain-100","goodId":"grain","unit":"kg","catalogVersion":1,"ownerId":"owner-a","originDate":"2026-01-01","expires":"2026-02-01"},"line":{"sourceLotId":"grain-100","goodId":"grain","unit":"kg","catalogVersion":1,"ownerId":"owner-a","originDate":"2026-01-01","expires":"2026-02-01","quantity":30},"departureTick":1,"arrivalTick":2,"custodyBefore":"store-a","custodyDuring":"shipment-1","custodyAfter":"store-b"},
+  "atomic":{"before":{"grain":{"stock":100,"reserved":30,"transit":0,"destination":0},"tool":{"stock":4,"reserved":0,"transit":0,"destination":0}},"lines":[{"goodId":"grain","unit":"kg","quantity":30,"reservationId":"R"},{"goodId":"tool","unit":"piece","quantity":5}],"expectedLineFeasible":[true,false],"expectedAfter":{"grain":{"stock":100,"reserved":30,"transit":0,"destination":0},"tool":{"stock":4,"reserved":0,"transit":0,"destination":0}}},
+  "overflow":{"stock":9007199254740991,"receive":1,"exactSum":"9007199254740992","expected":"reject"},
+  "pendingExecution":{"status":"not-exercised","checks":["actual reserve/release/withdraw/receive and lot allocations","command replay, conflict, authority and RNG","multi-good atomic commit and failure injection","expiry of existing reservation policy, persistence and integration"]}
+}
