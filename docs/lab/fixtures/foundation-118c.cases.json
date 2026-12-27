@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "seed": 118,
+  "recipe": {"id":"recipe-civil-test","version":1,"kind":"civil","steps":2,"perStep":[0,30,2],"workPerStep":1,"toolMode":"consumable","firstWorkTick":4},
+  "identity": {"project":"project-A","actor":"community-A","cell":"cell-B","settlement":"settlement-A","location":"provisional-B","operator":"operator-A"},
+  "executions": {
+    "arrival":{"shipment":"ship-A","legExecution":"leg-A-1","profile":"118b-test-v1","destination":"provisional-B","depart":1,"duration":2,"lines":[["grain","kg",100,"lot-g"],["wood","kg",60,"lot-w"],["tool","piece",4,"lot-t"]]},
+    "replacement":{"shipment":"ship-R","legExecution":"leg-R-1","profile":"118c-test-v1","destination":"provisional-B","depart":5,"duration":1,"lines":[["tool","piece",2,"lot-r"]]}
+  },
+  "receipts": {
+    "arrival":{"id":"receipt-A","shipment":"ship-A","legExecution":"leg-A-1","profile":"118b-test-v1","destination":"provisional-B","tick":3,"phase":2,"lines":[["grain","kg",100,"lot-g"],["wood","kg",60,"lot-w"],["tool","piece",4,"lot-t"]]},
+    "replacement":{"id":"receipt-R","shipment":"ship-R","legExecution":"leg-R-1","profile":"118c-test-v1","destination":"provisional-B","tick":6,"phase":2,"lines":[["tool","piece",2,"lot-r"]]}
+  },
+  "peopleReceipt":{"id":"people-A","project":"project-A","shipment":"ship-A","destination":"provisional-B","tick":3,"cohorts":[["C-civil",40],["C-escort",8]]},
+  "arrivalCases":[
+    ["exact",{}, {},3,true], ["early",{"tick":2},{},2,false], ["forged-late-eta",{"tick":4},{},4,false],
+    ["wrong-leg",{"legExecution":"leg-other"},{},3,false], ["wrong-profile",{"profile":"other"},{},3,false], ["wrong-destination",{"destination":"other"},{},3,false],
+    ["wrong-shipment",{"shipment":"ship-other"},{},3,false], ["wrong-phase",{"phase":5},{},3,false], ["empty-receipt",{"id":""},{},3,false],
+    ["wrong-line",{"lines":[["grain","kg",100,"lot-g"],["wood","kg",60,"lot-w"],["tool","piece",3,"lot-t"]]},{},3,false],
+    ["wrong-lot",{"lines":[["grain","kg",100,"lot-g"],["wood","kg",60,"lot-w"],["tool","piece",4,"lot-x"]]},{},3,false],
+    ["people-missing",{},{"cohorts":[]},3,false], ["people-wrong-project",{},{"project":"other"},3,false], ["people-wrong-destination",{},{"destination":"other"},3,false], ["people-wrong-time",{},{"tick":2},3,false],
+    ["people-overlap",{},{"cohorts":[["C-civil",40],["C-civil",8]]},3,false], ["people-wrong-shipment",{},{"shipment":"other"},3,false]
+  ],
+  "permission":{"actor":"community-A","cell":"cell-B","purpose":"foundation","from":3,"until":6,"evaluatedAt":4,"result":"allowed"},
+  "permitCases":[
+    ["valid",{},4,true],["inclusive-start",{"evaluatedAt":3},3,true],["last-tick",{"evaluatedAt":5},5,true],["exclusive-end",{"evaluatedAt":6},6,false],
+    ["too-early",{"evaluatedAt":2},2,false],["stale",{},5,false],["revoked",{"result":"denied"},4,false],["unresolved",{"result":"needs-resolution"},4,false],
+    ["invalid",{"result":"invalid"},4,false],["passage-only",{"purpose":"passage"},4,false],["wrong-cell",{"cell":"other"},4,false],["wrong-actor",{"actor":"other"},4,false],
+    ["open-end",{"until":null},4,true],["invalid-interval",{"from":5,"until":3},4,false],["non-integer-date",{"from":3.5},4,false]
+  ],
+  "workInput":{"stock":[100,30,2],"otherHeld":[0,0,0],"unusable":[0,0,0],"completed":1,"work":1,"space":true,"authority":true,"permission":true,"tick":5,"previousWorkTick":4},
+  "workCases":[
+    ["exact",{},[]],["one-short-wood",{"stock":[100,29,2]},["materials"]],["one-short-tool",{"stock":[100,30,1]},["materials"]],["missing-tools",{"stock":[100,30,0]},["materials"]],
+    ["held-tools",{"otherHeld":[0,0,1]},["materials"]],["expired-tools",{"unusable":[0,0,1]},["materials"]],["bad-held",{"otherHeld":[0,0,3]},["materials"]],
+    ["negative-stock",{"stock":[100,-1,2]},["materials"]],["fraction-stock",{"stock":[100,30,1.5]},["materials"]],["overflow-stock",{"stock":[100,9007199254740992,2]},["materials"]],
+    ["zero-work",{"work":0},["work"]],["bad-work",{"work":0.5},["work"]],["no-space",{"space":false},["space"]],["no-authority",{"authority":false},["authority"]],["no-permission",{"permission":false},["foundation"]],
+    ["arrival-tick",{"tick":3,"previousWorkTick":null,"completed":0},["work"]],["second-step-same-tick",{"previousWorkTick":5},["work"]],
+    ["already-complete",{"completed":2},["remainingWork"]],["negative-progress",{"completed":-1},["remainingWork"]],["fraction-progress",{"completed":0.5},["remainingWork"]],["overflow-progress",{"completed":9007199254740992},["remainingWork"]]
+  ],
+  "snapshots": {
+    "arrived":["at-destination",0,[100,60,4],[0,0,0],0,0,[],null],
+    "waiting":["awaiting-authorization",0,[100,60,4],[0,0,0],0,0,[],null],
+    "building":["building",0,[100,60,4],[0,0,0],0,0,[],null],
+    "half":["building",1,[100,30,2],[0,30,2],0,0,[],4],
+    "short":["building",1,[100,30,0],[0,30,2],2,0,[],4],
+    "suspendedHalf":["suspended",1,[100,30,2],[0,30,2],0,0,[],4],
+    "suspendedShort":["suspended",1,[100,30,0],[0,30,2],2,0,[],4],
+    "replenished":["suspended",1,[100,30,2],[0,30,2],2,2,[],4],
+    "resumed":["building",1,[100,30,2],[0,30,2],2,2,[],4],
+    "complete":["building",2,[100,0,0],[0,60,4],0,0,[],5],
+    "completeRenewed":["building",2,[100,0,0],[0,60,4],0,0,[],6],
+    "operationalRenewed":["operational",2,[100,0,0],[0,60,4],0,0,["settlement-A"],6],
+    "completeLate":["building",2,[100,0,0],[0,60,4],2,2,[],6],
+    "suspendedComplete":["suspended",2,[100,0,0],[0,60,4],0,0,[],5],
+    "operational":["operational",2,[100,0,0],[0,60,4],0,0,["settlement-A"],5],
+    "operationalLate":["operational",2,[100,0,0],[0,60,4],2,2,["settlement-A"],6]
+  },
+  "registration":{"receipt":"register-A","project":"project-A","actor":"community-A","cell":"cell-B","kind":"civil","id":"settlement-A"},
+  "registrationCases":[["exact",{},true],["wrong-project",{"project":"other"},false],["wrong-cell",{"cell":"other"},false],["wrong-kind",{"kind":"military"},false],["wrong-actor",{"actor":"other"},false],["wrong-id",{"id":"other"},false],["empty-receipt",{"receipt":""},false]],
+  "traces": {
+    "normal":[
+      ["begin",4,6,"arrived","building","begin-1",[],true], ["work",4,6,"building","half","work-1",[],true], ["work",4,6,"half","half","work-1",[],false], ["work",4,6,"half","half","work-early",["work"],false],
+      ["finish",4,6,"half","half","finish-early",["complete"],false], ["work",5,6,"half","complete","work-2",[],true], ["finish",5,6,"complete","complete","register-fails",["registration"],false],
+      ["finish",5,6,"complete","operational","finish-1",[],true], ["finish",5,6,"operational","operational","finish-1",[],false], ["finish",5,6,"operational","operational","finish-new",[],false]
+    ],
+    "shortage":[
+      ["begin",4,6,"arrived","building","begin-1",[],true], ["work",4,6,"building","half","work-1",[],true], ["other-use",5,3,"half","short","external-use-1",[],true],
+      ["work",5,6,"short","short","work-short",["materials"],false], ["suspend",5,6,"short","suspendedShort","suspend-1",[],true], ["resume",5,6,"suspendedShort","suspendedShort","resume-short",["materials"],false],
+      ["receive",6,2,"suspendedShort","replenished","receipt-R",[],true], ["receive",6,2,"replenished","replenished","receipt-R",[],false], ["resume",6,6,"replenished","resumed","resume-1",[],true],
+      ["work",6,6,"resumed","completeLate","work-2",[],true], ["finish",6,6,"completeLate","operationalLate","finish-1",[],true]
+    ],
+    "contact":[
+      ["wait",3,2,"arrived","waiting","wait-1",[],true], ["begin",4,6,"waiting","waiting","begin-denied",["foundation"],false], ["begin",5,6,"waiting","waiting","agreement-only",["foundation"],false],
+      ["begin",6,6,"waiting","waiting","passage-only",["foundation"],false]
+    ],
+    "revocationPartial":[
+      ["begin",4,6,"arrived","building","begin-1",[],true], ["work",4,6,"building","half","work-1",[],true], ["work",5,6,"half","half","work-revoked",["foundation"],false],
+      ["suspend",5,6,"half","suspendedHalf","suspend-1",[],true], ["resume",6,6,"suspendedHalf","half","resume-1",[],true], ["work",6,6,"half","completeRenewed","work-2",[],true], ["finish",6,6,"completeRenewed","operationalRenewed","finish-1",[],true]
+    ],
+    "revocationComplete":[
+      ["begin",4,6,"arrived","building","begin-1",[],true], ["work",4,6,"building","half","work-1",[],true], ["work",5,6,"half","complete","work-2",[],true],
+      ["finish",5,6,"complete","complete","finish-revoked",["foundation"],false], ["suspend",5,6,"complete","suspendedComplete","suspend-1",[],true], ["resume",6,6,"suspendedComplete","suspendedComplete","resume-no-materials",["materials"],false], ["finish",6,6,"suspendedComplete","operational","finish-1",[],true]
+    ]
+  },
+  "tracePermitOverrides":{"begin-denied":{"result":"needs-resolution"},"agreement-only":{"result":"denied"},"passage-only":{"purpose":"passage"},"work-revoked":{"result":"denied"},"finish-revoked":{"result":"denied"}},
+  "contactWorlds":[
+    {"id":"W1","localResidents":0,"publicPlan":{"targetRef":"known-B","admission":"accepted"},"permission":"allowed","encounter":null,"publicT3":[],"publicT5":[],"stateT3":"arrived"},
+    {"id":"W2","localResidents":80,"publicPlan":{"targetRef":"known-B","admission":"accepted"},"permission":"needs-resolution","encounter":{"id":"encounter-B","tick":3,"phase":2,"received":5},"publicT3":[],"publicT5":["contact-report"],"stateT3":"waiting"}
+  ],
+  "capitalAlternative":{"toolMode":"capital","initialTools":4,"usedTools":0,"installedTools":4,"freeTools":0,"woodUsed":60},
+  "kinds":[["temporal","camp-test"],["military","post-test"],["civil","recipe-civil-test"]]
+}
