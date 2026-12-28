@@ -132,6 +132,8 @@ export function lessons(t) {
     const done = complete(progress);
     const capacity = Math.min(assigned, free(t, 'people'));
     return {
+      requires: structuredClone(lesson.requires), wood: lesson.wood, food: lesson.food,
+      unlocked: lesson.requires.every(group => group.some(i => complete(local.progress[i]))),
       id, name, stage: stage(lesson, progress), block, assigned, xp, done,
       available: done && !block,
       progress: Math.floor((progress.experiment + progress.diffusion) * 100 / (hours + diffusionHours)),

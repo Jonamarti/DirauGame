@@ -35,10 +35,12 @@ En la versión 2, la primera merma real sugiere el ahumado. Para ensayarlo se ne
 
 En la entrada de la vista experimental elige **Jugar a Orígenes v4**. Es una campaña separada en Alba. El enlace anterior y la época moderna siguen disponibles. Para jugar en local desde la raíz ejecuta `python3 -m http.server 8000 --bind 127.0.0.1` y abre http://127.0.0.1:8000/prototype/origins/v4/index.html (el enlace de regreso requiere el paquete de preview).
 
-1. Pulsa Planificar, Reservar y Salir con la carga inicial. Próximo evento lleva a la llegada a Pinar en 12 horas.
-2. Pulsa Preparar suministros y repite esos tres pasos. Avanza cinco días para ver la obra terminada.
-3. Pulsa Ampliar Pinar. Prepara otro porte, marca Repetir y dale salida. Tras doce días comprueba la quinta persona y los viajes de retorno. El transporte a pie admite ocho unidades por persona.
-4. Prioriza Herramientas, espera la difusión y encarga su fabricación en Alba. Elige otros saberes para consultar requisitos y plazos.
+1. En **Región**, elige Pinar en el mapa y pulsa **Fundar en Pinar**. En **Viajes** pulsa Planificar, Reservar y Salir con la carga inicial. El último botón de la barra salta al próximo evento, la llegada en 12 horas.
+2. Vuelve a **Región**, pulsa Preparar suministros y repite esos tres pasos. Avanza cinco días para ver la obra terminada.
+3. En Región pulsa Ampliar Pinar. Prepara otro porte, marca Repetir y dale salida. Tras doce días comprueba la quinta persona y los viajes de retorno. El transporte a pie admite ocho unidades por persona.
+4. En **Tecnología** elige Alba, pulsa Herramientas en el árbol, asigna personas y prioriza. Espera la difusión y encarga su fabricación en Alba. Los nodos oscuros permiten consultar requisitos pendientes.
+
+La barra muestra estación, día y hora. 0× pausa, 1× avanza una hora por segundo y Más permite elegir ½×, 2×, 4× o 10×. El menú **Partida** agrupa Guardar, Cargar, Reiniciar y el regreso al laboratorio.
 
 [Contratos](v4/README.md) · [Jornada y archivo v4](v4/game.md) · [Saberes](v4/learning.md) · [Viajes](v4/travel.md) · [Economía](v4/economy.md). El archivo de esta campaña usa una única ranura local v4, separada de las importaciones históricas. Los parámetros son de prueba.
 

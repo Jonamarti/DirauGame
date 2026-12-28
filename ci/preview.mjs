@@ -69,7 +69,7 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
   const origins=new URL('../prototype/origins/',import.meta.url);
   for(const name of ['core','knowledge'])
     await copyFile(new URL(name+'.mjs',origins),join(dir,name+'.mjs'));
-  for(const name of ['clock','stock','learning','economy','travel','contact','game','ui'])
+  for(const name of ['clock','stock','learning','economy','travel','contact','game','atlas','ui'])
     await copyFile(new URL('v4/'+name+'.mjs',origins),join(v4,name+'.mjs'));
   const campaign=await readFile(new URL('v4/index.html',origins),'utf8');
   await writeFile(join(v4,'index.html'),campaign.replace('<!-- status -->',()=>badge));
