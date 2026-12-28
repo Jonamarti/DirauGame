@@ -180,4 +180,57 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
     assert.deepEqual(errors, [])
   })
+  await t.test('dos pestañas compartidas no pueden sobrescribir un turno nuevo', async t => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 830 }, hasTouch: true });
+    t.after(() => context.close());
+    const a=await context.newPage(), b=await context.newPage();
+    const url=`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`;
+    await a.goto(url);
+    await a.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await a.locator('#camp-name').fill('Vega de prueba');
+    await a.locator('#found-camp').click();
+    const read=page=>page.evaluate(key=>localStorage.getItem(key),SAVE_KEY);
+    assert.equal(JSON.parse(await read(a)).turn,1);
+    await b.goto(url);
+    await b.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await b.bringToFront();
+    await a.bringToFront();
+    await a.locator('#turn').click();
+    await a.locator('#turn').click();
+    const newer=await read(a);
+    assert.equal(JSON.parse(newer).turn,3);
+    await b.bringToFront();
+    await b.locator('#turn').click();
+    assert.equal(await read(b),newer,'Una pestaña desactualizada no debe reemplazar los bytes nuevos');
+    assert.match(await b.locator('#save-status').innerText(),/otra pestaña|recarga/i);
+    assert.match(await b.locator('#turn-label').innerText(),/1/);
+    await b.locator('#manage').click();
+    const [download]=await Promise.all([b.waitForEvent('download'),b.locator('#download').click()]);
+    const oldExport=await readFile(await download.path(),'utf8');
+    assert.equal(JSON.parse(oldExport).turn,1,'La pestaña bloqueada conserva su copia para exportar');
+    await b.setInputFiles('#snapshot', await download.path());
+    await b.locator('#approve button[value="yes"]').click();
+    assert.equal(await read(b),newer,'Importar en una pestaña obsoleta no debe pisar el guardado');
+    await a.close();
+    await b.reload();
+    await b.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.match(await b.locator('#turn-label').innerText(),/3/);
+    await b.locator('#turn').click();
+    assert.equal(JSON.parse(await read(b)).turn,4);
+    await b.locator('#manage').click();
+    await b.setInputFiles('#snapshot',await download.path());
+    await b.locator('#approve button[value="yes"]').click();
+    assert.equal(await read(b),oldExport,'La importación confirmada por el propietario puede retroceder de turno');
+    const c=await context.newPage();
+    await c.addInitScript(()=>Object.defineProperty(navigator,'locks',{value:undefined}));
+    await c.goto(url);
+    await c.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await c.locator('#turn').click();
+    assert.equal(await read(c),oldExport,'Sin bloqueo nativo: no se escribe el guardado');
+    assert.match(await c.locator('#save-status').innerText(),/no disponible/);
+    await c.locator('#manage').click();
+    const [fallback]=await Promise.all([c.waitForEvent('download'),c.locator('#download').click()]);
+    assert.equal(await readFile(await fallback.path(),'utf8'),oldExport);
+  });
+
 })
