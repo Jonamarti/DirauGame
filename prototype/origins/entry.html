@@ -1,0 +1,92 @@
+<style>
+body:has(#origin:not([hidden])){background:linear-gradient(115deg,#f6eedb,#e0e5d6);color:#233b34}
+#origin{max-width:1180px;margin:auto;padding:clamp(10px,2vw,28px);color:#233b34}
+#origin h2,#origin h3,#origin h1{font-family:Georgia,serif;font-weight:normal;margin:.2rem 0 .6rem}
+#origin h1{font-size:clamp(32px,4vw,48px)}
+#origin h2{font-size:26px}
+#origin p{margin:.45rem 0}
+#origin small{display:block;color:#525f53}
+#origin button,#back-home{background:#264b40;color:#fff9eb;border:1px solid #264b40;border-radius:6px;padding:.56rem .8rem;font-weight:600;cursor:pointer;min-height:44px}
+#origin button:hover,#origin button:focus-visible{background:#386654;color:white}
+#origin button.soft{color:#254036;background:#fff9ed;border-color:#b6b8a8}
+#origin button.main-step{background:#f4c778;color:#203e34;border-color:#d09f49}
+#origin button[disabled]{opacity:.64;cursor:default}
+#origin .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#origin .stamp{font-size:.77rem;letter-spacing:.17em;font-weight:800;text-transform:uppercase}
+#origin .origin-stats{background:#183e35;color:#fff9e9;padding:14px 18px;border-radius:10px;margin:14px 0}
+#origin .origin-stats b{font: bold 1.42rem Georgia,serif;color:#f5d69c}
+#origin .columns{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr);gap:16px;align-items:start}
+#origin .sheet{background:#fffaf0;border:1px solid #c9c1ac;border-radius:10px;padding:15px;margin-bottom:12px}
+#origin .atlas{padding:7px;overflow:hidden}
+#origin .legend{display:flex;flex-wrap:wrap;gap:6px 15px;padding:9px 5px 3px;font-size:.87rem}
+#origin i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+#origin svg{background:#303e3e;border-radius:6px}
+#origin svg [role=button]{cursor:pointer;outline:none}
+#origin svg [role=button]:hover,#origin svg [role=button]:focus-visible{stroke:#fff;stroke-width:5}
+#origin .ledger{border-top:1px solid #d5cfbf;margin-top:8px;padding:8px 0 0}
+#origin .news{border-left:4px solid #ae7431;padding-left:12px;margin:12px 0}
+#origin .file{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0}
+#origin select{max-width:100%;min-height:44px;color:#183e35;background:#fffaf0;border:1px solid #b6b8a8;border-radius:6px}
+#origin .supply{font-variant-numeric:tabular-nums;font-weight:650}
+#origin .marker{font:bold 20px Georgia,serif;paint-order:stroke;stroke:#182f2c;stroke-width:4;fill:#fff6e3;text-anchor:middle}
+@media(max-width:820px){#origin .columns{display:block}#origin .origin-stats{padding:10px}#origin .origin-stats button{width:100%}#origin .origin-stats b{font-size:1.15rem}}
+#origin .origin-nav{display:flex;gap:6px;margin:12px 0}
+#origin .origin-nav button{flex:1}
+#origin [hidden]{display:none!important}
+#origin .know-map{background:radial-gradient(ellipse at 60% 10%,#29544a,#142f30);padding:16px 5px;color:#fffbef;border-radius:9px}
+#origin .know-map h2{color:#fffbef}
+#origin .web{position:relative;width:100%;height:clamp(338px,39vw,460px)}
+#origin .web svg{position:absolute;inset:0;width:100%;height:100%;background:none}
+#origin .web button{position:absolute;transform:translate(-50%,-50%);width:29%;font-size:clamp(.75rem,1.35vw,1rem);padding:4px 1px;line-height:1.2;background:#e9e9dc;color:#173b36;border:2px solid #fff9;border-radius:10px;overflow-wrap:anywhere;box-shadow:0 3px 4px #001c1e55;min-height:54px}
+#origin .web button span{display:block;font-size:.73em;padding-top:4px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+#origin .web button.idea{background:#ffdc94}
+#origin .web button.practice{background:#b4d9f9}
+#origin .web button.made{background:#98d5ac}
+#origin .web button[aria-pressed=true],#origin .web button:focus-visible{outline:3px solid #ffbd51;outline-offset:2px}
+#origin .web button:hover{border-color:#d6953a}
+#origin .know-map .stamp,#origin .know-map p{margin:0 12px}
+#origin .know-map p{font-size:.85rem;color:#d0e7dc}
+#origin .know-map .stamp{color:#ffdc94}
+#origin .group-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+#origin .group-list button{text-align:left;font-size:.9rem}
+#origin .group-list button span{font-size:.8rem;display:block;font-weight:400}
+#origin .know-log{margin:.5rem 0;padding-left:1.25rem;font-size:.92rem}
+#origin #science-detail{border-top:5px solid #bb823c}
+#origin #science-detail .soft{padding:.35rem .5rem;margin:.25rem;font-size:.85rem}
+#origin #talks button{margin:3px 0}
+#origin #science-detail .stamp{color:#83541f}
+@media(max-width:420px){#origin .web button{font-size:.68rem}#origin .group-list{grid-template-columns:1fr}}
+</style>
+<section id="origin" aria-label="Orígenes">
+<div class="row"><div><div class="stamp">Dirau ◆ Orígenes · Experimental</div><h1>El valle del río</h1></div><button id="open-old" class="soft">Época moderna · Laboratorio</button></div>
+<div class="row"><label for="choose-clan">Tribu de partida</label><select id="choose-clan"><option value="0">Dirau · Alba</option><option value="1">Ardan · Ocaso</option><option value="2">Lume · Aurora</option><option value="3">Nara · Nevero</option></select></div>
+<div class="row origin-stats"><div id="when"></div><div id="origin-population"></div><div id="count"></div><button class="main-step" data-order="next">Pasar estación →</button></div>
+<div id="origin-nav" class="origin-nav" hidden><button data-screen="valley">Territorio</button><button data-screen="science">Tecnología</button></div>
+<div id="origin-news" class="news" role="status"></div>
+<div id="science-panel" hidden>
+<div class="columns">
+<div><div class="sheet know-map" id="science-map"></div><div class="sheet" id="science-detail"></div></div>
+<div><div class="sheet" id="science-people"></div><div class="sheet" id="science-log"></div></div>
+</div>
+</div>
+<div class="columns" id="valley-panel">
+
+<div>
+<div class="sheet atlas"><div id="origin-map"></div><div class="legend" id="key"></div></div>
+
+<div class="sheet" id="place"></div>
+</div>
+<div>
+<div class="sheet" id="camp"></div>
+<div class="sheet" id="learning"></div>
+<div class="sheet" id="talks" hidden></div>
+<div class="row"><label for="dye">Color de tu tribu</label><select id="dye"><option value="0">Verde</option><option value="1">Azul petróleo</option><option value="2">Granate</option></select></div>
+<details><summary>Variar las observaciones iniciales</summary>
+<label for="origin-seed">Semilla de la siguiente partida</label>
+<input id="origin-seed" type="number" min="0" max="4294967295" step="1" value="42" required style="width:100%">
+<small>Al reiniciar, una semilla diferente cambia las oportunidades de aprendizaje. El terreno se mantiene.</small></details>
+<div class="file"><button id="export-tribe">Guardar</button><button id="import-tribe" class="soft">Cargar</button><button id="reset-tribe" class="soft">Reiniciar</button><input id="origin-file" type="file" accept=".json" hidden></div>
+<small>La partida se guarda en un archivo. En Laboratorio encontrarás las cinco provincias y Los nueve pasos.</small>
+</div>
+</div>
+</section>

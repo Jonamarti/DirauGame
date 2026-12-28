@@ -41,28 +41,34 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
   if (!input.includes('<main>')) throw new Error('unexpected preview source');
   const marker='<script id="catalog" type="application/json">[]</script>';
   if(!input.includes(marker))throw Error('Missing catalog marker');
-  const files=['board.css','board.html','engine.mjs','board.js','balance.mjs','balance.html','market.mjs','medieval.mjs','clock.mjs'];
-  const [css,board,source,adapter,balance,lab,market,portsSource,clock]=await Promise.all(files.map(name=>
+  const files=['board.css','board.html','engine.mjs','board.js','balance.mjs','balance.html','market.mjs','medieval.mjs','clock.mjs','frontiers.js'];
+  const [css,board,source,adapter,balance,lab,market,portsSource,clock,frontiers]=await Promise.all(files.map(name=>
     readFile(new URL('../prototype/cabinet/'+name,import.meta.url),'utf8')));
   const clockImport="import {civilTime,checkHours} from './clock.mjs';";
   const medieval=portsSource.replace(clockImport,'');
   const engine=source.replace(clockImport,()=>clock).replace("import {marketModel} from './market.mjs';",()=>market);
   if(!engine.includes(market)||!engine.includes(clock)||medieval===portsSource)throw Error('Missing cabinet module');
-  if(/<\/script/i.test(engine+balance+medieval+adapter))throw Error('Unsafe inline module');
+  if(/<\/script/i.test(engine+balance+medieval+frontiers+adapter))throw Error('Unsafe inline module');
   const packaged=input.replace(marker, marker.replace('[]', JSON.stringify(await catalog(directory))))
     .replace('</style>',()=>css+'\n</style>')
     .replace('<!-- cabinet-tab -->','<button id="cabinet-tab" role="tab" aria-selected="false" aria-controls="cabinet-panel" tabindex="-1">Gobierno</button>')
     .replace('<!-- balance-lab -->',()=>lab)
     .replace('<!-- cabinet-board -->',()=>board)
     .replace('<!-- cabinet-link -->','<button id="open-network">Ver la red de influencia y las propuestas</button>')
-    .replace('<!-- cabinet-module -->',()=>'<script type="module">\n'+engine+'\n'+medieval+'\n'+balance+'\n'+adapter+
+    .replace('<!-- cabinet-module -->',()=>'<script type="module">\n'+engine+'\n'+medieval+'\n'+balance+'\n'+frontiers+'\n'+adapter+
       '\nactivate(document.getElementById("cabinet-tab"));\n</script>');
+  const [entry,sourceCore,ui,ideas]=await Promise.all(['entry.html','core.mjs','ui.js','knowledge.mjs'].map(name=>
+    readFile(new URL('../prototype/origins/'+name,import.meta.url),'utf8')));
+  const core=sourceCore.replace("import {knowledge} from './knowledge.mjs';",()=>ideas);
+  if(!core.includes(ideas))throw Error('Missing knowledge module');
+  if(/<\/script/i.test(core+ui))throw Error('Unsafe origins module');
+  const start=entry+'<script type="module">\n'+core+'\n'+ui+'\n</script>';
   const dir=join(output,'preview'); await mkdir(dir,{recursive:true});
   const maplab=await readFile(new URL('../prototype/maplab/index.html',import.meta.url),'utf8');
   const mapDir=join(dir,'maplab'); await mkdir(mapDir,{recursive:true});
   await writeFile(join(mapDir,'index.html'),maplab.replace('<h1>',badge+'\n<h1>'),'utf8');
   const mapLink='<p><a href="./maplab/">Laboratorio cartografico experimental (no integrado en el juego)</a></p>';
-  await writeFile(join(dir,'index.html'),packaged.replace('<main>',badge+mapLink+'\n<main>'),'utf8');
+  await writeFile(join(dir,'index.html'),packaged.replace('<main>',()=>start+'<main hidden><button id="back-home">← Volver a Orígenes</button>'+mapLink).replace('</main>',()=>'</main>'+badge),'utf8');
   await writeFile(join(output,'index.html'),'<!doctype html><html lang="es"><meta charset="utf-8"><title>DIRAU · Preview</title><p><a href="./preview/">Abrir la vista de pruebas de DIRAU</a>. No hay versión estable en este sitio.</p></html>','utf8');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

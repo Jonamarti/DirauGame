@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGame,restore} from './engine.mjs';
+
+const campaign=()=>createGame('tribes',42,7,'none');
+const order=(id,action,key='east')=>({type:'diplomacy',id,action,key});
+function close(g){g.elapse(g.time().remaining);}
+
+test('campaign is opt-in and legacy orders cannot activate tribal combat',()=>{
+  assert.throws(()=>createGame('tribes',42,6));
+  const g=createGame('republic',42,7);
+  g.dispatch(order('start','war'));
+  const save=g.save();
+  assert.throws(()=>g.dispatch(order('march','march')));
+  assert.equal(g.save(),save);
+  assert.deepEqual(restore(save).read(),g.read());
+});
+test('treaties prevent hostilities and missions have a real treasury cost',()=>{
+  const g=campaign();
+  g.dispatch(order('envoy','talk','union'));
+  assert.equal(g.view().cash,1475);
+  g.dispatch(order('treaty','alliance','union'));
+  const before=g.save();
+  assert.throws(()=>g.dispatch(order('illegal','war','union')));
+  assert.equal(g.save(),before);
+  assert.ok(g.preview().protection>0);
+});
+test('march orders settle once, block trade and replay through a ceasefire',()=>{
+  const g=campaign();
+  assert.throws(()=>g.dispatch(order('early','march')));
+  g.dispatch(order('war','war'));
+  const march=order('first','march');
+  g.dispatch(march);
+  assert.equal(g.dispatch(march),'duplicate');
+  assert.throws(()=>g.dispatch(order('extra','march')));
+  const before=g.read(), projected=g.preview();
+  assert.deepEqual(g.read(),before);
+  assert.equal(projected.market.partners.east.blocked,true);
+  assert.equal(projected.due.conflict,90);
+  assert.equal(projected.battles[0].after,2);
+  const resumed=restore(g.save());
+  g.elapse(743);
+  assert.equal(g.view().foreign.east.control,1);
+  g.elapse(1);close(resumed);
+  assert.deepEqual(g.read(),resumed.read());
+  assert.equal(g.view().foreign.east.control,2);
+  assert.equal(g.view().foreign.east.march,false);
+  g.dispatch(order('second','march'));close(g);
+  assert.equal(g.view().foreign.east.control,3);
+  assert.equal(g.view().foreign.east.war,false);
+  assert.equal(g.preview().market.partners.east.blocked,false);
+  assert.throws(()=>g.dispatch(order('again','war')),/tregua/);
+  for(let i=0;i<3;i++)close(g);
+  assert.throws(()=>g.dispatch(order('again','war')),/control/);
+  assert.deepEqual(restore(g.save()).read(),g.read());
+});
+test('peace cancels mobilization, suspends war and preserves previous control',()=>{
+  const g=campaign();
+  for(const action of ['war','march','peace'])g.dispatch(order(action,action));
+  assert.equal(g.preview().due.conflict,0);
+  assert.equal(g.view().foreign.east.march,false);
+  assert.throws(()=>g.dispatch(order('again','war')),/tregua/);
+  for(let i=0;i<3;i++)close(g);
+  g.dispatch(order('again','war'));
+  close(g);
+  assert.equal(g.view().foreign.east.control,1);
+});
+test('two fronts split committed force and a stronger neighbor can take the pass',()=>{
+  const g=campaign();
+  for(const key of ['west','east'])g.dispatch(order(key,'war',key));
+  const r=g.preview();
+  assert.equal(r.due.conflict,120);
+  assert.equal(r.battles.length,2);
+  assert.ok(r.battles[0].force<g.view().power);
+  close(g);
+  assert.equal(g.view().foreign.west.control,0);
+  assert.equal(g.view().foreign.west.war,false);
+  assert.deepEqual(g.view().last.battles,r.battles);
+  assert.deepEqual(restore(g.save()).read(),g.read());
+});
+test('a trade blockade and shortage deny a two-front attack, with no free progress',()=>{
+  const g=createGame('tribes',42,7,'supply');
+  g.dispatch({id:'imports',type:'imports',value:25});
+  close(g);close(g);close(g);
+  assert.equal(g.preview().iron,40);
+  for(const key of ['east','union'])g.dispatch(order(key,'war',key));
+  g.dispatch(order('push','march'));
+  const r=g.preview();
+  assert.equal(r.iron,15);
+  assert.equal(r.due.conflict,150);
+  assert.ok(r.battles.every(b=>!b.supplied&&b.after<=b.before));
+  close(g);
+  assert.deepEqual(g.view().last.battles,r.battles);
+});
+test('a negotiated alliance changes the balance and the new road affects activity one close later',()=>{
+  const g=campaign();
+  g.dispatch(order('envoy','talk','union'));
+  g.dispatch(order('ally','alliance','union'));
+  g.dispatch(order('fight','war','west'));
+  assert.equal(g.preview().battles[0].after,1);
+  g.dispatch(order('peace','peace','west'));
+  g.dispatch(order('east','war'));
+  g.dispatch(order('march','march'));
+  close(g);
+  assert.equal(g.view().last.frontierEffect,0);
+  assert.equal(g.preview().frontierEffect,2);
+  assert.equal(g.demographics('origin').people,g.census().people);
+  const corrupted=JSON.parse(g.save());
+  corrupted.orders[0].key='missing';
+  assert.throws(()=>restore(JSON.stringify(corrupted)));
+  assert.equal(g.view().foreign.east.control,2);
+});
