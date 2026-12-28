@@ -4,11 +4,11 @@ const MAX_CAPACITY = 40;
 const TECHNOLOGIES = {
   tools: {
     name: 'Herramientas', cost: { wood: 5 }, turns: 2,
-    description: 'Añade 2 de madera por turno donde ya se obtiene madera. Habilita el cobertizo forestal, la siembra y la formación en transporte.',
+    description: 'Añade 2 de madera por día donde ya se obtiene madera. Habilita el cobertizo forestal, la siembra y la formación en transporte.',
   },
   fire: {
     name: 'Fuego', cost: { wood: 3, food: 3 }, turns: 2,
-    description: 'Añade 1 de alimento por turno en los campamentos que ya producen alimento.',
+    description: 'Añade 1 de alimento por día en los campamentos que ya producen alimento.',
   },
   sowing: {
     name: 'Siembra', cost: { wood: 4, food: 6 }, turns: 3, requires: 'tools',
@@ -16,7 +16,7 @@ const TECHNOLOGIES = {
   },
   rotation: {
     name: 'Rotación', cost: { wood: 7, food: 8 }, turns: 3, requires: 'sowing',
-    description: 'Añade 2 de alimento por turno a cada parcela cultivada.',
+    description: 'Añade 2 de alimento por día a cada parcela cultivada.',
   },
   roads: {
     name: 'Cargas y caminos', cost: { wood: 12, food: 5 }, turns: 3, requires: 'tools',
@@ -35,15 +35,15 @@ const BUILDINGS = {
   },
   woodshed: {
     name: 'Cobertizo forestal', turns: 2, cost: { wood: 8 }, requires: 'tools', terrain: ['wood', 30],
-    description: 'Añade 2 de madera por turno en terrenos con al menos 30 de madera potencial.',
+    description: 'Añade 2 de madera por día en terrenos con al menos 30 de madera potencial.',
   },
   field: {
     name: 'Parcela cultivada', turns: 3, cost: { wood: 6, food: 4 }, requires: 'sowing', terrain: ['food', 40],
-    description: 'Añade 3 de alimento por turno, más 2 si se conoce Rotación.',
+    description: 'Añade 3 de alimento por día, más 2 si se conoce Rotación.',
   },
   workshop: {
     name: 'Taller de cobre', turns: 4, cost: { wood: 10, copper: 3 }, requires: 'copperwork', terrain: ['copper', 45],
-    description: 'Añade 2 de cobre por turno en yacimientos con al menos 45 de cobre potencial.',
+    description: 'Añade 2 de cobre por día en yacimientos con al menos 45 de cobre potencial.',
   },
 };
 
@@ -72,6 +72,22 @@ function plannedCost(item) {
   return Object.entries(item.cost).map(([resource, amount]) => `${amount} ${RESOURCE_NAMES[resource]}`).join(' · ');
 }
 
+function projectDays(item, people, study = false) {
+  if (study) return Math.ceil((item.turns - 1) / people) + 1;
+  return Math.ceil(item.turns / people);
+}
+
+function availableWorkers(game, camp) {
+  if (!camp) return 0;
+  const builders = camp.construction ? camp.construction.people ?? 1 : 0;
+  const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
+  return Math.max(0, camp.population - builders - researchers);
+}
+
+export function researchPhase(study) {
+  return study.remaining === 1 ? 'Difusión' : 'Experimentación';
+}
+
 function prerequisite(item, tech, cell) {
   if (item.requires && !tech.includes(item.requires)) {
     return `Requiere ${TECHNOLOGIES[item.requires].name}.`;
@@ -83,7 +99,7 @@ function prerequisite(item, tech, cell) {
   return '';
 }
 
-function available(game, cell, camp, key, catalog) {
+function available(game, cell, camp, key, catalog, people = 1) {
   const item = Object.hasOwn(catalog, key) ? catalog[key] : null;
   if (!item) return 'Opción desconocida.';
   if (!camp) return 'Selecciona un campamento.';
@@ -97,6 +113,9 @@ function available(game, cell, camp, key, catalog) {
   }
   const requirement = prerequisite(item, game.tech, cell);
   if (requirement) return requirement;
+  if (!Number.isInteger(people) || people < 1 || people > 2 || people > availableWorkers(game, camp)) {
+    return 'No hay suficientes personas libres para este equipo.';
+  }
   if (Object.entries(item.cost).some(([resource, amount]) => camp.stock[resource] < amount)) {
     return 'Faltan existencias aquí.';
   }
@@ -106,12 +125,15 @@ function available(game, cell, camp, key, catalog) {
 export function developmentOptions(game, world, id) {
   const camp = game.camps.find((entry) => entry.id === id);
   const cell = world.cells[id];
-  const options = (catalog) => Object.entries(catalog).map(([key, item]) => ({
-    key, name: item.name, description: item.description,
-    cost: `${plannedCost(item)} · ${item.turns} turnos`,
+  const options = (catalog) => Object.entries(catalog)
+    .filter(([, item]) => catalog !== BUILDINGS || !item.requires || game.tech.includes(item.requires))
+    .map(([key, item]) => ({
+    key, name: item.name, description: item.description, requires: item.requires ?? null,
+    materials: plannedCost(item), cost: `${plannedCost(item)} · ${item.turns} días`,
+    days: item.turns, fastDays: projectDays(item, 2, catalog === TECHNOLOGIES),
     reason: available(game, cell, camp, key, catalog),
   }));
-  return { buildings: options(BUILDINGS), technologies: options(TECHNOLOGIES) };
+  return { buildings: options(BUILDINGS), technologies: options(TECHNOLOGIES), freeWorkers: availableWorkers(game, camp) };
 }
 
 function spend(camp, cost) {
@@ -120,38 +142,42 @@ function spend(camp, cost) {
   return { ...camp, stock };
 }
 
-export function build(game, world, id, key) {
+export function build(game, world, id, key, people = 1) {
   const camp = game.camps.find((entry) => entry.id === id);
-  const reason = available(game, world.cells[id], camp, key, BUILDINGS);
+  const reason = available(game, world.cells[id], camp, key, BUILDINGS, people);
   if (reason) throw new Error(reason);
-  const { name, cost, turns } = BUILDINGS[key];
-  const construction = { key, name, remaining: turns, total: turns };
+  const item = BUILDINGS[key];
+  const { name, cost } = item;
+  const days = projectDays(item, people);
+  const construction = { key, name, remaining: days, total: days, ...(people > 1 ? { people } : {}) };
   const started = { ...spend(camp, cost), construction };
   return {
     ...game,
     camps: game.camps.map((entry) => entry.id === id ? started : entry),
-    events: [`${camp.name} inició la obra: ${name} (${turns} turnos).`, ...game.events].slice(0, 24),
+    events: [`${camp.name} inició la obra de ${name} (${days === 1 ? '1 día' : `${days} días`}).`, ...game.events].slice(0, 24),
   };
 }
 
-export function research(game, world, id, key) {
+export function research(game, world, id, key, people = 1) {
   const camp = game.camps.find((entry) => entry.id === id);
-  const reason = available(game, world.cells[id], camp, key, TECHNOLOGIES);
+  const reason = available(game, world.cells[id], camp, key, TECHNOLOGIES, people);
   if (reason) throw new Error(reason);
-  const { name, cost, turns } = TECHNOLOGIES[key];
+  const item = TECHNOLOGIES[key];
+  const { name, cost } = item;
   return {
     ...game,
     camps: game.camps.map((entry) => entry.id === id ? spend(entry, cost) : entry),
-    study: { key, name, campId: id, remaining: turns },
+    study: { key, name, campId: id, remaining: projectDays(item, people, true), ...(people > 1 ? { people } : {}) },
     events: [`${camp.name} inició la investigación de ${name}.`, ...game.events].slice(0, 24),
   };
 }
 
-function growCamp(camp, events) {
-  if (camp.population === 0 || camp.population === camp.capacity || camp.shortage || camp.stock.food < campFoodNeed(camp) * 2) {
+function growCamp(camp, events, reservedHousing) {
+  const ceiling = camp.capacity - reservedHousing;
+  if (camp.population === 0 || camp.population >= ceiling || camp.shortage || camp.stock.food < campFoodNeed(camp) * 2) {
     return camp;
   }
-  const population = Math.min(camp.capacity, camp.population + 4);
+  const population = Math.min(ceiling, camp.population + 4);
   events.push(`${camp.name} creció de ${camp.population} a ${population} habitantes.`);
   return { ...camp, population };
 }
@@ -167,9 +193,14 @@ function advanceConstruction(camp, events) {
 }
 
 export function advanceDevelopment(game, events) {
-  const camps = game.camps.map((camp) => advanceConstruction(growCamp(camp, events), events));
+  const housing = new Map();
+  for (const mission of game.missions ?? []) {
+    if (mission.kind === 'contact') housing.set(mission.from, (housing.get(mission.from) ?? 0) + mission.people);
+  }
+  const camps = game.camps.map((camp) => advanceConstruction(growCamp(camp, events, housing.get(camp.id) ?? 0), events));
   if (!game.study) return { ...game, camps };
   const study = { ...game.study, remaining: game.study.remaining - 1 };
+  if (study.remaining === 1) events.push(`${study.name} entró en la fase de difusión.`);
   if (study.remaining > 0) return { ...game, camps, study };
   events.push(`Conocimiento adquirido: ${study.name}.`);
   return { ...game, camps, study: null, tech: [...game.tech, study.key] };
@@ -196,9 +227,10 @@ export function restoreDevelopment(saved, camps, world) {
     const construction = Object.hasOwn(camp, 'construction') ? camp.construction : null;
     if (construction !== null) {
       const item = construction && Object.hasOwn(BUILDINGS, construction.key) ? BUILDINGS[construction.key] : null;
+      const people = construction?.people ?? 1;
       if (!item || buildings.includes(construction.key) || prerequisite(item, tech, world.cells[camp.id])
-        || construction.name !== item.name || construction.total !== item.turns
-        || !Number.isInteger(construction.remaining) || construction.remaining < 1 || construction.remaining > item.turns) {
+        || ![1, 2].includes(people) || construction.name !== item.name || construction.total !== projectDays(item, people)
+        || !Number.isInteger(construction.remaining) || construction.remaining < 1 || construction.remaining > construction.total) {
         throw new Error('El guardado contiene una obra no válida.');
       }
     }
@@ -207,9 +239,10 @@ export function restoreDevelopment(saved, camps, world) {
   const study = saved.version === 1 ? null : saved.study;
   if (study !== null) {
     const project = study && Object.hasOwn(TECHNOLOGIES, study.key) ? TECHNOLOGIES[study.key] : null;
-    if (!project || tech.includes(study.key) || study.name !== project.name
+    const people = study?.people ?? 1;
+    if (!project || ![1, 2].includes(people) || tech.includes(study.key) || study.name !== project.name
       || (project.requires && !tech.includes(project.requires)) || !camps.some(({ id }) => id === study.campId)
-      || !Number.isInteger(study.remaining) || study.remaining < 1 || study.remaining > project.turns) {
+      || !Number.isInteger(study.remaining) || study.remaining < 1 || study.remaining > projectDays(project, people, true)) {
       throw new Error('El guardado contiene una investigación no válida.');
     }
   }

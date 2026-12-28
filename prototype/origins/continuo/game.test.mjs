@@ -237,10 +237,10 @@ test('las obras de producción avanzan por campamento y aplican sus bonificacion
   let game = foundCamp(foundCamp(createGame(world.seed), world, 0), world, 1);
   game = { ...game, tech: ['tools', 'sowing', 'copperwork'] };
   game = advanceTurn(game, world);
-  const options = Object.fromEntries(developmentOptions(game, world, 0).buildings.map(({ key, cost }) => [key, cost]));
-  assert.match(options.woodshed, /2 turnos/);
-  assert.match(options.field, /3 turnos/);
-  assert.match(options.workshop, /4 turnos/);
+  const options = Object.fromEntries(developmentOptions(game, world, 0).buildings.map(({ key, days }) => [key, days]));
+  assert.equal(options.woodshed, 2);
+  assert.equal(options.field, 3);
+  assert.equal(options.workshop, 4);
   const original = campProduction(game, world, game.camps[0]);
   game = build(game, world, 0, 'field');
   game = build(game, world, 1, 'workshop');

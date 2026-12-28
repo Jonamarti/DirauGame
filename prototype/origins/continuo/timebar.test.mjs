@@ -42,13 +42,17 @@ function timebar(start, onTurn) {
   root.querySelector = (selector) => control(selector.slice(1));
   root.classList = new Set();
 
-  const bar = mountTimebar(root, () => {
-    const next = onTurn ? onTurn(game) : { ...game, turn: game.turn + 1 };
-    if (next) {
-      game = next;
-      bar.render(game);
+  const bar = mountTimebar(root, hours => {
+    const end = (game.hour ?? (game.turn-1)*24) + hours;
+    if (!onTurn) game = {...game, hour:end, turn:1+Math.floor(end/24)};
+    else while (game.turn*24 <= end) {
+      const updated = onTurn(game);
+      if (!updated) return null;
+      game = updated;
+      if (game.camps.some(c=>c.shortage)) break;
     }
-    return next;
+    bar.render(game);
+    return game;
   });
   bar.render(game);
 
@@ -62,23 +66,23 @@ function timebar(start, onTurn) {
 
 const campaign = (study = null) => ({ turn: 1, camps: [{ shortage: 0 }], study });
 
-test('reproduce turnos con el intervalo de 8 segundos y descarta temporizadores cancelados', () => {
+test('reproduce horas cada segundo y descarta temporizadores cancelados', () => {
   const h = timebar(campaign());
   h.control('play-turns').trigger();
   assert.equal(h.control('play-turns').getAttribute('aria-pressed'), 'true');
-  assert.equal([...h.timers.values()][0].delay, 8000);
+  assert.equal([...h.timers.values()][0].delay, 1000);
   h.fire();
-  assert.equal(h.current().turn, 2);
-  assert.equal(h.control('turn-label').textContent, 'Turno 2');
+  assert.equal(h.current().hour, 1);
+  assert.equal(h.control('turn-label').textContent, '01:00 · 01/01/1');
 
   h.control('pace').value = '4';
   h.control('pace').trigger('change');
   assert.equal(h.timers.size, 1);
-  assert.equal([...h.timers.values()][0].delay, 2000);
+  assert.equal([...h.timers.values()][0].delay, 250);
   const stale = [...h.timers.values()][0].callback;
   h.control('pause-turns').trigger();
   stale();
-  assert.equal(h.current().turn, 2);
+  assert.equal(h.current().hour, 1);
   assert.equal(h.timers.size, 0);
 });
 
@@ -106,7 +110,7 @@ test('el avance manual pausa y se detiene al completar la investigación', () =>
   assert.equal(h.control('next-milestone').textContent, '▷|');
   h.control('next-milestone').trigger();
   assert.equal(h.current().turn, 4);
-  assert.equal(h.control('next-milestone').textContent, '+5');
+  assert.equal(h.control('next-milestone').textContent, '+5d');
   h.control('next-milestone').trigger();
   assert.equal(h.current().turn, 9);
 });
@@ -141,7 +145,7 @@ test('el salto elige el hito más cercano entre obras de varios campamentos y el
   milestone.trigger();
   assert.equal(h.current().turn, 6);
   assert.equal(h.current().camps[0].construction, null);
-  assert.equal(milestone.textContent, '+5');
+  assert.equal(milestone.textContent, '+5d');
 });
 
 test('el salto informa de ambos hitos que coinciden en el mismo turno', () => {
@@ -166,7 +170,7 @@ test('la escasez interrumpe el avance por lotes y el error pausa un turno progra
 
   const error = timebar(campaign(), () => null);
   error.control('play-turns').trigger();
-  error.fire();
+  error.control('turn').trigger();
   assert.equal(error.current().turn, 1);
   assert.equal(error.timers.size, 0);
   assert.equal(error.control('pause-turns').getAttribute('aria-pressed'), 'true');

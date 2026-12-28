@@ -298,3 +298,8 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
   .development-select select { flex:1 }
   .camp-form button { min-height:2.1rem }
 }
+
+#balances { grid-column:1/-1; min-width:0 }
+#agenda { margin-bottom:.55rem; max-height:6rem; overflow:auto }
+#agenda strong { display:inline }
+#agenda div + div { margin-top:.4rem }

@@ -7,6 +7,8 @@
   <title>Mundo continuo · Dirau</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./timebar.css">
+  <link rel="stylesheet" href="./economy.css">
+  <link rel="stylesheet" href="./graph.css">
   <script type="module" src="./ui.mjs"></script>
 </head>
 <body>
@@ -30,6 +32,7 @@
       <label class="people">Tribu <select id="tribe"></select></label>
       <div id="overview"></div>
     </div>
+    <div id="agenda" class="notice" hidden></div>
     <div class="workbench" id="territory">
       <section class="atlas panel" aria-labelledby="map-title">
         <header class="section-head map-head">
@@ -89,6 +92,7 @@
 
       </div>
     <div id="economy" class="workbench" hidden>
+      <div id="balances"></div>
       <section class="panel settlement-panel" aria-labelledby="camps-title">
         <header class="section-head">
           <div><h2 id="camps-title">Campamentos</h2></div>
@@ -106,7 +110,7 @@
             <div class="field"><label for="route-from">Origen</label><select required id="route-from"></select></div>
             <div class="field"><label for="route-to">Destino</label><select required id="route-to"></select></div>
             <div class="field"><label for="route-good">Recurso</label><select id="route-good"></select></div>
-            <div class="field"><label for="route-amount">Unidades por turno</label><input id="route-amount" type="number" min="1" max="99" value="8" required></div>
+            <div class="field"><label for="route-amount">Unidades por día</label><input id="route-amount" type="number" min="1" max="99" value="8" required></div>
             <button type="submit" class="quiet route-submit">Programar envío</button>
           </form>
           <div id="routes"></div>

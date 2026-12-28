@@ -66,15 +66,20 @@ function dispatches(game, world, camp, community, relation) {
   const destination = world.cells[community.id];
   const distance = origin && Math.hypot(origin.x - destination.x, origin.y - destination.y);
   const access = !origin ? 'Elige un campamento.' : distance > 95 ? 'El campamento queda fuera de alcance (95 celdas).' : '';
-  const used = relation?.acted === game.turn ? 'Ya hubo un intercambio o una movilización este turno.' : '';
+  const used = relation?.acted === game.turn ? 'Ya hubo un intercambio o una movilización este día.' : '';
   const known = relation ? '' : 'Explora primero la comunidad.';
   const peaceful = !relation || relation.stance === 'war' ? 'Hace falta una relación pacífica.' : '';
   const war = relation?.stance === 'war' ? '' : 'Hace falta una guerra activa.';
   const stock = camp?.stock ?? {};
   const enough = (food, wood, copper) =>
     (stock.food ?? 0) >= food && (stock.wood ?? 0) >= wood && (stock.copper ?? 0) >= copper;
-  const action = (key, name, cost, reason) => ({ key, name, cost, reason: access || reason });
+
   const trade = tradeTerms(community, relation);
+  const supplies = {
+    explore: {food:1}, pact:{food:3}, leave:{}, trade:{[trade.sold]:trade.paid},
+    declare:{food:4,wood:2}, attack:{food:4,wood:2,copper:1}, defend:{wood:3}, peace:{food:3},
+  };
+  const action = (key, name, cost, reason) => ({key, name, cost, supplies:supplies[key], reason:access || reason});
   return [
     action('explore', 'Explorar y establecer contacto', '1 alimento', relation ? 'Ya hay contacto.' : !enough(1, 0, 0) ? 'Falta alimento.' : ''),
     action('pact', 'Acordar una alianza', '3 alimento · requiere dos intercambios', known || peaceful ||
@@ -89,7 +94,7 @@ function dispatches(game, world, camp, community, relation) {
       (!enough(4, 2, 1) ? 'Faltan suministros.' : campPower(game, camp) < 5 ? 'Falta capacidad en el campamento.' : '')),
     action('defend', 'Reforzar las defensas', '3 madera · reduce pérdidas en este frente', war || used ||
       (camp?.id !== relation?.target ? 'Refuerza desde el campamento expuesto.' : relation.defenses >= 3 ? 'Las defensas de este frente ya están completas.' : !enough(0, 3, 0) ? 'Falta madera.' : '')),
-    action('peace', 'Firmar la paz', '3 alimento · tregua de tres turnos', war || (!enough(3, 0, 0) ? 'Falta alimento para el acuerdo.' : '')),
+    action('peace', 'Firmar la paz', '3 alimento · tregua de tres días', war || (!enough(3, 0, 0) ? 'Falta alimento para el acuerdo.' : '')),
   ];
 }
 
@@ -102,7 +107,7 @@ export function neighbors(game, world, campId) {
     if (relation) {
       description = `Ofrece ${stockNames[community.exports]}. Confianza ${relation.trust}/6.`;
       if (relation.stance === 'war') description = `Guardia ${relation.guard}. Defensas del frente ${relation.defenses}/3. La guerra consume reservas de ambas partes.`;
-      if (relation.stance === 'truce') description += ` La tregua termina en el turno ${relation.truceUntil}.`;
+      if (relation.stance === 'truce') description += ` La tregua termina en el día ${relation.truceUntil}.`;
       if (relation.strain > 0) description += ` Recuperación pendiente ${relation.strain}/6.`;
     }
     return {

@@ -1,9 +1,16 @@
 import { build, campFoodNeed, campProduction, developmentOptions, research } from './game.mjs';
+import { researchPhase } from './development.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
-const remainingTime = (turns) => turns === 1 ? 'Queda 1 turno' : `Quedan ${turns} turnos`;
+const duration = (days) => days === 1 ? '1 día' : `${days} días`;
+const remainingTime = (days) => `${days === 1 ? 'Queda' : 'Quedan'} ${duration(days)}`;
+const teamSize = (people) => people === 1 ? '1 persona' : `${people} personas`;
+const coordinates = {
+  tools: [16, 44], fire: [16, 81], sowing: [50, 16],
+  roads: [50, 48], copperwork: [50, 81], rotation: [84, 16],
+};
 
 const panels = {
   construction: { title: 'Construcción', command: build, verb: 'Construir' },
@@ -29,8 +36,10 @@ export function mountDevelopment(root, dispatch) {
     content: root.querySelector(`[data-development-panel="${id}"]`),
     campId: null,
     options: [],
+    people: 1,
   }]));
   let game, world, lastSelection, campOptions;
+  let selectedTech = 'tools';
 
   function populate(section) {
     const camp = game.camps.find(({ id }) => id === section.campId);
@@ -39,9 +48,20 @@ export function mountDevelopment(root, dispatch) {
     return camp;
   }
 
+  function workers(id, freeWorkers) {
+    const section = sections[id];
+    if (freeWorkers < 2) section.people = 1;
+    return `<label class="field development-team">Personas asignadas
+      <select data-development-team="${id}"${freeWorkers < 2 ? ' disabled' : ''}>
+        <option value="1">1 persona</option>
+        <option value="2"${section.people === 2 ? ' selected' : ''}>2 personas</option>
+      </select>
+    </label>`;
+  }
+
   function optionCards(id, camp, options, completedKeys) {
     const { verb } = panels[id];
-    return `<ul class="list development-actions">${options.map(({ key, name, description, cost, reason }) => {
+    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason }) => {
       const completed = completedKeys.includes(key);
       const activeConstruction = id === 'construction' && camp.construction?.key === key;
       const inactiveAction = completed || activeConstruction;
@@ -52,7 +72,7 @@ export function mountDevelopment(root, dispatch) {
         <div>
           <strong>${escape(name)}</strong>
           <p>${escape(description)}</p>
-          ${inactiveAction || !cost ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(cost)}</p>`}
+          ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${duration(sections[id].people === 2 ? fastDays : days)}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
         ${inactiveAction ? '' : `<button class="quiet" type="button" data-development-action="${id}"
@@ -74,43 +94,75 @@ export function mountDevelopment(root, dispatch) {
     const inProgress = construction ? `
       <div class="notice development-state" data-construction-progress>
         <strong>En obra · ${escape(construction.name)}</strong>
-        <div>${remainingTime(construction.remaining)} · ${elapsed} de ${construction.total} completados</div>
+        <div>${remainingTime(construction.remaining)} · ${elapsed} de ${construction.total} días completados · ${teamSize(construction.people ?? 1)}</div>
         <progress value="${elapsed}" max="${construction.total}" aria-label="Progreso de obra"></progress>
       </div>` : '';
-    section.options = developmentOptions(game, world, camp.id).buildings;
+    const { buildings, freeWorkers } = developmentOptions(game, world, camp.id);
+    section.options = buildings;
     section.content.innerHTML = `
       <div class="row-card camp-row development-summary">
         <div>
           <strong>Población ${camp.population} de ${camp.capacity}</strong>
-          <p><b>Por turno</b> · Produce ${food} alimento, ${wood} madera y ${copper} cobre · Consume ${campFoodNeed(camp)} alimento</p>
+          <p><b>Por día</b> · Produce ${food} alimento, ${wood} madera y ${copper} cobre · Consume ${campFoodNeed(camp)} alimento</p>
           <p><b>Existencias</b> · Alimento ${camp.stock.food} · Madera ${camp.stock.wood} · Cobre ${camp.stock.copper}</p>
         </div>
       </div>
       ${inProgress}
+      ${!construction && buildings.some(({ reason }) => !reason) ? workers('construction', freeWorkers) : ''}
       ${optionCards('construction', camp, section.options, camp.buildings)}`;
   }
 
   function renderScience() {
     const section = sections.science;
     const camp = populate(section);
-    if (!camp) {
-      section.content.innerHTML = '<p class="empty">Funda un campamento para estudiar nuevas tecnologías.</p>';
-      return;
-    }
     const study = game.study;
     const location = study && game.camps.find(({ id }) => id === study.campId);
     const inProgress = study ? `
       <div class="notice development-state">
         <strong>En estudio · ${escape(study.name)}</strong>
-        ${remainingTime(study.remaining)}${location ? ` · ${escape(location.name)}` : ''}
+        ${researchPhase(study)} · ${remainingTime(study.remaining)} · ${teamSize(study.people ?? 1)}${location ? ` · ${escape(location.name)}` : ''}
       </div>` : '';
-    section.options = developmentOptions(game, world, camp.id).technologies;
-    section.content.innerHTML = `${inProgress}${optionCards('science', camp, section.options, game.tech)}`;
+    const { technologies, freeWorkers } = developmentOptions(game, world, camp?.id);
+    section.options = technologies;
+    const options = new Map(technologies.map((option) => [option.key, option]));
+    const detail = options.get(selectedTech);
+    const status = (key) => game.tech.includes(key) ? 'Conocida'
+      : study?.key === key ? researchPhase(study)
+        : options.get(key).requires && !game.tech.includes(options.get(key).requires) ? 'Bloqueada' : 'Por estudiar';
+    const connections = technologies.filter(({ requires }) => requires).map(({ key, requires }) => {
+      const [x1, y1] = coordinates[requires], [x2, y2] = coordinates[key];
+      return `<path class="${game.tech.includes(requires) ? 'open' : ''}" d="M${x1} ${y1} C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}"/>`;
+    }).join('');
+    const nodes = technologies.map(({ key, name }) => {
+      const [x,y] = coordinates[key];
+      return `<button type="button" class="tech-node" style="--x:${x}%;--y:${y}%"
+        data-tech-node="${key}" aria-pressed="${key === selectedTech}" data-known="${game.tech.includes(key)}">
+        <strong>${escape(name)}</strong><small>${status(key)}</small>
+      </button>`;
+    }).join('');
+    const requirement = options.get(detail.requires);
+    section.content.innerHTML = `${inProgress}
+      <div class="tech-graph" role="group" aria-label="Grafo de tecnologías">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${connections}</svg>${nodes}
+      </div>
+      <div class="tech-detail">
+        ${requirement ? `<p class="empty">Prerrequisito · ${escape(requirement.name)}</p>` : ''}
+        ${camp && !detail.reason ? workers('science', freeWorkers) : ''}
+        ${camp ? optionCards('science', camp, [detail], game.tech)
+          : `<div class="row-card"><strong>${escape(detail.name)}</strong><p>${escape(detail.description)}</p><p class="empty">Funda un campamento para investigar.</p></div>`}
+      </div>`;
   }
 
   const renderPanel = { construction: renderConstruction, science: renderScience };
 
   root.addEventListener('change', (event) => {
+    const team = event.target.dataset.developmentTeam;
+    if (team) {
+      sections[team].people = Number(event.target.value);
+      renderPanel[team]();
+      sections[team].content.querySelector('[data-development-team]')?.focus({ preventScroll: true });
+      return;
+    }
     const id = event.target.dataset.developmentChoice;
     if (!id) return;
     sections[id].campId = Number(event.target.value);
@@ -118,14 +170,21 @@ export function mountDevelopment(root, dispatch) {
   });
 
   root.addEventListener('click', (event) => {
+    const node = event.target.closest('button[data-tech-node]');
+    if (node) {
+      selectedTech = node.dataset.techNode;
+      renderScience();
+      sections.science.content.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      return;
+    }
     const button = event.target.closest('button[data-development-action]');
     if (!button || button.disabled) return;
     const id = button.dataset.developmentAction;
-    const { campId, options } = sections[id];
+    const { campId, options, people } = sections[id];
     const option = options.find(({ key }) => key === button.dataset.option);
     if (!option) return;
     const message = id === 'construction' ? `Iniciaste la construcción de ${option.name}.` : `Iniciaste el estudio de ${option.name}.`;
-    dispatch(() => panels[id].command(game, world, campId, option.key), message);
+    dispatch(() => panels[id].command(game, world, campId, option.key, people), message);
   });
 
   return function render(nextGame, nextWorld, selectedId) {
@@ -136,16 +195,20 @@ export function mountDevelopment(root, dispatch) {
     const selectedCamp = movedSelection && game.camps.find(({ id }) => id === selectedId);
     const optionToken = JSON.stringify(game.camps.map(({ id, name }) => [id, name]));
     for (const [id, section] of Object.entries(sections)) {
-      const focusedOption = section.content.contains(document.activeElement) && document.activeElement.dataset.option;
+      const focused = section.content.contains(document.activeElement) ? document.activeElement.dataset : {};
       if (optionToken !== campOptions) {
         section.select.replaceChildren(...game.camps.map((camp) => new Option(camp.name, camp.id)));
       }
       const previous = game.camps.find((camp) => camp.id === section.campId);
       section.campId = (selectedCamp || previous || game.camps[0])?.id;
       renderPanel[id]();
-      if (focusedOption && section.campId != null) {
+      if (focused.techNode) {
+        section.content.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      } else if (focused.developmentTeam) {
+        (section.content.querySelector('[data-development-team]:enabled') ?? section.select).focus({ preventScroll: true });
+      } else if (focused.option && section.campId != null) {
         const nextButton = Array.from(section.content.querySelectorAll('button[data-option]:enabled'))
-          .find(({ dataset }) => dataset.option === focusedOption);
+          .find(({ dataset }) => dataset.option === focused.option);
         (nextButton ?? section.select).focus({ preventScroll: true });
       }
     }

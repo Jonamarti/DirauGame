@@ -1,13 +1,17 @@
+import {start, elapse, loadCampaign} from './calendar.mjs';
+import {dateLabel} from './civil.mjs';
+import {planFoundation, planContact, foundationQuote, contactQuote} from './missions.mjs';
+import {mountEconomy} from './economy-ui.mjs';
 import { mountTimebar } from './timebar.mjs';
 import { territory } from './territory.mjs';
 import { generate } from './terrain.mjs';
-import { neighbors, interact } from './politics.mjs';
+import { neighbors } from './politics.mjs';
 import { mountDevelopment } from './campaign-ui.mjs';
 import { INITIAL_POPULATION } from './development.mjs';
 import { createMap, neighborMapColors, tribeColors } from './map.mjs';
 import {
-  TRIBES, chooseTribe, recommendedSite, SAVE_KEY, DEFAULT_SEED, GOODS, FOOD_NEED, createGame, foundCamp, setRoute, removeRoute,
-  advanceTurn, campFoodNeed, campProduction, foundationOptions, transportCost, restoreGame, saveGame,
+  TRIBES, chooseTribe, recommendedSite, SAVE_KEY, DEFAULT_SEED, GOODS, FOOD_NEED,  setRoute, removeRoute,
+  campFoodNeed, campProduction, transportCost, saveGame,
 } from './game.mjs';
 
 const element = (id) => document.getElementById(id);
@@ -23,7 +27,8 @@ smallScreen.addEventListener('change', fitDetails);
 const option = (value, label) => new Option(label, value);
 const map = createMap(element('map'), selectCell);
 const renderDevelopment = mountDevelopment(element('development'), apply);
-let game = createGame(DEFAULT_SEED);
+const renderEconomy = mountEconomy(element('balances'));
+let game = start(DEFAULT_SEED);
 let world;
 let selectedId;
 let feedbackTimer;
@@ -35,8 +40,8 @@ let releaseWriter;
 let storageReadable = true;
 const conflictText = 'Guardado protegido: otra pestaña tiene cambios. Exporta esta copia o recarga.';
 
-const timebar = mountTimebar(element('clock'), () => {
-  const next = apply(() => advanceTurn(game, world));
+const timebar = mountTimebar(element('clock'), hours => {
+  const next = apply(() => elapse(game, world, hours));
   if (next?.camps.some(camp => camp.shortage)) {
     feedback('Tiempo en pausa por falta de alimento. Revisa los suministros.', true);
   }
@@ -98,7 +103,7 @@ function renderTerritory(contacts) {
   info.textContent = zone ? (zone === 2 ? 'Control de ' : 'Influencia de ') + source.name : '';
   if (coverage.reinforced[selectedId]) info.textContent += ' · Refuerzo entre asentamientos';
   map.update(world, game.camps, selectedId, game.routes, contacts,
-    element('show-zones').checked ? coverage : null);
+    element('show-zones').checked ? coverage : null, game.missions.concat(game.shipments.map(s => ({...s, stage:"travel"}))), game.hour);
 }
 element('show-zones').addEventListener('change', () => renderTerritory(neighbors(game,world)));
 
@@ -223,13 +228,13 @@ function regionCenter(region) {
 }
 
 function defaultSite() {
-  return game.camps[0]?.id ?? recommendedSite(game, world);
+  return game.camps[0]?.id ?? game.missions.find(m => m.kind === "foundation")?.to ?? recommendedSite(game, world);
 }
 
 function workStatus(camp) {
   const work = camp?.construction;
   if (!work) return '';
-  const time = work.remaining === 1 ? '1 turno' : work.remaining + ' turnos';
+  const time = work.remaining === 1 ? '1 día' : work.remaining + ' días';
   return `<p class="forecast"><strong>En obra</strong> · ${escape(work.name)} · ${time}</p>`;
 }
 
@@ -242,7 +247,7 @@ function renderSite() {
   let apt = cell.viable ? 'Buena aptitud para fundar' : 'Aptitud limitada para fundar';
   if (water) apt = cell.river ? 'Cauce fluvial' : 'Mar abierto';
   const other = neighbors(game,world).find(n => n.id === selectedId);
-  const proposal = foundationOptions(game, world, selectedId);
+  const proposal = foundationQuote(game, world, selectedId);
   const forecast = campProduction(game, world, camp ?? { id: cell.id, population: INITIAL_POPULATION, shortage: 0, buildings: [] });
   const need = camp ? campFoodNeed(camp) : FOOD_NEED;
   const balance = forecast.food - need;
@@ -258,7 +263,7 @@ function renderSite() {
       <div class="score"><strong>${cell.score}</strong><span>de 100</span></div>
     </div>
 
-    ${water || other ? '' : `<p class="forecast"><strong>Alimento por turno</strong> · Produce ${forecast.food}, consume ${need} · Saldo <strong class="${balance < 0 ? 'negative' : ''}">${signedBalance}</strong></p>`}
+    ${water || other ? '' : `<p class="forecast"><strong>Alimento por día</strong> · Produce ${forecast.food}, consume ${need} · Saldo <strong class="${balance < 0 ? 'negative' : ''}">${signedBalance}</strong></p>`}
     ${other ? `<div class="notice"><strong>${escape(other.name)} · ${escape(other.status)}</strong><a href="#relations">Ver relaciones y acciones ↓</a></div>` : ''}
     ${!camp && !other && !water ? `<p class="forecast">${escape(proposal.reason || proposal.cost)}</p>` : ''}
     ${workStatus(camp)}
@@ -280,15 +285,13 @@ function renderSite() {
 
 function renderCamps() {
   element('tribe').value = game.tribe;
-  element('tribe').disabled = Boolean(game.camps.length);
+  element('tribe').disabled = Boolean(game.camps.length || game.missions.length);
   element('camp-name').placeholder = game.camps.length ? 'Campamento' : TRIBES[game.tribe].home;
   const camps = game.camps.map((camp) => {
     const cell = world.cells[camp.id];
-    const produces = campProduction(game, world, camp);
-    const stock = Object.entries(GOODS).map(([key, label]) => `${label} ${camp.stock[key]}`).join(' · ');
-    const output = `Produce ${produces.food} alimento, ${produces.wood} madera y ${produces.copper} cobre · Consume ${campFoodNeed(camp)} alimento`;
-    const shortage = camp.shortage ? `<p class="shortage">Faltaron ${camp.shortage} de alimento en el último turno. La extracción de cobre baja este turno.</p>` : '';
-    return `<li class="row-card camp-row"><div><button type="button" class="quiet" data-camp-id="${camp.id}">${escape(camp.name)}</button><span class="camp-coordinates">(${cell.x + 1}, ${cell.y + 1})</span><p>${camp.population} habitantes · ${camp.capacity} plazas</p><p>${output}</p><p><strong>Existencias</strong> · ${stock}</p>${shortage}${workStatus(camp)}</div></li>`;
+
+    const shortage = camp.shortage ? `<p class="shortage">Faltaron ${camp.shortage} de alimento en el último día. La extracción de cobre baja este día.</p>` : '';
+    return `<li class="row-card camp-row"><div><button type="button" class="quiet" data-camp-id="${camp.id}">${escape(camp.name)}</button><span class="camp-coordinates">(${cell.x + 1}, ${cell.y + 1})</span><p>${camp.population} habitantes · ${camp.capacity} plazas</p>${shortage}${workStatus(camp)}</div></li>`;
   });
   element('camps').innerHTML = camps.length
     ? `<ul class="list">${camps.join('')}</ul>`
@@ -310,11 +313,11 @@ function renderLogistics() {
   const campNames = new Map(game.camps.map(({ id, name }) => [id, name]));
   const routes = game.routes.map(({ id, from, to, good, quantity, path, effort }) => {
     const cost = transportCost(effort, quantity, game.tech);
-    return `<li class="row-card route-row"><div><strong>${escape(campNames.get(from))} → ${escape(campNames.get(to))}</strong><p>${GOODS[good]} · hasta ${quantity} por turno</p><p>${path.length - 1} pasos · ${effort} de esfuerzo · ${cost} de madera al enviar la carga completa</p></div><button type="button" class="quiet" data-route-id="${id}" aria-label="Cancelar ruta de ${GOODS[good]}">Cancelar</button></li>`;
+    return `<li class="row-card route-row"><div><strong>${escape(campNames.get(from))} → ${escape(campNames.get(to))}</strong><p>${GOODS[good]} · hasta ${quantity} por día</p><p>${path.length - 1} pasos · ${effort} de esfuerzo · ${cost} de madera al enviar la carga completa</p></div><button type="button" class="quiet" data-route-id="${id}" aria-label="Cancelar ruta de ${GOODS[good]}">Cancelar</button></li>`;
   });
   element('routes').innerHTML = routes.length
     ? `<ul class="list">${routes.join('')}</ul>`
-    : `<p class="empty">${enoughCamps ? 'El coste en madera depende de la carga y del terreno atravesado.' : 'Con dos campamentos conectados por tierra puedes programar suministros cada turno.'}</p>`;
+    : `<p class="empty">${enoughCamps ? 'El coste en madera depende de la carga y del terreno atravesado.' : 'Con dos campamentos conectados por tierra puedes programar suministros cada día.'}</p>`;
 }
 
 function renderEvents() {
@@ -364,7 +367,7 @@ function begin(seed) {
   const nextWorld = generate(seed);
   world = nextWorld;
   unreadableSave = false;
-  game = createGame(seed, game.tribe);
+  game = start(seed, game.tribe);
   selectedId = defaultSite();
   updateWorld();
   feedback('Mundo generado.');
@@ -382,7 +385,7 @@ element('seed-form').addEventListener('submit', (event) => {
     feedback('Ya estás explorando esta semilla.');
     return;
   }
-  if (game.camps.length || unreadableSave) {
+  if (game.camps.length || game.missions.length || unreadableSave) {
     pause();
     pendingSeed = seed;
     element('seed-dialog').showModal();
@@ -450,7 +453,7 @@ element('map').addEventListener('keydown', (event) => {
 element('camp-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const name = element('camp-name').value.trim() || (game.camps.length ? '' : TRIBES[game.tribe].home);
-  if (apply(() => foundCamp(game, world, selectedId, name), 'Campamento fundado.')) {
+  if (apply(() => planFoundation(game, world, selectedId, name), 'Expedición en marcha.')) {
     map.focusCell(selectedId);
     if (smallScreen.matches) element('territory').scrollIntoView();
   }
@@ -466,7 +469,7 @@ element('route-form').addEventListener('submit', (event) => {
   const to = Number(element('route-to').value);
   const good = element('route-good').value;
   const quantity = element('route-amount').valueAsNumber;
-  apply(() => setRoute(game, world, from, to, good, quantity), 'Suministro programado para cada turno.');
+  apply(() => setRoute(game, world, from, to, good, quantity), 'Suministro programado para cada día.');
 });
 element('routes').addEventListener('click', (event) => {
   const button = event.target.closest('[data-route-id]');
@@ -490,10 +493,18 @@ function renderCampaign() {
   element('overview').innerHTML = [
     ...(people ? [`<span>${people} habitantes</span>`, ...reserves] : ['Selecciona tierra firme para fundar.']),
     ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
-    ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} turnos</a>`] : []),
+    ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} días</a>`] : []),
     ...(wars ? [`<a href="#relations" class="negative">En guerra · ${wars}</a>`] : []),
   ].join('');
+  const stages = {travel:'Viaje', survey:'Reconocimiento', work:'Obra', talks:'Negociación', return:'Regreso'};
+  const agenda = game.missions.concat(game.shipments).sort((a,b) => a.due-b.due);
+  element('agenda').hidden = !agenda.length;
+  element('agenda').innerHTML = agenda.map(m => {
+    const details = m.good ? `${m.quantity} de ${GOODS[m.good]} en tránsito` : `${stages[m.stage]} · ${m.people} personas`;
+    return `<div><strong>${escape(m.title)}</strong> · ${details} · ${dateLabel(m.due)} · faltan ${m.due-game.hour} h</div>`;
+  }).join('');
   timebar.render(game);
+  renderEconomy(game,world);
   renderDevelopment(game, world, selectedId);
   choose(element('envoy'), game.camps);
   const base = world.cells[Number(element('envoy').value)];
@@ -521,7 +532,9 @@ function renderContact() {
     panel.innerHTML = '<p class="empty">Funda un campamento para enviar una expedición a otra comunidad.</p>';
     return;
   }
-  const actions = n.actions.filter(action => n.status !== 'Sin contacto' || action.key === 'explore').map(action => `<div class="row-card">
+  const actions = n.actions.filter(action => n.status !== 'Sin contacto' || action.key === 'explore').map(action => ({
+    ...action, ...contactQuote(game, world, Number(element('envoy').value), n.id, action.key)
+  })).map(action => `<div class="row-card">
     <button class="quiet" type="button" data-action="${escape(action.key)}" ${action.reason ? 'disabled' : ''}>${escape(action.name)}</button>
     <span>${escape(action.cost)}</span>
     ${action.reason ? `<small>${escape(action.reason)}</small>` : ''}
@@ -561,8 +574,9 @@ element('contact').addEventListener('click', event => {
   const n = currentContact();
   const action = n.actions.find(a => a.key === button.dataset.action);
   const source = Number(element('envoy').value);
-  const execute = () => apply(() => interact(game, world, source, n.id, action.key), action.name + ' · ' + n.name);
-  if (['declare', 'attack'].includes(action.key)) confirmAction(action.name, n.name + ' · ' + action.cost, execute);
+  const quote = contactQuote(game, world, source, n.id, action.key);
+  const execute = () => apply(() => planContact(game, world, source, n.id, action.key), 'Misión enviada · ' + n.name);
+  if (['declare', 'attack'].includes(action.key)) confirmAction(action.name, n.name + ' · ' + quote.cost, execute);
   else execute();
 });
 
@@ -572,7 +586,7 @@ element('restart').addEventListener('click', () => confirmAction('Reiniciar camp
 element('download').addEventListener('click', () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([saveGame(game)], {type:'application/json'}));
-  link.download = `dirau-origenes-turno-${game.turn}.json`;
+  link.download = `dirau-origenes-hora-${game.hour}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 });
@@ -590,8 +604,8 @@ element('snapshot').addEventListener('change', async event => {
     const { seed } = JSON.parse(text);
     if (typeof seed !== 'string' || !seed.trim() || seed.length > 64) throw Error();
     const target = generate(seed);
-    const incoming = restoreGame(text, target);
-    confirmAction('Importar campaña', `Semilla ${seed} · Turno ${incoming.turn} · ${incoming.camps.length} campamentos. Sustituirá la partida actual.`, () => {
+    const incoming = loadCampaign(text, target);
+    confirmAction('Importar campaña', `Semilla ${seed} · ${dateLabel(incoming.hour)} · ${incoming.camps.length} campamentos. Sustituirá la partida actual.`, () => {
       if (!canWrite(true)) { element('settings').close(); return; }
       element('settings').close();
       game = incoming;
@@ -616,7 +630,7 @@ try {
     const { seed } = JSON.parse(saved);
     if (typeof seed !== 'string' || !seed.trim() || seed.length > 64) throw new Error('Semilla no válida.');
     const savedWorld = generate(seed);
-    game = restoreGame(saved, savedWorld);
+    game = loadCampaign(saved, savedWorld);
     world = savedWorld;
     unreadableSave = false;
   }

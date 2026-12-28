@@ -1,14 +1,17 @@
 import { accessEffort } from './territory.mjs';
 import {
   INITIAL_POPULATION, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
+  build as startBuilding, research as startResearch,
 } from './development.mjs';
 import { advancePolitics, isNeighborCell, restorePolitics } from './politics.mjs';
 
-export { build, research, developmentOptions, campFoodNeed } from './development.mjs';
+import { addMovement, appendLedger, GOODS, recordChanges, restoreLedger } from './ledger.mjs';
 
-export const SAVE_KEY = 'dirau.origins.continuo.v1';
+export { developmentOptions, campFoodNeed } from './development.mjs';
+export { GOODS };
+
+export const SAVE_KEY = 'dirau.origins.continuo.civil.v1';
 export const DEFAULT_SEED = 'dirau-115';
-export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre' };
 export const FOOD_NEED = 6;
 export const TRIBES = [
   { id: 0, name: 'Dirau', home: 'Alba' },
@@ -32,7 +35,7 @@ export function createGame(seed, tribe = 0) {
   if (!validTribe(tribe)) throw new Error('Elige una tribu válida.');
   return {
     version: 2, seed, tribe, turn: 1, camps: [], routes: [], events: [],
-    tech: [], study: null, politics: {},
+    tech: [], study: null, politics: {}, ledger: [],
   };
 }
 
@@ -74,7 +77,9 @@ export function campProduction(game, world, camp) {
   const campCell = world.cells[camp.id];
   const base = production(campCell);
   const bonus = productionBonuses(game.tech, camp.buildings, base);
-  const workers = camp.population / INITIAL_POPULATION;
+  const builders = Math.max(0, (camp.construction?.people ?? 1) - 1);
+  const students = game.study?.campId === camp.id ? Math.max(0, (game.study.people ?? 1) - 1) : 0;
+  const workers = Math.max(0, camp.population - builders - students) / INITIAL_POPULATION;
   const need = campFoodNeed(camp);
   const fed = need === 0 ? 0 : Math.max(0, need - camp.shortage) / need;
   return {
@@ -123,7 +128,7 @@ export function foundCamp(game, world, id, label = '') {
     },
   } : camp) : game.camps;
   const name = label.trim().slice(0, 40) || `Campamento ${game.camps.length + 1}`;
-  return {
+  const settled = {
     ...game,
     camps: [...camps, {
       id, name, stock: { ...START_STOCK }, shortage: 0,
@@ -134,6 +139,27 @@ export function foundCamp(game, world, id, label = '') {
       ...game.events,
     ].slice(0, 24),
   };
+  if (!source) return recordChanges(game, settled, `Dotación inicial de ${name}`, 'foundation');
+
+  const entries = [];
+  for (const [good, quantity] of Object.entries(START_STOCK)) {
+    const label = `Fundación de ${name}`;
+    addMovement(entries, game.turn, source.id, good, -quantity, 'transfer', label, id);
+    addMovement(entries, game.turn, id, good, quantity, 'transfer', label, source.id);
+  }
+  addMovement(entries, game.turn, source.id, 'wood', START_STOCK.wood - EXPANSION_COST.wood, 'consumption', 'Coste de fundación');
+  return appendLedger(settled, entries);
+}
+
+export function build(game, world, id, key, people) {
+  const next = startBuilding(game, world, id, key, people);
+  const project = next.camps.find((camp) => camp.id === id).construction;
+  return recordChanges(game, next, `Obra: ${project.name}`, 'build');
+}
+
+export function research(game, world, id, key, people) {
+  const next = startResearch(game, world, id, key, people);
+  return recordChanges(game, next, `Investigación: ${next.study.name}`, 'research');
 }
 
 function push(queue, item) {
@@ -232,20 +258,74 @@ export function removeRoute(game, id) {
   return { ...game, routes: game.routes.filter((route) => route.id !== id) };
 }
 
-export function advanceTurn(game, world) {
-  if (game.turn >= MAX_TURN) throw new Error('Se alcanzó el límite de turnos.');
+const travelHours = (effort) => 6 + Math.ceil(effort / 3);
+
+export function resolveShipments(game) {
+  const shipments = game.shipments ?? [];
+  const arriving = shipments.filter(({ due }) => due <= game.hour);
+  if (!arriving.length) return game;
+
+  const camps = new Map(game.camps.map((camp) => [camp.id, camp]));
+  const entries = [];
   const events = [];
+  for (const shipment of arriving) {
+    const { to, from, good, quantity, title } = shipment;
+    const camp = camps.get(to);
+    if (!camp) throw new Error('El destino de la carga no existe.');
+    camps.set(to, { ...camp, stock: { ...camp.stock, [good]: camp.stock[good] + quantity } });
+    addMovement(entries, game.turn, to, good, quantity, 'transfer', title, from);
+    events.push(`${title}: llegaron ${quantity} de ${goodName(good)}.`);
+  }
+  return appendLedger({
+    ...game,
+    shipments: shipments.filter(({ due }) => due > game.hour),
+    camps: [...camps.values()],
+    events: [...events, ...game.events].slice(0, 24),
+  }, entries);
+}
+
+export function restoreShipments(raw, game, world) {
+  if (raw === undefined) return [];
+  const sites = new Set(game.camps.map(({ id }) => id));
+  const seen = new Set();
+  if (!Array.isArray(raw)) throw new Error('Las cargas guardadas no son válidas.');
+  for (const shipment of raw) {
+    const { from, to, good, quantity, start, due, path, title } = shipment ?? {};
+    const id = `${from}-${to}-${good}-${start}`;
+    const journey = sites.has(from) && sites.has(to) ? transportPath(world, from, to) : null;
+    if (!journey || !validGood(good) || !validQuantity(quantity) || !Number.isSafeInteger(start)
+      || start < 0 || start > game.hour || start % 24 !== 0 || due !== start + travelHours(journey.effort)
+      || due <= game.hour || !Array.isArray(path) || path.length !== journey.path.length
+      || !path.every((cell, index) => cell === journey.path[index]) || typeof title !== 'string'
+      || !title.trim() || title.length > 100 || seen.has(id)) throw new Error('Las cargas guardadas no son válidas.');
+    seen.add(id);
+  }
+  return raw;
+}
+
+export function advanceTurn(game, world) {
+  if (game.turn >= MAX_TURN) throw new Error('Se alcanzó el límite de días.');
+  const events = [];
+  const entries = [];
+  const movement = (site, good, delta, kind, label, peer) =>
+    addMovement(entries, game.turn, site, good, delta, kind, label, peer);
   const camps = game.camps.map((camp) => {
     const yieldThisTurn = campProduction(game, world, camp);
     const foodNeed = campFoodNeed(camp);
     const stock = Object.fromEntries(Object.keys(GOODS).map((good) => [good, camp.stock[good] + yieldThisTurn[good]]));
+    for (const [good, quantity] of Object.entries(yieldThisTurn)) {
+      movement(camp.id, good, quantity, 'production', 'Producción local');
+    }
     const shortage = Math.max(0, foodNeed - stock.food);
+    movement(camp.id, 'food', -(foodNeed - shortage), 'consumption', 'Raciones consumidas');
     stock.food = Math.max(0, stock.food - foodNeed);
     return { ...camp, stock, shortage };
   });
 
   const byId = new Map(camps.map((camp) => [camp.id, camp]));
   const arrivals = [];
+  const civilClock = Number.isSafeInteger(game.hour);
+  const shipments = [...(game.shipments ?? [])];
   for (const route of game.routes) {
     const source = byId.get(route.from);
     const target = byId.get(route.to);
@@ -257,12 +337,26 @@ export function advanceTurn(game, world) {
     const cost = transportCost(route.effort, quantity, game.tech);
     source.stock[route.good] -= quantity;
     source.stock.wood -= cost;
-    if (quantity > 0) arrivals.push({ target, good: route.good, quantity });
+    const title = `${source.name} → ${target.name}`;
+    if (!quantity) {
+      events.push(`${title}: sin envío de ${goodName(route.good)} por falta de existencias o de madera.`);
+      continue;
+    }
 
-    const delivery = `${source.name} → ${target.name}`;
-    events.push(quantity > 0
-      ? `${delivery}: ${quantity}/${route.quantity} de ${goodName(route.good)} entregado, ${cost} de madera de transporte.`
-      : `${delivery}: sin envío de ${goodName(route.good)} por falta de existencias o de madera.`);
+    movement(source.id, route.good, -quantity, 'transfer', title, target.id);
+    movement(source.id, 'wood', -cost, 'consumption', `Transporte · ${title}`);
+    if (civilClock) {
+      const hours = travelHours(route.effort);
+      shipments.push({
+        from: source.id, to: target.id, good: route.good, quantity, start: game.hour,
+        due: game.hour + hours, path: route.path, title,
+      });
+      events.push(`${title}: salieron ${quantity} de ${goodName(route.good)}. Llegada en ${hours} h.`);
+    } else {
+      arrivals.push({ target, good: route.good, quantity });
+      movement(target.id, route.good, quantity, 'transfer', title, source.id);
+      events.push(`${title}: ${quantity}/${route.quantity} de ${goodName(route.good)} entregado, ${cost} de madera de transporte.`);
+    }
   }
 
   for (const { target, good, quantity } of arrivals) {
@@ -272,14 +366,17 @@ export function advanceTurn(game, world) {
     const receivedForMeals = Math.min(camp.shortage, camp.stock.food);
     camp.stock.food -= receivedForMeals;
     camp.shortage -= receivedForMeals;
+    movement(camp.id, 'food', -receivedForMeals, 'consumption', 'Raciones de suministro consumidas');
     if (camp.shortage) events.push(`${camp.name} tuvo un déficit de ${camp.shortage} de alimento.`);
   }
-  const next = advanceDevelopment({ ...game, turn: game.turn + 1, camps }, events);
+  const daily = { ...game, turn: game.turn + 1, camps, ...(civilClock ? { shipments } : {}) };
+  const next = advanceDevelopment(daily, events);
   next.events = [
-    `Turno ${next.turn} · ${events.length ? 'actividad de los campamentos' : 'sin incidencias'}`,
+    `Día ${next.turn} · ${events.length ? 'actividad de los campamentos' : 'sin incidencias'}`,
     ...events, ...game.events,
   ].slice(0, 24);
-  return advancePolitics(next, world);
+  const closed = appendLedger(next, entries);
+  return recordChanges(closed, advancePolitics(closed, world), 'Consecuencias de las relaciones exteriores', 'politics');
 }
 
 export function restoreGame(snapshot, world) {
@@ -310,6 +407,7 @@ export function restoreGame(snapshot, world) {
   let game = {
     ...createGame(saved.seed, tribe), ...development, turn: saved.turn, events: saved.events,
     politics: restorePolitics(saved.politics, world, development.camps, saved.turn),
+    ledger: restoreLedger(saved.ledger, world, saved.turn),
   };
   for (const route of saved.routes) {
     const routeCount = game.routes.length;

@@ -263,6 +263,8 @@ export function createMap(canvas, onSelect) {
   let camps = [];
   let neighbors = [];
   let roads = [];
+  let missions = [];
+  let hour = 0;
   let activeLayer = 'terrain';
   let moved = false;
   let down;
@@ -372,6 +374,40 @@ export function createMap(canvas, onSelect) {
 
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     labels.length = 0;
+    for (const mission of missions) {
+      const points = mission.path.map(id => terrain.cellById.get(id)).filter(Boolean);
+      if (!points.length) continue;
+      const progress = clamp((hour - mission.start) / Math.max(1, mission.due - mission.start), 0, 1);
+      const position = mission.stage === 'travel' ? progress : mission.stage === 'return' ? 1 - progress : 1;
+      const step = position * (points.length - 1);
+      const from = points[Math.floor(step)];
+      const to = points[Math.ceil(step)];
+      const px = x + (mix(from.x, to.x, step % 1) + 0.5) * scale;
+      const py = y + (mix(from.y, to.y, step % 1) + 0.5) * scale;
+      ctx.beginPath();
+      for (const [index, cell] of points.entries()) {
+        const cx = x + (cell.x + 0.5) * scale;
+        const cy = y + (cell.y + 0.5) * scale;
+        if (index === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      }
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = '#fff1be';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(px, py - 7);
+      ctx.lineTo(px + 7, py);
+      ctx.lineTo(px, py + 7);
+      ctx.lineTo(px - 7, py);
+      ctx.closePath();
+      ctx.fillStyle = mission.kind === 'foundation' ? '#f5cb70' : '#9dd2e7';
+      ctx.fill();
+      ctx.strokeStyle = '#382b21';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     const selected = terrain.cellById.get(selectedId);
     const selectionRadius = Math.max(11, scale * 0.74);
     if (selected) {
@@ -633,7 +669,7 @@ export function createMap(canvas, onSelect) {
   }
 
   return {
-    update(nextWorld, nextCamps = [], nextSelected, routes = [], nextNeighbors = [], nextTerritory = null) {
+    update(nextWorld, nextCamps = [], nextSelected, routes = [], nextNeighbors = [], nextTerritory = null, nextMissions = [], nextHour = 0) {
       const newWorld = nextWorld !== world;
       if (newWorld) {
         world = nextWorld;
@@ -650,6 +686,8 @@ export function createMap(canvas, onSelect) {
       territory = nextTerritory;
       camps = nextCamps;
       neighbors = nextNeighbors;
+      missions = nextMissions;
+      hour = nextHour;
       selectedId = nextSelected;
       roads = routes.map(({ path }) => {
         const road = new Path2D();

@@ -5,12 +5,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { buildPreview } from '../../../ci/preview.mjs'
+import { dateLabel } from './civil.mjs'
 import { SAVE_KEY } from './game.mjs'
 import { territory } from './territory.mjs'
 import { neighbors } from './politics.mjs'
 import { generate } from './terrain.mjs'
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const readState = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY)
+async function completeMission(page) {
+  assert.ok((await readState(page)).missions.length)
+  for (let i=0; i<10 && (await readState(page)).missions.length; i++) await page.click('#next-milestone')
+  assert.equal((await readState(page)).missions.length,0)
+}
 const types = { html: 'text/html', css: 'text/css', mjs: 'text/javascript' }
 
 test('Mundo continuo · selección, fundación y recarga del paquete en Chromium', async t => {
@@ -85,23 +92,29 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       const campButton = page.locator('#camps').getByRole('button', { name: camp, exact: true })
       await page.locator('#camp-name').fill(camp)
       await page.getByRole('button', { name: 'Fundar campamento' }).click()
+      assert.equal((await readState(page)).camps.length, 0)
+      await page.click('#hour-step')
+      assert.equal((await readState(page)).hour,1)
+      await page.reload()
+      await completeMission(page)
+      const founded = await readState(page)
       assert.equal(await page.locator('#zone-info').getAttribute('data-zone'), '2')
       assert.equal(await page.locator('#show-zones').isChecked(), true)
       await page.click('#tab-economy')
       assert.equal(await page.locator('#map').isVisible(), false)
       await campButton.waitFor()
       assert.equal(await campButton.getAttribute('data-camp-id'), String(selected.id))
-      await page.getByRole('button', { name: /Avanzar turno/ }).click()
+      await page.getByRole('button', { name: /Avanzar un día/ }).click()
       const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY)
       assert.equal(stored.camps.length, 1)
       assert.equal(stored.camps[0].id, selected.id)
       assert.equal(stored.camps[0].name, camp)
-      assert.equal(stored.turn, 2)
+      assert.equal(stored.hour, founded.hour + 24)
 
       await page.reload()
       await campButton.waitFor()
       assert.equal(await campButton.getAttribute('data-camp-id'), String(selected.id))
-      assert.match(await page.locator('#turn-label').innerText(), /2/)
+      assert.equal(await page.locator('#turn-label').textContent(),dateLabel(stored.hour))
       assert.equal(await page.locator('#seed').inputValue(), seed)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
       await campButton.click()
@@ -137,11 +150,15 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     }
     await visit(88, 63)
     await page.click('#found-camp')
-    await visit(82, 66)
+    await completeMission(page)
+    await visit(87, 55)
     assert.match(await page.innerText('#zone-info'), /Influencia de/)
-    await visit(81, 72)
+    await page.click('#turn')
+    await page.click('#turn')
+    await visit(83, 54)
     await page.click('#found-camp')
-    await visit(82, 66)
+    await completeMission(page)
+    await visit(87, 55)
     assert.match(await page.innerText('#zone-info'), /Control de .*Refuerzo entre asentamientos/)
   })
 
@@ -160,6 +177,13 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await click('#coordinates-form button')
     await page.fill('#camp-name', 'Vega')
     await click('#found-camp')
+    await completeMission(page)
+    await click('#tab-economy')
+    await click('[data-ledger-good="wood"]')
+    assert.match(await page.innerText('#economy-detail'),/Madera/)
+    assert.match(await page.innerText('#economy-detail'), /Vega.*\+4/s)
+    await click('#tab-construction')
+    assert.equal(await page.locator('[data-option="field"]').count(), 0)
     await click('#tab-science')
     await click('[data-option="tools"]')
     await click('#turn')
@@ -188,7 +212,9 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await click('#tab-relations')
     await page.selectOption('#neighbor', '5557')
     await click('[data-action="explore"]')
+    await completeMission(page)
     await click('[data-action="trade"]')
+    await completeMission(page)
     assert.equal((await snapshot()).politics[5557].trust, 1)
     await click('#turn')
     const neutral = await snapshot()
@@ -197,10 +223,14 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.deepEqual(await snapshot(), neutral)
     await click('[data-action="declare"]')
     await click('#approve button[value="yes"]')
+    assert.equal((await snapshot()).politics[5557].stance, 'neutral')
+    await completeMission(page)
     await page.locator('#contact .notice strong').filter({ hasText: 'En guerra' }).waitFor()
     assert.equal((await snapshot()).politics[5557].stance, 'war')
     await click('[data-action="defend"]')
+    await completeMission(page)
     await click('[data-action="peace"]')
+    await completeMission(page)
     const peaceful = await snapshot()
     assert.equal(peaceful.politics[5557].stance, 'truce')
     await click('#manage')
@@ -223,8 +253,10 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await a.locator('#region option[value="24"]').waitFor({state:'attached'});
     await a.locator('#camp-name').fill('Vega de prueba');
     await a.locator('#found-camp').click();
+    await completeMission(a);
+    const base=await readState(a);
     const read=page=>page.evaluate(key=>localStorage.getItem(key),SAVE_KEY);
-    assert.equal(JSON.parse(await read(a)).turn,1);
+    assert.equal(JSON.parse(await read(a)).turn,base.turn);
     await b.goto(url);
     await b.locator('#region option[value="24"]').waitFor({state:'attached'});
     await b.bringToFront();
@@ -232,25 +264,25 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await a.locator('#turn').click();
     await a.locator('#turn').click();
     const newer=await read(a);
-    assert.equal(JSON.parse(newer).turn,3);
+    assert.equal(JSON.parse(newer).turn,base.turn+2);
     await b.bringToFront();
     await b.locator('#turn').click();
     assert.equal(await read(b),newer,'Una pestaña desactualizada no debe reemplazar los bytes nuevos');
     assert.match(await b.locator('#save-status').innerText(),/otra pestaña|recarga/i);
-    assert.match(await b.locator('#turn-label').innerText(),/1/);
+    assert.equal(await b.locator('#turn-label').textContent(),dateLabel(base.hour+0));
     await b.locator('#manage').click();
     const [download]=await Promise.all([b.waitForEvent('download'),b.locator('#download').click()]);
     const oldExport=await readFile(await download.path(),'utf8');
-    assert.equal(JSON.parse(oldExport).turn,1,'La pestaña bloqueada conserva su copia para exportar');
+    assert.equal(JSON.parse(oldExport).turn,base.turn,'La pestaña bloqueada conserva su copia para exportar');
     await b.setInputFiles('#snapshot', await download.path());
     await b.locator('#approve button[value="yes"]').click();
     assert.equal(await read(b),newer,'Importar en una pestaña obsoleta no debe pisar el guardado');
     await a.close();
     await b.reload();
     await b.locator('#region option[value="24"]').waitFor({state:'attached'});
-    assert.match(await b.locator('#turn-label').innerText(),/3/);
+    assert.equal(await b.locator('#turn-label').textContent(),dateLabel(base.hour+48));
     await b.locator('#turn').click();
-    assert.equal(JSON.parse(await read(b)).turn,4);
+    assert.equal(JSON.parse(await read(b)).turn,base.turn+3);
     await b.locator('#manage').click();
     await b.setInputFiles('#snapshot',await download.path());
     await b.locator('#approve button[value="yes"]').click();

@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {civil} from './civil.mjs';
+import {start, elapse, loadCampaign} from './calendar.mjs';
+import {planFoundation} from './missions.mjs';
+import {saveGame, setRoute, removeRoute} from './game.mjs';
+import {generate} from './terrain.mjs';
+test('calendario civil, medianoche, febrero y años bisiestos',()=>{
+  assert.deepEqual(civil(0),{year:1,month:1,day:1,hour:0});
+  assert.deepEqual(civil(24*59),{year:1,month:3,day:1,hour:0});
+  assert.deepEqual(civil(24*(365*3+59)),{year:4,month:2,day:29,hour:0});
+  const w=generate('civil'), g=start(w.seed), a=elapse(g,w,23);
+  assert.equal(a.turn,1);
+  assert.deepEqual(elapse(loadCampaign(saveGame(a),w),w,1),elapse(g,w,24));
+  assert.throws(()=>loadCampaign(saveGame({...a,hour:24}),w));
+});
+
+test('Albor · fundar, despachar y recuperar una carga en camino al quitar la ruta',()=>{
+  const world = generate('dirau-115');
+  const vega = 25 * world.width + 157;
+  const mina = 22 * world.width + 146;
+  function found(game, id) {
+    const next = planFoundation(game,world,id);
+    return elapse(next,world,next.missions[0].complete - next.hour);
+  }
+  let game = found(start(world.seed),vega);
+  game = found(elapse(game,world,48),mina);
+  game = setRoute(game,world,vega,mina,'food',3);
+  game = elapse(game,world,24-game.hour%24);
+  const shipment = game.shipments[0];
+  assert.equal(shipment.quantity,3);
+  game = removeRoute(game,game.routes[0].id);
+  const before = elapse(game,world,shipment.due-game.hour-1);
+  const after = elapse(loadCampaign(saveGame(before),world),world,1);
+  assert.equal(after.shipments.length,0);
+  assert.equal(after.camps[1].stock.food,before.camps[1].stock.food+3);
+  assert.deepEqual(after,elapse(game,world,shipment.due-game.hour));
+});

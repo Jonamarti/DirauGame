@@ -49,7 +49,7 @@ test('contacto, intercambio y alianza validan el estado y concilian existencias'
     assert.equal(contact.camps[0].stock[good] + state(contact).stock[good],
       traded.camps[0].stock[good] + state(traded).stock[good]);
   }
-  assert.throws(() => apply(traded, 'trade'), /este turno/);
+  assert.throws(() => apply(traded, 'trade'), /este día/);
   assert.equal(state(traded).trust, 1);
   const twoTrades = apply(tick(traded), 'trade');
   const alliance = apply(twoTrades, 'pact');

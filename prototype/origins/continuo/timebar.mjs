@@ -1,6 +1,9 @@
 import { driver } from '../v4/clock.mjs';
 
-const BASE_INTERVAL = 8_000;
+import {dateLabel} from './civil.mjs';
+const BASE_INTERVAL = 1000;
+const active = game => game?.camps.length || game?.missions?.length;
+const now = game => game.hour ?? (game.turn-1)*24;
 const speeds = [
   [0.5, '½×'], [2, '2×'], [4, '4×'], [10, '10×'],
 ];
@@ -13,11 +16,15 @@ function nextMilestone(game) {
     Infinity,
   );
   const turns = Math.min(study, construction);
-  if (!Number.isFinite(turns)) return { turns: 5, label: '+5', hint: 'Avanzar cinco turnos' };
+  const due = Math.min(...(game.missions ?? []).concat(game.shipments ?? []).map(m => m.due));
+  if (Number.isFinite(due) && due <= now(game) + turns * 24 - now(game)%24) {
+    return {hours:due-now(game), label:'▷|', hint:'Avanzar al siguiente evento'};
+  }
+  if (!Number.isFinite(turns)) return { hours: 120, label: '+5d', hint: 'Avanzar cinco días' };
   let event = 'el próximo hito de investigación';
   if (construction < study) event = 'la finalización de la próxima obra';
   if (construction === study) event = 'la finalización de una obra y una investigación';
-  return { turns, label: '▷|', hint: `Avanzar hasta ${event}` };
+  return { hours: turns * 24 - now(game)%24, label: '▷|', hint: `Avanzar hasta ${event}` };
 }
 
 export function mountTimebar(root, step) {
@@ -27,17 +34,18 @@ export function mountTimebar(root, step) {
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', 'Tiempo de juego');
   root.innerHTML = `
-    <span id="turn-label">Turno 1</span>
+    <span id="turn-label">00:00 · 01/01/1</span>
     <div class="timebar-controls">
       <button id="pause-turns" type="button" aria-label="Pausa" title="Pausa">⏸</button>
-      <button id="play-turns" type="button" aria-label="Reproducir a velocidad normal" title="Un turno cada 8 segundos">1×</button>
+      <button id="play-turns" type="button" aria-label="Reproducir a velocidad normal" title="Una hora por segundo">1×</button>
       <select id="pace" aria-label="Otras velocidades">
         <option value="" disabled>Más</option>
         ${speeds.map(([value, name]) => `<option value="${value}">${name}</option>`).join('')}
       </select>
     </div>
     <div class="timebar-controls">
-      <button id="turn" type="button" aria-label="Avanzar turno" title="Avanzar un turno">+1</button>
+      <button id="hour-step" type="button" aria-label="Avanzar una hora">+1h</button>
+      <button id="turn" type="button" aria-label="Avanzar un día" title="Avanzar un día">+1d</button>
       <button id="next-milestone" type="button">+5</button>
     </div>`;
   const find = (id) => root.querySelector('#' + id);
@@ -56,7 +64,7 @@ export function mountTimebar(root, step) {
   );
 
   function setSpeed(next) {
-    speed = next && game?.camps.length && !page.hidden ? next : 0;
+    speed = next && active(game) && !page.hidden ? next : 0;
     run(speed);
     stopButton.setAttribute('aria-pressed', String(speed === 0));
     playButton.setAttribute('aria-pressed', String(speed === 1));
@@ -69,9 +77,9 @@ export function mountTimebar(root, step) {
 
   function render(next) {
     game = next;
-    label.textContent = `Turno ${game.turn}`;
-    const occupied = game.camps.length > 0;
-    for (const control of [playButton, pace, turnButton, milestone]) control.disabled = !occupied;
+    label.textContent = dateLabel(now(game));
+    const occupied = Boolean(active(game));
+    for (const control of [playButton, pace, find('hour-step'), turnButton, milestone]) control.disabled = !occupied;
     const { hint, label: milestoneLabel } = nextMilestone(game);
     milestone.textContent = milestoneLabel;
     milestone.title = hint;
@@ -79,20 +87,20 @@ export function mountTimebar(root, step) {
     if (speed && (!occupied || hasShortage(game))) pause();
   }
 
-  function tick() {
-    if (page.hidden || !game?.camps.length) {
+  function tick(hours = 1) {
+    if (page.hidden || !active(game)) {
       pause();
       return false;
     }
-    const before = game.turn;
+    const before = now(game);
     let next;
     try {
-      next = step();
+      next = step(hours);
     } catch (error) {
       pause();
       throw error;
     }
-    if (!next || next.turn <= before) {
+    if (!next || now(next) <= before) {
       pause();
       return false;
     }
@@ -104,18 +112,17 @@ export function mountTimebar(root, step) {
     return true;
   }
 
-  function manual(turns) {
+  function manual(hours) {
     pause();
-    for (let count = 0; count < turns; count++) {
-      if (!tick()) break;
-    }
+    tick(hours);
   }
+  find('hour-step').addEventListener('click', () => manual(1));
 
   stopButton.addEventListener('click', pause);
   playButton.addEventListener('click', () => setSpeed(1));
   pace.addEventListener('change', () => setSpeed(Number(pace.value)));
-  turnButton.addEventListener('click', () => manual(1));
-  milestone.addEventListener('click', () => manual(nextMilestone(game).turns));
+  turnButton.addEventListener('click', () => manual(24));
+  milestone.addEventListener('click', () => manual(nextMilestone(game).hours));
   page.addEventListener('visibilitychange', () => {
     if (page.hidden) pause();
   });

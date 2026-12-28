@@ -75,7 +75,7 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
   await writeFile(join(v4,'index.html'),campaign.replace('<!-- status -->',()=>badge));
   const continuous=join(dir,'continuo');
   await mkdir(continuous,{recursive:true});
-  for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css'])
+  for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css','calendar.mjs','civil.mjs','missions.mjs','ledger.mjs','economy-ui.mjs','economy.css','graph.css'])
     await copyFile(new URL('continuo/'+name,origins),join(continuous,name));
   const atlas=await readFile(new URL('continuo/index.html',origins),'utf8');
   if(!atlas.includes('<!-- status -->'))throw Error('Missing continuous map status marker');
