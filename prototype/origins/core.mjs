@@ -10,8 +10,11 @@ export function origins(file,tribe=0,seed=42){
   }
   if(![0,1,2,3].includes(tribe))throw Error('Tribu desconocida');
   const version=log?.version??3;
-  if(version===3&&log)seed=log.seed;
-  if(!Number.isSafeInteger(seed)||seed<0||seed>4294967295)throw Error('Semilla inválida');
+  const manualSmoke=version===2;
+  if(version===3){
+    if(log)seed=log.seed;
+    if(!Number.isSafeInteger(seed)||seed<0||seed>4294967295)throw Error('Semilla inválida');
+  }else seed=42;
   const order=[0,1,2,3];
   [order[0],order[tribe]]=[tribe,0];
   const starts=order.map(k=>[17,14,20,3][k]);
@@ -48,10 +51,10 @@ export function origins(file,tribe=0,seed=42){
     return {
       wood:Math.floor(workers*(tools?2:1)/2)+(terrain(t.id)==='Bosque'?2:0),
       food:Math.floor((t.n-workers)*(g.learned.includes(1)?18:15)/10)+(terrain(t.id)==='Pradera'?3:0)
-        +(g.learned.includes(5)?3:0)+(g.learned.includes(6)&&at%4===2?5:0)+(g.learned.includes(7)?3:0)
+        +(science?((g.learned.includes(5)?3:0)+(g.learned.includes(6)&&at%4===2?5:0)+(g.learned.includes(7)?3:0)):0)
     };
   }
-  const lossRate=g=>(g===home&&smoke.done)||g.learned.includes(4)?1:g.learned.includes(2)?2:10;
+  const lossRate=g=>(manualSmoke&&g===home&&smoke.done)||(science&&g.learned.includes(4))?1:g.learned.includes(2)?2:10;
   function missing(){
     const t=home.towns[0],needs=[];
     if(!smoke.idea)needs.push('observar pérdidas de comida');
@@ -73,10 +76,10 @@ export function origins(file,tribe=0,seed=42){
       const yieldNow=harvest(g,t);
       t.wood+=yieldNow.wood;
       t.food+=yieldNow.food-t.n;
-      const loss=Math.floor(t.food*lossRate(g)/100);
+      const loss=version===1?Math.floor(t.food/(g.learned.includes(2)?50:10)):Math.floor(t.food*lossRate(g)/100);
       t.food-=loss;
       if(loss)losses[k]=true;
-      if(!science&&!k&&loss)smoke.idea=true;
+      if(manualSmoke&&!k&&loss)smoke.idea=true;
       if(t.food>=t.n/2)t.n=Math.min(t.space,t.n+2);
       if(k&&t.n+2>=t.space&&t.wood>=8&&g.learned.includes(0)){
         t.wood-=8;t.space+=15;
@@ -97,7 +100,7 @@ export function origins(file,tribe=0,seed=42){
     news='Las aldeas han recogido bayas y madera.';
     groups.forEach(advance);
     if(science)news+=' '+science.tick(season,losses,pacts);
-    if(smoke.remaining&&!--smoke.remaining){
+    if(manualSmoke&&smoke.remaining&&!--smoke.remaining){
       smoke.done=true;
       news+=' Ahumado probado. Desde la próxima estación la merma baja al 1 %.';
     }
@@ -112,14 +115,14 @@ export function origins(file,tribe=0,seed=42){
   function possible(){
     const choices=['next'];
     if(science)choices.push(...science.choices(season,contacts,pacts));
-    else if(!smoke.done&&!smoke.remaining&&!missing().length)choices.push('smoke');
+    else if(manualSmoke&&!smoke.done&&!smoke.remaining&&!missing().length)choices.push('smoke');
     for(let i=0;i<35;i++){
       if(!known.has(i)&&adjacent(i).some(n=>known.has(n)&&(owner(n)<=0||pacts.has(owner(n))))&&home.towns[0].food>=scoutCost())choices.push('explore:'+i);
       if(known.has(i)&&open(i)&&!home.trip&&source(home,i))choices.push('settle:'+i);
     }
     for(const t of home.towns){
       if(t.wood>=8&&home.learned.includes(0))choices.push('build:'+t.id);
-      if(!t.city&&t.n>=90&&t.wood>=40&&[0,1,2,3].every(id=>home.learned.includes(id)))choices.push('city:'+t.id);
+      if(!t.city&&t.n>=90&&t.wood>=40&&(science?[0,1,2,3].every(id=>home.learned.includes(id)):home.learned.length===4))choices.push('city:'+t.id);
       if(home.learned.includes(3))choices.push('job:'+t.id);
     }
     for(const k of contacts)if(!pacts.has(k))choices.push('pact:'+k);
@@ -152,8 +155,8 @@ export function origins(file,tribe=0,seed=42){
     actions.push(action);
   }
   log?.actions.forEach((action,i)=>run(i,action));
-  return {run,save:()=>JSON.stringify({version,tribe,actions,...(science?{seed}:{})}),view:()=>structuredClone({
-    ...home,tribe,order,seed,science:science?.view(),scoutCost:scoutCost(),smoke:{...smoke,missing:missing()},loss:lossRate(home),season,news,turn:actions.length,choices:possible(),contacts:[...contacts],pacts:[...pacts],
+  return {run,save:()=>JSON.stringify(version===1?{version,actions}:{version,tribe,actions,...(science?{seed}:{})}),view:()=>structuredClone({
+    ...home,version,tribe,order,seed,science:science?.view(),scoutCost:scoutCost(),...(version===1?{}:{smoke:{...smoke,missing:missing()}}),loss:lossRate(home),season,news,turn:actions.length,choices:possible(),contacts:[...contacts],pacts:[...pacts],
     incoming:groups.slice(1).flatMap(g=>g.trip&&known.has(g.trip.id)?[g.trip.id]:[]),
     people:home.towns.reduce((a,t)=>a+t.n,home.trip?.n??0),
     towns:home.towns.map(t=>({...t,yield:harvest(home,t,season+1)})),

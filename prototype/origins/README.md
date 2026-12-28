@@ -20,7 +20,7 @@ La producción base es 1,5 raciones por recolector o 1,8 con fuego, más tres po
 
 Las partidas nuevas usan el [explorador de tecnología y aprendizaje de los habitantes](KNOWLEDGE.md). La versión 3 guarda la semilla, la tribu y la secuencia de órdenes. Las partidas anteriores conservan la versión original.
 
-El selector cambia de territorio, hogar y nombre al iniciar partida. Dirau habita Alba, Ardan Ocaso, Lume Aurora y Nara Nevero. El jugador ocupa siempre la posición interna cero y el resto conserva sus rutas geográficas. Los guardados v1 se reproducen con Dirau. La versión 2 registra también la tribu.
+El selector cambia de territorio, hogar y nombre al iniciar partida. Dirau habita Alba, Ardan Ocaso, Lume Aurora y Nara Nevero. El jugador ocupa siempre la posición interna cero y el resto conserva sus rutas geográficas. Los guardados v1 se reproducen con Dirau, mantienen su repertorio de cuatro saberes sin ahumado manual y se exportan con el formato v1 (sin tribu). La versión 2 registra también la tribu. Las pruebas comparan cada orden contra las [implementaciones históricas originales](fixtures/README.md).
 
 En la versión 2, la primera merma real sugiere el ahumado. Para ensayarlo se necesita fuego y además herramientas o conservación. La aldea inicial debe disponer de ocho haces y de doce raciones por encima de una reserva de una por habitante. Se descuentan los insumos una vez. Pueden seguir los otros estudios mientras transcurren dos estaciones de ensayo. Desde la estación posterior al cierre de la prueba, la merma baja al 1 %. Las cuatro tecnologías anteriores aún tienen aprendizaje automático.
 

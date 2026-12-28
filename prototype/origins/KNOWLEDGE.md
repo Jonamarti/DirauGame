@@ -16,16 +16,8 @@ La probabilidad local parte de 12 puntos porcentuales. Suma la mitad entera del 
 
 Se ensaya primero la idea viable más antigua y, en empate, según el orden del catálogo. La talla y el fuego tardan una estación de práctica y el resto tres. Una idea conservada al menos dos estaciones ahorra una. Tener enseñanza de nivel cuatro, una explicación externa o un equipo experimentado con prioridad ahorra otra, con mínimo de una. No se inicia otro ensayo la misma estación en que termina el anterior. La enseñanza oral cuesta cuatro raciones por nivel, hasta seis, respetando la reserva.
 
-El trueque entrega tres raciones de la aldea inicial a cambio de un haz del socio. Requiere pacto y da hasta tres puntos de inspiración, sin acumulación entre socios. Seis estaciones de confianza permiten autorizar o retirar la enseñanza recíproca. Las explicaciones sólo proceden de conocimientos dominados por el emisor y no saltan requisitos. La observación encubierta ofrece una pista posible cada cuatro estaciones por seis raciones. Tiene un 40 % de éxito o un 70 % con patrullas. En caso de fallo se pierden hasta cuatro puntos de confianza y se suspende la enseñanza. Es una abstracción de juego. Las tribus vecinas no envían sus propios observadores.
+El trueque entrega tres raciones de la aldea inicial a cambio de un haz del socio. Requiere pacto y da hasta tres puntos de inspiración, sin acumulación entre socios. Seis estaciones de confianza permiten autorizar o retirar la enseñanza recíproca. Las explicaciones sólo proceden de conocimientos dominados por el emisor y no saltan requisitos. La observación encubierta ofrece una pista posible cada cuatro estaciones por seis raciones. Revela sólo una idea aún desconocida: no concede el indicador de enseñanza ni su descuento específico de duración, no inicia ni completa ensayos y no salta requisitos. Una idea conservada puede madurar por la regla local común. Tiene un 40 % de éxito o un 70 % con patrullas. En caso de fallo se pierden hasta cuatro puntos de confianza y se suspende la enseñanza. Es una abstracción de juego. Las tribus vecinas no envían sus propios observadores.
 
 ## Comparación reproducible
 
-Ejecutar `node prototype/origins/compare.mjs` para repetir 320 partidas en 64 semillas de Dirau, con horizonte de 42 estaciones. La modalidad cerrada evita pactos, la de caza concentra aprendices, la de enseñanza invierte desde el principio y las otras dos pactan con Nara. Los escenarios económicos y de población son sintéticos. Estas medias no son una predicción histórica.
-
-| Estrategia | Estación media de la primera idea de trampas | Estaciones para dominar los diez nodos |
-| --- | ---: | ---: |
-| Sin pactos | 3,56 | 28,28 |
-| Priorizar caza | 3,09 | 27,44 |
-| Enseñanza oral | 3,27 | 20,86 |
-| Trueque | 3,55 | 28,27 |
-| Enseñanza recíproca | 3,56 | 25,59 |
+Ejecutar `node prototype/origins/compare.mjs`: 1.280 partidas (cuatro tribus × cinco políticas × 64 semillas), horizonte de 42 estaciones. Las modalidades sin pactos, prioridad de caza y enseñanza oral no hacen contactos ni pactos. Trueque y enseñanza recíproca utilizan rutas legales hasta Nara (Dirau) o Dirau (las otras tres tribus); la segunda se autoriza al alcanzar seis estaciones de confianza. Cada fila informa completadas y no completadas, media, desviación típica poblacional, mínimo y máximo de estaciones para dominar diez nodos, y media de la primera idea de trampas, únicamente entre las completadas. No se imputan los casos censurados al horizonte. Las pruebas verifican que las cuatro tribus completan sin pactos para todas las semillas evaluadas. Los escenarios económicos y de población son sintéticos; no son una predicción histórica. No se retoca el balance para igualar las tribus.

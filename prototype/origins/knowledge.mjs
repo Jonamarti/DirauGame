@@ -159,6 +159,13 @@ export function knowledge(groups,order,seed){
     if(to!==0)report(0,season,'Compartimos '+catalog[id].name);
     return true;
   }
+  // A covert observation can reveal an unknown idea, not teach a practice.
+  function hint(from,to,season){
+    const id=eligible(from,to).find(i=>!states[to].nodes[i].idea);
+    if(id===undefined)return false;
+    remember(to,id,season,'Observación encubierta');
+    return true;
+  }
   function tick(season,losses,pacts){
     for(const k of pacts){
       const r=relation(k);
@@ -199,7 +206,7 @@ export function knowledge(groups,order,seed){
     }
     t.food-=6;r.observed=season;
     if(draw100(seed,i,season,40)<(home.learned.includes(9)?70:40)){
-      return explain(i,0,season,'Observación encubierta')?'Se obtuvo una pista.':'Sin pistas nuevas.';
+      return hint(i,0,season)?'Se obtuvo una pista.':'Sin pistas nuevas.';
     }
     r.sharing=false;r.trust=Math.max(0,r.trust-4);
     return 'Descubiertos. Se suspende el intercambio de saberes y disminuye la confianza.';

@@ -150,7 +150,7 @@ function render(){
     (can('job:'+t.id)?order('job:'+t.id,'Trabajo · '+['Mixto','Bayas','Madera'][t.job]):'')+
     (can('city:'+t.id)?order('city:'+t.id,'Fundar ciudad · 40 haces'):!t.city&&t.n>=60?'<small>Ciudad · 90 personas, 40 haces y los cuatro saberes básicos.</small>':'')+'</div>').join('')+
     (s.trip?'<p>En viaje a '+sites[s.trip.id]+' · 15 personas, 30 raciones y 10 haces.</p>':'');
-  el('learning').innerHTML=s.science?'<h2>Tecnología</h2><p>'+s.learned.length+' saberes dominados · '+s.science.nodes.filter(n=>n.idea&&!n.done).length+' ideas pendientes</p><button data-screen="science">Explorar la red</button>':'<h2>Descubrimientos</h2>'+network(s)+skills.map((name,j)=>{
+  el('learning').innerHTML=s.science?'<h2>Tecnología</h2><p>'+s.learned.length+' saberes dominados · '+s.science.nodes.filter(n=>n.idea&&!n.done).length+' ideas pendientes</p><button data-screen="science">Explorar la red</button>':'<h2>Descubrimientos</h2>'+(s.version===2?network(s):'')+skills.map((name,j)=>{
     const learned=s.learned.includes(j),active=s.study===j;
     return '<div class="ledger"><strong>'+(learned?'✓ ':active?'◆ ':'')+name+'</strong><small>'+descriptions[j]+'</small>'+
       (active?'<b>En curso · '+s.progress+'/2 estaciones</b>':can('study:'+j)?order('study:'+j,'Aprender primero'):'')+'</div>';

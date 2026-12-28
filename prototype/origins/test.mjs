@@ -210,3 +210,120 @@ test('friendly explanations cannot bypass local trials or prerequisites',()=>{
   }
   assert.ok(transferred);
 });
+
+import {origins as historicalV1} from './fixtures/core-v1.mjs';
+import {origins as historicalV2} from './fixtures/core-v2.mjs';
+import {comparison,routes,tribes,seedCount} from './compare.mjs';
+
+test('historical v1/v2 engines: every action and state, original save format and replay',()=>{
+  const exercised={1:new Set(),2:new Set()};
+  for(const version of [1,2])for(const tribe of (version===1?[0]:[0,1,2,3]))for(const directed of [false,true]){
+    const empty=JSON.stringify(version===1?{version,actions:[]}:{version,tribe,actions:[]});
+    const old=(version===1?historicalV1:historicalV2)(empty), current=origins(empty);
+    const project=s=>{
+      const {version:format,seed,science,scoutCost,...rest}=s;
+      if(version===2)return rest;
+      const {tribe,order,loss,...historical}=rest;
+      assert.equal(loss,s.learned.includes(2)?2:10);
+      return historical;
+    };
+    function verify(){
+      const s=current.view();
+      assert.equal(s.version,version);
+      assert.deepEqual(project(s),old.view());
+      assert.deepEqual(JSON.parse(current.save()),JSON.parse(old.save()));
+      assert.deepEqual(origins(current.save()).view(),s);
+      for(const bad of ['focus:0','school','trade:1','teach:1','spy:1',...(version===1?['smoke']:[])]){
+        assert.throws(()=>act(current,bad));
+        assert.throws(()=>act(old,bad));
+      }
+      assert.deepEqual(current.view(),s);
+      assert.ok(s.towns.every(t=>t.food>=0&&t.wood>=0));
+    }
+    function step(a){
+      assert.ok(old.view().choices.includes(a),version+' '+tribe+' '+a);
+      act(old,a);act(current,a);exercised[version].add(a.split(':')[0]);verify();
+    }
+    verify();
+    for(const cell of routes[tribe])step('explore:'+cell);
+    const partner=old.view().cells[routes[tribe].at(-1)];
+    step('pact:'+partner);
+    if(directed){
+      for(const a of ['study:1','next','next','study:2','next','next'])step(a);
+    }else for(let i=0;i<4;i++)step('next');
+    if(version===2){
+      step('smoke');assert.equal(current.view().smoke.remaining,2);
+      step('next');assert.equal(current.view().smoke.remaining,1);
+      step('next');assert.equal(current.view().smoke.done,true);
+    }
+    let sent=false,changedJob=false;
+    for(let season=0;season<65;season++){
+      const s=old.view(),home=s.towns[0],choices=s.choices;
+      if(choices.includes('build:'+home.id)&&home.space<105)step('build:'+home.id);
+      if(!sent){
+        const settle=old.view().choices.find(a=>a.startsWith('settle:'));
+        if(settle){step(settle);sent=true;}
+      }
+      if(!changedJob&&old.view().choices.includes('job:'+home.id)){
+        step('job:'+home.id);changedJob=true;
+      }
+      if(old.view().choices.includes('city:'+home.id))step('city:'+home.id);
+      step('next');
+    }
+    assert.ok(sent&&changedJob);
+  }
+  for(const version of [1,2])for(const verb of ['next','explore','pact','study','build','settle','job','city'])assert.ok(exercised[version].has(verb),version+' '+verb);
+  assert.ok(exercised[2].has('smoke'));
+  assert.throws(()=>origins(JSON.stringify({version:1,actions:['next','next','next','next','smoke']})));
+});
+
+test('covert hints are not teaching, failure suspends consent, and saves preserve the seed',()=>{
+  let foundHint=false,foundFailure=false;
+  for(let seed=1;seed<=64&&!(foundHint&&foundFailure);seed++){
+    const g=origins(undefined,0,seed);
+    act(g,'explore:3','pact:3');
+    for(let i=0;i<6;i++)act(g,'next');
+    act(g,'teach:3');
+    for(let season=6;season<=26;season++){
+      const before=g.view();
+      if(before.choices.includes('spy:3')){
+        act(g,'spy:3');
+        const after=g.view();
+        assert.equal(after.towns[0].food,before.towns[0].food-6);
+        assert.equal(after.science.relations[3].observed,season);
+        assert.deepEqual(after.learned,before.learned);
+        assert.throws(()=>act(g,'spy:3'));
+        for(const [id,n] of after.science.nodes.entries()){
+          const b=before.science.nodes[id];
+          assert.equal(n.taught,b.taught);
+          assert.equal(n.remaining,b.remaining);
+          assert.equal(n.done,b.done);
+          if(!b.idea&&n.idea==='Observación encubierta')foundHint=true;
+        }
+        if(after.news.startsWith('Descubiertos')){
+          assert.equal(after.science.relations[3].trust,Math.max(0,before.science.relations[3].trust-4));
+          assert.equal(after.science.relations[3].sharing,false);
+          if(before.science.relations[3].sharing)foundFailure=true;
+        }
+        assert.equal(JSON.parse(g.save()).seed,seed);
+        assert.deepEqual(origins(g.save()).view(),after);
+      }
+      act(g,'next');
+      const s=g.view();
+      for(const [id,n] of s.science.nodes.entries())if(n.done||n.remaining){
+        for(const clause of n.requires)assert.ok(clause.some(j=>s.learned.includes(j)));
+      }
+    }
+  }
+  assert.ok(foundHint,'at least one observation reveals an idea without teaching');
+  assert.ok(foundFailure,'a failed observation cancels active consent');
+});
+
+test('all four tribes progress without pacts, same comparison seeds and horizon',()=>{
+  const rows=comparison();
+  assert.equal(rows.length,tribes.length*5);
+  for(const row of rows){
+    assert.equal(row.finished+row.unfinished,seedCount);
+    if(row.mode==='closed')assert.equal(row.finished,seedCount,row.tribe+' closed');
+  }
+});
