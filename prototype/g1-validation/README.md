@@ -19,7 +19,7 @@ El modo completo exige las versiones exactas del lock (TypeScript 5.9.3) y ejecu
 |---|---|
 | gate-self-tests | 11 pruebas del propio verificador |
 | architecture | 12 archivos TS de los prototipos, política de imports y perfiles separados |
-| headless | 158 pruebas del runner consolidado, typechecks separados, grafo G0 original |
+| headless | 160 pruebas del runner consolidado, typechecks separados, grafo G0 original |
 | lint y format | Comprobación de las 12 fuentes sin escribir cambios |
 | quality-controls | 1 prueba con cuatro defectos inyectados en una copia temporal |
 | mobile-metrics | 13 pruebas de métricas, transferencia y servidor local |
@@ -27,10 +27,10 @@ El modo completo exige las versiones exactas del lock (TypeScript 5.9.3) y ejecu
 | browser-build | Emisión temporal y copia de los assets requeridos; sin publicación |
 | g0-parity | 4 pruebas (3 headless y 1 paridad Chromium/Node) |
 | legacy-inspector | 4 pruebas de navegador |
-| contract-inspector | 3 pruebas de navegador |
+| contract-inspector | 4 pruebas de navegador |
 | native-storage | 4 pruebas de navegador/IndexedDB |
 
-Total previsto: 199 casos de node:test, incluidos 13 casos que requieren Chromium. El código de salida no basta: se exige el número exacto de pruebas y que no haya fallos, cancelaciones, skip o TODO. Si cambia la suite, revisar el recuento explícitamente. Se registran logs, entorno y resultado JSON final con prefijo DIRAU_VALIDATION. Un resultado candidate-checks-passed acredita las comprobaciones enumeradas sobre el candidato, no la aprobación de G0/G1. Una etapa bloqueada no equivale a pasar. El modo --headless-only no ejecuta navegadores y siempre se etiqueta partial; sólo con ese modo se permite añadir --allow-unpinned para diagnóstico local. No usarlo para aprobar.
+Total previsto: 202 casos de node:test, incluidos 14 casos que requieren Chromium. El código de salida no basta: se exige el número exacto de pruebas y que no haya fallos, cancelaciones, skip o TODO. Si cambia la suite, revisar el recuento explícitamente. Se registran logs, entorno y resultado JSON final con prefijo DIRAU_VALIDATION. Un resultado candidate-checks-passed acredita las comprobaciones enumeradas sobre el candidato, no la aprobación de G0/G1. Una etapa bloqueada no equivale a pasar. El modo --headless-only no ejecuta navegadores y siempre se etiqueta partial; sólo con ese modo se permite añadir --allow-unpinned para diagnóstico local. No usarlo para aprobar.
 
 ## Política de dependencias
 
