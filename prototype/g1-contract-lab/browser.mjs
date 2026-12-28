@@ -61,10 +61,30 @@ test('playback pauses, changes speed and cancels outstanding steps at 320px',()=
   const click=id=>p.locator('#'+id).evaluate(button=>button.click());
   const tick=async n=>assert.equal(await text(p,'tick'),n+' / 3');
   await p.clock.runFor(2000);await tick(0);
+  // Exercise the visibility handler with a controlled document property.
+  await click('play');
+  await p.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.equal(await text(p,'play'),'Iniciar');
+  await p.clock.runFor(2000);await tick(0);
+  await p.evaluate(()=>{
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await p.clock.runFor(2000);await tick(0);
+  // Changing the fixture while running must cancel the old scheduled step.
+  await click('play');
+  await p.locator('#scenario').selectOption('red');
+  await p.clock.runFor(2000);await tick(0);
+  assert.equal(await text(p,'play'),'Iniciar');
+  await p.locator('#scenario').selectOption('baseline');
   await click('play');
   assert.ok(await p.locator('#step').isDisabled());
   await p.clock.runFor(999);await tick(0);
   await p.clock.runFor(1);await tick(1);
+  assert.equal(await text(p,'date'),'2026-01-31');
   await click('play');
   await p.clock.runFor(2000);await tick(1);
   await click('checkpoint');
