@@ -30,3 +30,14 @@ En la versión 2, la primera merma real sugiere el ahumado. Para ensayarlo se ne
 - #11 y #115 · Reemplazar los 35 polígonos sobre cuadrícula por cuencas y divisorias de relieve con aristas compartidas. Derivar la vecindad de esas aristas, nunca de las esquinas. Mantener identificadores y geometría históricos para las partidas guardadas.
 - #1 · Separar era de inicio y tribu. Definir perfiles de Piedra y Bronce con saberes coherentes, recursos y vivienda por grupo. Conservar el acceso a la época moderna mediante ?version=principal. No trasladar automáticamente guardados entre motores.
 - #217 · Lenguas e intérpretes después del contacto. #215 · Validación física en Android pendiente.
+
+## Orígenes v4 · Expediciones
+
+En la entrada de la vista experimental elige **Jugar a Orígenes v4**. Es una campaña separada en Alba. El enlace anterior y la época moderna siguen disponibles. Para jugar en local desde la raíz ejecuta `python3 -m http.server 8000 --bind 127.0.0.1` y abre http://127.0.0.1:8000/prototype/origins/v4/index.html (el enlace de regreso requiere el paquete de preview).
+
+1. Pulsa Planificar, Reservar y Salir con la carga inicial. Próximo evento lleva a la llegada a Pinar en 12 horas.
+2. Pulsa Preparar suministros y repite esos tres pasos. Avanza cinco días para ver la obra terminada.
+3. Pulsa Ampliar Pinar. Prepara otro porte, marca Repetir y dale salida. Tras doce días comprueba la quinta persona y los viajes de retorno. El transporte a pie admite ocho unidades por persona.
+4. Prioriza Herramientas, espera la difusión y encarga su fabricación en Alba. Elige otros saberes para consultar requisitos y plazos.
+
+[Contratos](v4/README.md) · [Jornada y archivo v4](v4/game.md) · [Saberes](v4/learning.md) · [Viajes](v4/travel.md) · [Economía](v4/economy.md). El archivo de esta campaña usa una única ranura local v4, separada de las importaciones históricas. Los parámetros son de prueba.

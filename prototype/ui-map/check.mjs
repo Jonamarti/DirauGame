@@ -769,3 +769,4 @@ test('Orígenes starts in one village, discovers Nara, sends settlers and keeps 
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });
+import '../origins/v4/browser.mjs';
