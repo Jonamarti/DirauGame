@@ -6,44 +6,25 @@
   <meta name="theme-color" content="#f6f2e7">
   <title>Mundo continuo · Dirau</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./timebar.css">
   <script type="module" src="./ui.mjs"></script>
 </head>
 <body>
   <!-- status -->
   <header class="masthead">
     <div class="brand"><svg viewBox="0 0 32 32" width="31" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 3v26M3 16h26M16 7l4 9-4 9-4-9Z"/></svg><span>DIRAU</span></div>
-    <a class="back" href="../v4/index.html">← Volver a Orígenes v4</a>
+    <h1 id="title">Mundo continuo</h1>
+    <button id="manage" class="quiet" type="button" aria-haspopup="dialog">Partida</button>
   </header>
   <main>
-    <section class="intro" aria-labelledby="title">
-      <div>
-        <p class="eyebrow">ORÍGENES · CAMPAÑA EXPERIMENTAL</p>
-        <h1 id="title">Mundo continuo</h1>
-        <p class="lede">Funda un campamento, desarrolla tu pueblo y conoce a tus vecinos.</p>
-      </div>
-      <form id="seed-form" class="seed">
-        <label for="seed">Semilla del mundo</label>
-        <div class="control-row">
-          <input id="seed" name="seed" maxlength="64" required spellcheck="false">
-          <button type="submit" class="quiet">Generar</button>
-        </div>
-      </form>
-    </section>
-
-    <nav class="campaign-nav" aria-label="Campaña">
-      <div class="nav-links">
-        <a href="#territory">Mapa</a><a href="#economy">Economía</a><a href="#construction">Construcción</a>
-        <a href="#science">Tecnología</a><a href="#relations">Diplomacia y guerra</a><a href="#journal">Registro</a>
-      </div>
-      <select id="jump" aria-label="Ir a una sección"><option value="">Ir a una sección…</option></select>
-      <label class="sr-only" for="pace">Ritmo de la campaña</label>
-      <select id="pace" disabled>
-        <option value="0">Pausa</option>
-        <option value="1">1× · 8 s</option>
-        <option value="2">2× · 4 s</option>
-        <option value="4">4× · 2 s</option>
-      </select>
-      <button id="turn" type="button" class="primary">Avanzar turno →</button>
+    <div id="clock" role="group" aria-label="Tiempo de juego"></div>
+    <nav id="tabs" role="tablist" aria-label="Campaña">
+      <button role="tab" aria-controls="territory">Mapa</button>
+      <button role="tab" aria-controls="economy">Economía</button>
+      <button role="tab" aria-controls="construction">Construcción</button>
+      <button role="tab" aria-controls="science">Tecnología</button>
+      <button role="tab" aria-controls="relations">Diplomacia</button>
+      <button role="tab" aria-controls="journal">Registro</button>
     </nav>
     <div class="summary-row">
       <label class="people">Tribu <select id="tribe"></select></label>
@@ -64,6 +45,11 @@
             </select>
           </div>
         </header>
+        <div class="claim-key">
+          <label><input id="show-zones" type="checkbox" checked> Territorio</label>
+          <span><i class="swatch control"></i>Control</span>
+          <span><i class="swatch influence"></i>Influencia</span>
+        </div>
         <div class="map-frame">
           <canvas id="map" aria-label="Mapa del territorio. Usa las flechas para cambiar de celda y los botones para ajustar la vista." tabindex="0"></canvas>
           <div class="map-nav" aria-label="Navegación del mapa">
@@ -72,7 +58,9 @@
             <button id="map-home" type="button" aria-label="Vista general">⌂</button>
           </div>
         </div>
-        <footer class="map-foot">
+        <details id="map-extra">
+          <summary>Leyenda y coordenadas</summary>
+          <footer class="map-foot">
           <div id="legend" class="legend" aria-label="Leyenda"></div>
           <form id="coordinates-form" class="coordinates">
             <label for="coord-x">X</label><input id="coord-x" type="number" min="1" required>
@@ -81,6 +69,7 @@
           </form>
           <span id="map-count"></span>
         </footer>
+        </details>
       </section>
 
       <aside class="panel site-panel" aria-labelledby="site-title">
@@ -88,7 +77,9 @@
           <div><p class="eyebrow">INSPECCIÓN</p><h2 id="site-title">Emplazamiento</h2></div>
           <button id="inspect-region" class="quiet small" type="button" hidden>Ver centro</button>
         </header>
+        <p id="zone-info" hidden></p>
         <div id="site"></div>
+        <details id="site-extra"><summary>Recursos, oportunidades y riesgos</summary><div id="potential"></div></details>
         <form id="camp-form" class="camp-form">
           <label for="camp-name">Nombre del campamento <span class="optional">(opcional)</span></label>
           <input id="camp-name" maxlength="40" placeholder="Campamento">
@@ -96,9 +87,11 @@
         </form>
       </aside>
 
-      <section id="economy" class="panel settlement-panel" aria-labelledby="camps-title">
+      </div>
+    <div id="economy" class="workbench" hidden>
+      <section class="panel settlement-panel" aria-labelledby="camps-title">
         <header class="section-head">
-          <div><p class="eyebrow" id="turn-label">TURNO 1</p><h2 id="camps-title">Campamentos</h2></div>
+          <div><h2 id="camps-title">Campamentos</h2></div>
           <a href="#territory">Ver mapa ↑</a>
         </header>
         <div id="camps" class="panel-content"></div>
@@ -120,8 +113,9 @@
         </div>
       </section>
 
-      <div id="development"></div>
-      <section id="relations" class="panel">
+      </div>
+    <div id="development"></div>
+      <section id="relations" class="panel" hidden>
         <header class="section-head"><div><p class="eyebrow">FRONTERAS</p><h2>Diplomacia y guerra</h2></div></header>
         <div class="panel-content">
           <div class="contact-tools">
@@ -132,13 +126,24 @@
           <div id="contact"></div>
         </div>
       </section>
-      <section id="journal" class="panel log-panel" aria-labelledby="log-title">
+      <section id="journal" class="panel log-panel" hidden aria-labelledby="log-title">
         <header class="section-head">
           <div><p class="eyebrow">REGISTRO</p><h2 id="log-title">Cuaderno de campo</h2></div>
         </header>
         <div id="events" class="panel-content"></div>
       </section>
-    </div>
+    <p id="feedback" class="feedback" role="status"></p>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" class="section-head"><h2 id="settings-title">Partida</h2><button class="quiet" value="close">Cerrar</button></form>
+    <form id="seed-form" class="seed">
+        <label for="seed">Semilla del mundo</label>
+        <div class="control-row">
+          <input id="seed" name="seed" maxlength="64" required spellcheck="false">
+          <button type="submit" class="quiet">Generar</button>
+        </div>
+      </form>
     <div class="archive">
       <button type="button" id="download" class="quiet">Exportar partida</button>
       <button type="button" id="upload" class="quiet">Importar partida</button>
@@ -146,9 +151,8 @@
       <button type="button" id="restart" class="quiet">Reiniciar campaña</button>
     </div>
     <footer class="page-foot"><span>DIRAU · Orígenes</span><span id="save-status">Guardado en este navegador</span></footer>
-    <p id="feedback" class="feedback" role="status"></p>
-  </main>
-
+    <a class="back" href="../v4/index.html">← Volver a Orígenes v4</a>
+  </dialog>
   <dialog id="approve">
     <h2 id="approve-title"></h2><p id="approve-info"></p>
     <form method="dialog" class="control-row"><button value="cancel" class="quiet" autofocus>Cancelar</button><button value="yes" class="primary">Confirmar</button></form>

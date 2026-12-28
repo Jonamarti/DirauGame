@@ -1,0 +1,53 @@
+.timebar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .3rem;
+  height: 42px;
+  margin-bottom: .85rem;
+  padding: 3px .62rem;
+  border-radius: .45rem;
+  background: #284b3c;
+  color: #fffdf7;
+  box-shadow: 0 3px 8px #263c3120;
+}
+.timebar #turn-label {
+  color: inherit;
+  font-size: .83rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.timebar-controls {
+  display: flex;
+  align-items: center;
+  gap: .28rem;
+}
+.timebar button,
+.timebar select {
+  min-height: 34px;
+  padding: 2px .65rem;
+  border: 1px solid #ffffff25;
+  border-radius: .3rem;
+  color: inherit;
+  background: #ffffff10;
+  text-align: center;
+  font-size: .85rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.timebar #pace { min-width: 3.65rem; }
+.timebar select option { color: #263c31; background: #fffdf7; }
+.timebar button[aria-pressed="true"] { border-color: #e6d3a9; background: #fffdf7; color: #284b3c; }
+.timebar button:hover:not(:disabled),
+.timebar select:hover:not(:disabled) { box-shadow: inset 0 0 0 1px #e6d3a9; }
+@media (max-width: 420px) {
+  .timebar { gap: .22rem; padding-inline: .33rem; }
+  .timebar-controls { gap: .2rem; }
+  .timebar #turn-label, .timebar button, .timebar select { font-size: .74rem; }
+  .timebar button, .timebar select { padding-inline: .37rem; }
+  .timebar #pace { min-width: 3.2rem; }
+}

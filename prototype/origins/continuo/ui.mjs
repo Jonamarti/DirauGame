@@ -1,9 +1,10 @@
-import { driver } from '../v4/clock.mjs';
+import { mountTimebar } from './timebar.mjs';
+import { territory } from './territory.mjs';
 import { generate } from './terrain.mjs';
 import { neighbors, interact } from './politics.mjs';
 import { mountDevelopment } from './campaign-ui.mjs';
 import { INITIAL_POPULATION } from './development.mjs';
-import { createMap, neighborMapColors } from './map.mjs';
+import { createMap, neighborMapColors, tribeColors } from './map.mjs';
 import {
   TRIBES, chooseTribe, recommendedSite, SAVE_KEY, DEFAULT_SEED, GOODS, FOOD_NEED, createGame, foundCamp, setRoute, removeRoute,
   advanceTurn, campFoodNeed, campProduction, foundationOptions, transportCost, restoreGame, saveGame,
@@ -13,6 +14,12 @@ const element = (id) => document.getElementById(id);
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
+const smallScreen = window.matchMedia('(max-width: 720px)');
+function fitDetails() {
+  for (const id of ['map-extra','site-extra']) element(id).open = !smallScreen.matches;
+}
+fitDetails();
+smallScreen.addEventListener('change', fitDetails);
 const option = (value, label) => new Option(label, value);
 const map = createMap(element('map'), selectCell);
 const renderDevelopment = mountDevelopment(element('development'), apply);
@@ -23,29 +30,72 @@ let feedbackTimer;
 let pendingSeed;
 let unreadableSave = false;
 
-// Reuse the v4 clock controls. Only resolved turns are persisted.
-const pace = driver(() => {
-  apply(() => advanceTurn(game, world), '');
-  if (game.camps.some(camp => camp.shortage)) {
-    pause();
+const timebar = mountTimebar(element('clock'), () => {
+  const next = apply(() => advanceTurn(game, world));
+  if (next?.camps.some(camp => camp.shortage)) {
     feedback('Tiempo en pausa por falta de alimento. Revisa los suministros.', true);
   }
-}, (tick, delay) => window.setTimeout(tick, delay * 8), window.clearTimeout);
-function pause() {
-  pace(0);
-  element('pace').value = '0';
-}
-const jump = element('jump');
-for (const link of document.querySelectorAll('.nav-links a')) {
-  jump.add(option(link.hash.slice(1), link.textContent));
-}
-jump.addEventListener('change', () => {
-  if (jump.value) element(jump.value).scrollIntoView();
-  jump.value = '';
+  return next;
 });
-element('pace').addEventListener('change', event => pace(Number(event.target.value)));
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-window.addEventListener('pagehide', pause);
+const pause = timebar.pause;
+const tabs = Array.from(element('tabs').querySelectorAll('[role=tab]'));
+const panels = tabs.map(tab => element(tab.getAttribute('aria-controls')));
+function openTab(id, focus = false) {
+  const index = panels.findIndex(panel => panel.id === id);
+  if (index < 0) return;
+  tabs.forEach((tab, i) => {
+    tab.setAttribute('aria-selected', String(i === index));
+    tab.tabIndex = i === index ? 0 : -1;
+    panels[i].hidden = i !== index;
+  });
+  if (focus) tabs[index].focus({preventScroll:true});
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  if (element('tabs').getBoundingClientRect().top < 0) element('clock').parentElement.scrollIntoView();
+}
+tabs.forEach((tab, i) => {
+  const panel = panels[i];
+  tab.id = 'tab-' + panel.id;
+  panel.setAttribute('role','tabpanel');
+  panel.setAttribute('aria-labelledby',tab.id);
+  panel.tabIndex = 0;
+  tab.addEventListener('click', () => openTab(panel.id));
+  tab.addEventListener('keydown', event => {
+    const next = {ArrowRight:i+1, ArrowLeft:i-1, Home:0, End:tabs.length-1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    openTab(panels[(next + tabs.length) % tabs.length].id, true);
+  });
+});
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || !panels.some(panel => '#' + panel.id === link.hash)) return;
+  event.preventDefault();
+  openTab(link.hash.slice(1), true);
+});
+element('manage').addEventListener('click', () => {
+  pause();
+  element('settings').showModal();
+});
+element('settings').addEventListener('close', () => { element('seed').value = game.seed; });
+
+let lastGame, coverage;
+function renderTerritory(contacts) {
+  if (lastGame !== game) {
+    coverage = {...territory(game,world,contacts), color:tribeColors[game.tribe]};
+    lastGame = game;
+    document.documentElement.style.setProperty('--tribe', coverage.color);
+  }
+  const zone = coverage.zones[selectedId];
+  const source = game.camps.find(c => c.id === coverage.owners[selectedId]);
+  const info = element('zone-info');
+  info.hidden = !zone;
+  info.dataset.zone = String(zone);
+  info.textContent = zone ? (zone === 2 ? 'Control de ' : 'Influencia de ') + source.name : '';
+  map.update(world, game.camps, selectedId, game.routes, contacts,
+    element('show-zones').checked ? coverage : null);
+}
+element('show-zones').addEventListener('change', () => renderTerritory(neighbors(game,world)));
+
 element('tribe').replaceChildren(...TRIBES.map(t => option(t.id, t.name)));
 element('tribe').addEventListener('change', event => {
   game = chooseTribe(game, Number(event.target.value));
@@ -102,7 +152,8 @@ function updateWorld() {
   element('envoy').replaceChildren();
   element('camp-name').value = '';
   render();
-  map.home();
+  if (game.camps.length) map.focusCell(selectedId);
+  else map.home();
 }
 
 function regionCenter(region) {
@@ -137,16 +188,20 @@ function renderSite() {
       <div><h3>${escape(cell.biome)}</h3><p>${escape(region?.name ?? 'Mar abierto')} · (${cell.x + 1}, ${cell.y + 1})</p><p>${apt}</p></div>
       <div class="score"><strong>${cell.score}</strong><span>de 100</span></div>
     </div>
-    <dl class="metrics" aria-label="Recursos estimados sobre 100">${metrics}</dl>
+
     ${water || other ? '' : `<p class="forecast"><strong>Alimento por turno</strong> · Produce ${forecast.food}, consume ${need} · Saldo <strong class="${balance < 0 ? 'negative' : ''}">${signedBalance}</strong></p>`}
     ${other ? `<div class="notice"><strong>${escape(other.name)} · ${escape(other.status)}</strong><a href="#relations">Ver relaciones y acciones ↓</a></div>` : ''}
     ${!camp && !other && !water ? `<p class="forecast">${escape(proposal.reason || proposal.cost)}</p>` : ''}
+    ${camp ? '<a class="camp-link" href="#economy">Ver campamento y suministros →</a>' : ''}`;
+  element('potential').innerHTML = `
+    <dl class="metrics" aria-label="Recursos estimados sobre 100">${metrics}</dl>
     <div class="notices">
       <div class="notice"><strong>Oportunidad</strong>${escape(cell.opportunity)}</div>
       <div class="notice risk"><strong>Riesgo</strong>${escape(cell.risk)}</div>
     </div>`;
   element('coord-x').value = cell.x + 1;
   element('coord-y').value = cell.y + 1;
+  element('camp-form').hidden = Boolean(camp || other || water);
   element('camp-name').disabled = Boolean(camp || other || proposal.reason) || water;
   element('found-camp').disabled = Boolean(camp || other || proposal.reason) || water;
   element('found-camp').textContent = camp ? `${camp.name} · fundado` : other ? 'Comunidad vecina' : water ? 'Se requiere tierra firme' : 'Fundar campamento';
@@ -154,9 +209,6 @@ function renderSite() {
 }
 
 function renderCamps() {
-  element('turn-label').textContent = `TURNO ${game.turn}`;
-  element('turn').disabled = game.camps.length === 0;
-  element('pace').disabled = !game.camps.length;
   element('tribe').value = game.tribe;
   element('tribe').disabled = Boolean(game.camps.length);
   element('camp-name').placeholder = game.camps.length ? 'Campamento' : TRIBES[game.tribe].home;
@@ -226,13 +278,17 @@ function apply(command, message) {
     render();
     if (message) feedback(message);
     store();
+    return game;
   } catch (error) {
     pause();
     feedback(error.message, true);
+    return null;
   }
 }
 
 function begin(seed) {
+  element('settings').close();
+  openTab('territory');
   const nextWorld = generate(seed);
   world = nextWorld;
   unreadableSave = false;
@@ -322,13 +378,15 @@ element('map').addEventListener('keydown', (event) => {
 element('camp-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const name = element('camp-name').value.trim() || (game.camps.length ? '' : TRIBES[game.tribe].home);
-  apply(() => foundCamp(game, world, selectedId, name), 'Campamento fundado.');
+  if (apply(() => foundCamp(game, world, selectedId, name), 'Campamento fundado.')) {
+    map.focusCell(selectedId);
+    if (smallScreen.matches) element('territory').scrollIntoView();
+  }
 });
 element('camps').addEventListener('click', (event) => {
   const button = event.target.closest('[data-camp-id]');
   if (button) showOnMap(Number(button.dataset.campId));
 });
-element('turn').addEventListener('click', () => apply(() => advanceTurn(game, world), 'Turno resuelto.'));
 element('route-good').replaceChildren(...Object.entries(GOODS).map(([id, label]) => option(id, label)));
 element('route-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -357,12 +415,11 @@ function renderCampaign() {
   const contacts = neighbors(game,world);
   const wars = contacts.filter(n => n.status === 'En guerra').length;
   element('overview').innerHTML = [
-    `<strong>Turno ${game.turn}</strong>`,
     ...(people ? [`<span>${people} habitantes</span>`, ...reserves] : ['Selecciona tierra firme para fundar.']),
     ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} turnos</a>`] : []),
     ...(wars ? [`<a href="#relations" class="negative">En guerra · ${wars}</a>`] : []),
   ].join('');
-  element('turn').textContent = `Avanzar turno → ${game.turn + 1}`;
+  timebar.render(game);
   renderDevelopment(game, world, selectedId);
   choose(element('envoy'), game.camps);
   const base = world.cells[Number(element('envoy').value)];
@@ -373,7 +430,7 @@ function renderCampaign() {
   element('envoy').dataset.active = String(Boolean(game.camps.length));
   choose(element('neighbor'), ordered.map(n => ({id:n.id, name:`${n.name} · ${n.status}`})));
   renderContact();
-  map.update(world, game.camps, selectedId, game.routes, contacts);
+  renderTerritory(contacts);
 }
 
 function currentContact() {
@@ -401,8 +458,8 @@ function renderContact() {
 }
 
 function showOnMap(id) {
+  openTab('territory');
   selectCell(id, true);
-  element('territory').scrollIntoView();
 }
 
 function confirmAction(title, info, accept) {
@@ -437,7 +494,7 @@ element('contact').addEventListener('click', event => {
 
 element('restart').addEventListener('click', () => confirmAction('Reiniciar campaña',
   'Se conservará la geografía y se perderán los campamentos y su historia. Puedes exportar una copia antes de reiniciar.',
-  () => { begin(game.seed); element('territory').scrollIntoView(); }));
+  () => { begin(game.seed); }));
 element('download').addEventListener('click', () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([saveGame(game)], {type:'application/json'}));
@@ -461,15 +518,17 @@ element('snapshot').addEventListener('change', async event => {
     const target = generate(seed);
     const incoming = restoreGame(text, target);
     confirmAction('Importar campaña', `Semilla ${seed} · Turno ${incoming.turn} · ${incoming.camps.length} campamentos. Sustituirá la partida actual.`, () => {
+      element('settings').close();
       game = incoming;
       world = target;
       unreadableSave = false;
       selectedId = defaultSite();
       updateWorld();
       store();
-      element('territory').scrollIntoView();
+      openTab('territory');
     });
   } catch {
+    element('settings').close();
     feedback('Archivo de Orígenes continuo no válido. Se conserva tu partida.', true);
   }
 });
@@ -494,3 +553,5 @@ world ??= generate(game.seed);
 selectedId = defaultSite();
 updateWorld();
 renderLayer();
+
+openTab(panels.find(p => '#' + p.id === location.hash)?.id ?? 'territory');

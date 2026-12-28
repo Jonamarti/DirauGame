@@ -1,3 +1,4 @@
+import { accessEffort } from './territory.mjs';
 import {
   INITIAL_POPULATION, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
 } from './development.mjs';
@@ -191,11 +192,7 @@ export function transportPath(world, from, to) {
     for (const id of neighbors) {
       const next = world.cells[id];
       if (!onLand(next)) continue;
-      const slope = Math.floor(Math.abs(here.elevation - next.elevation) / 12);
-      const highGround = Math.floor((here.elevation + next.elevation) / 60);
-      const difficult = here.biome === 'Montaña' || next.biome === 'Montaña' ? 3 : 0;
-      const riverCrossing = Boolean(here.river) !== Boolean(next.river) ? 2 : 0;
-      const cost = current.cost + 1 + slope + highGround + difficult + riverCrossing;
+      const cost = current.cost + accessEffort(here, next);
       if (cost >= distances[id]) continue;
       distances[id] = cost;
       previous[id] = current.id;

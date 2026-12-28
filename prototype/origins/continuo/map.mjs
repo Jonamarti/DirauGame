@@ -13,6 +13,7 @@ const scoreLow = [140, 79, 60];
 const scoreHigh = [104, 151, 92];
 const copperLow = [102, 111, 106];
 const copperHigh = [232, 139, 66];
+export const tribeColors = ['#438457', '#b66935', '#80649a', '#b28c33'];
 export const neighborMapColors = {
   'Sin contacto': '#766647',
   Neutral: '#5e6970',
@@ -137,6 +138,65 @@ function prepare(world) {
   return { land, depth, relief, colors, coast, border, contours, streams, trees, cellById };
 }
 
+function boundaryPath(edges, stride) {
+  const path = new Path2D();
+  const connected = new Map();
+  const remaining = new Set(edges);
+  for (const edge of edges) {
+    for (const vertex of edge) {
+      if (!connected.has(vertex)) connected.set(vertex, []);
+      connected.get(vertex).push(edge);
+    }
+  }
+  function trace(vertex) {
+    path.moveTo(vertex % stride, Math.floor(vertex / stride));
+    let edge = connected.get(vertex).find((candidate) => remaining.has(candidate));
+    while (edge) {
+      remaining.delete(edge);
+      vertex = edge[0] === vertex ? edge[1] : edge[0];
+      path.lineTo(vertex % stride, Math.floor(vertex / stride));
+      edge = connected.get(vertex).find((candidate) => remaining.has(candidate));
+    }
+  }
+  // Follow open edges first, then closed loops, so the dash phase stays continuous.
+  for (const [vertex, adjacent] of connected) {
+    if (adjacent.length === 1 && remaining.has(adjacent[0])) trace(vertex);
+  }
+  for (const [start] of remaining) trace(start);
+  return path;
+}
+
+function prepareTerritory(world, territory) {
+  const { width, height, cells } = world;
+  const { zones, owners } = territory;
+  const fills = [null, new Path2D(), new Path2D()];
+  const edges = [null, [], []];
+  const stride = width + 1;
+  const cellId = (x, y) => x >= 0 && x < width && y >= 0 && y < height ? cells[y * width + x].id : -1;
+  const zone = (id) => zones[id] ?? 0;
+  function mark(a, b, start, end) {
+    const first = zone(a), second = zone(b);
+    if (first === second && (first === 0 || owners[a] === owners[b])) return;
+    edges[Math.max(first, second)].push([start, end]);
+  }
+
+  for (let y = 0; y <= height; y++) {
+    let runStart = 0, runZone = 0;
+    for (let x = 0; x <= width; x++) {
+      const id = cellId(x, y), state = zone(id);
+      if (state !== runZone) {
+        if (runZone) fills[runZone].rect(runStart, y, x - runStart, 1);
+        runStart = x;
+        runZone = state;
+      }
+      const point = y * stride + x;
+      if (x < width) mark(id, cellId(x, y - 1), point, point + 1);
+      if (y < height) mark(id, cellId(x - 1, y), point, point + stride);
+    }
+  }
+  return { fills, borders: edges.map((set) => set && boundaryPath(set, stride)) };
+}
+
 function terrainImage(world, data, layer) {
   const density = 6;
   const raster = document.createElement('canvas');
@@ -199,6 +259,7 @@ export function createMap(canvas, onSelect) {
   const rasters = new Map();
   const pointers = new Map();
   let world, terrain, selectedId, width, height, ratio, fit, pending;
+  let territory, territoryPaths;
   let camps = [];
   let neighbors = [];
   let roads = [];
@@ -262,6 +323,7 @@ export function createMap(canvas, onSelect) {
     ctx.drawImage(rasters.get(activeLayer), 0, 0, world.width, world.height);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    if (territoryPaths) drawTerritory(scale);
     ctx.strokeStyle = '#e0cfab65';
     ctx.lineWidth = Math.max(0.13, 0.75 / scale);
     ctx.stroke(terrain.coast);
@@ -374,12 +436,40 @@ export function createMap(canvas, onSelect) {
       const size = selectedNeighbor ? 12 : 10.5;
       const text = selectedNeighbor ? `${neighbor.name} · ${neighbor.status}` : neighbor.name;
       const offset = selectedNeighbor ? selectionRadius + 12 : 16;
-      if (text) label(text, px, py - offset, size, 'neighbor', color);
+      if (text && (selectedNeighbor || scale > 3)) label(text, px, py - offset, size, 'neighbor', color);
     }
     const size = clamp(width * 0.017 + Math.log2(camera.zoom) * 1.5, 9.5, 16);
     for (const region of world.regions) {
       label(region.name, x + (region.x + 0.5) * scale, y + (region.y + 0.5) * scale, size, 'region');
     }
+  }
+
+  function drawTerritory(scale) {
+    const { fills, borders } = territoryPaths;
+    const color = territory.color ?? tribeColors[0];
+    ctx.save();
+    // A light undercoat distinguishes influence even on woodland of a similar hue.
+    ctx.fillStyle = '#fff9e6';
+    ctx.globalAlpha = 0.32;
+    ctx.fill(fills[1]);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.27;
+    ctx.fill(fills[1]);
+    ctx.globalAlpha = 0.62;
+    ctx.fill(fills[2]);
+    for (const level of [1, 2]) {
+      const controlled = level === 2;
+      ctx.setLineDash(controlled ? [] : [3.7 / scale, 2.8 / scale]);
+      ctx.globalAlpha = controlled ? 0.88 : 0.64;
+      ctx.strokeStyle = '#f9ebce';
+      ctx.lineWidth = (controlled ? 3.4 : 2.8) / scale;
+      ctx.stroke(borders[level]);
+      ctx.globalAlpha = controlled ? 1 : 0.92;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = (controlled ? 1.8 : 1.4) / scale;
+      ctx.stroke(borders[level]);
+    }
+    ctx.restore();
   }
 
   function label(name, x, y, size, kind, color = '#372a24') {
@@ -543,14 +633,21 @@ export function createMap(canvas, onSelect) {
   }
 
   return {
-    update(nextWorld, nextCamps = [], nextSelected, routes = [], nextNeighbors = []) {
-      if (nextWorld !== world) {
+    update(nextWorld, nextCamps = [], nextSelected, routes = [], nextNeighbors = [], nextTerritory = null) {
+      const newWorld = nextWorld !== world;
+      if (newWorld) {
         world = nextWorld;
         terrain = prepare(world);
         rasters.clear();
         measure();
         home();
       }
+      if (!nextTerritory) {
+        territoryPaths = null;
+      } else if (newWorld || territory?.zones !== nextTerritory.zones || territory?.owners !== nextTerritory.owners) {
+        territoryPaths = prepareTerritory(world, nextTerritory);
+      }
+      territory = nextTerritory;
       camps = nextCamps;
       neighbors = nextNeighbors;
       selectedId = nextSelected;

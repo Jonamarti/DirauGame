@@ -40,3 +40,11 @@ Los edificios se pagan con las existencias del lugar. Las seis tecnologías se e
 Nueve comunidades ocupan emplazamientos elegidos según el terreno. El contacto tiene un alcance de 95 celdas. Dos intercambios aumentan la confianza necesaria para negociar una alianza. En guerra se interrumpe el comercio. La población, el cobre, el conocimiento y las carencias influyen en las incursiones. El vecino puede hostigar cada dos turnos al campamento expuesto. La paz inicia una tregua de tres turnos. Las acciones afectan a reservas y defensas, sin conquistar regiones enteras.
 
 El guardado local anterior del atlas se actualiza al cargar. La exportación JSON permite trasladar una partida de esta campaña entre navegadores. Las ediciones históricas de Orígenes conservan sus propios guardados. Las jornadas por horas, los viajes con portadores y el aprendizaje individual de v4 siguen disponibles en Expediciones.
+
+## Tiempo y territorio · #115, #123 y #132
+
+La barra de tiempo permanece sobre las seis pestañas. El avance manual pausa el reloj. El último botón avanza cinco turnos o hasta completar el estudio activo. El avance se detiene si falta alimento. En «Partida» se administran la semilla y los archivos.
+
+La capa «Territorio» emplea el color de la tribu y se puede ocultar en las tres vistas del atlas. Un contorno continuo indica control local. El área de influencia exterior se ve más clara y con borde discontinuo. La ficha identifica el campamento de referencia. Los límites son una estimación del alcance actual. No conceden derechos de uso o soberanía regional ni alteran los guardados.
+
+Cada paso cardinal cuesta lo mismo que en una ruta terrestre. Con p habitantes abastecidos, el control llega a 2 + ⌊p/4⌋ puntos de esfuerzo y la influencia a 5 + ⌊p/2⌋. Cargas y caminos amplía estos presupuestos en un tercio. El déficit del último turno reduce p proporcionalmente. El mar y las comunidades vecinas bloquean el avance. En áreas solapadas se prioriza el control, luego el menor esfuerzo y por último el menor identificador de asentamiento.
