@@ -29,6 +29,11 @@ let selectedId;
 let feedbackTimer;
 let pendingSeed;
 let unreadableSave = false;
+let confirmedBytes = null;
+let writerState = 'pending';
+let releaseWriter;
+let storageReadable = true;
+const conflictText = 'Guardado protegido: otra pestaña tiene cambios. Exporta esta copia o recarga.';
 
 const timebar = mountTimebar(element('clock'), () => {
   const next = apply(() => advanceTurn(game, world));
@@ -98,6 +103,7 @@ element('show-zones').addEventListener('change', () => renderTerritory(neighbors
 
 element('tribe').replaceChildren(...TRIBES.map(t => option(t.id, t.name)));
 element('tribe').addEventListener('change', event => {
+  if (!canWrite()) { event.target.value = game.tribe; return; }
   game = chooseTribe(game, Number(event.target.value));
   selectedId = defaultSite();
   element('camp-name').value = '';
@@ -125,20 +131,75 @@ function feedback(message, error = false) {
   feedbackTimer = window.setTimeout(() => { box.textContent = ''; }, error ? 8000 : 4000);
 }
 
-function store() {
-  if (unreadableSave) {
-    feedback('El guardado anterior se conserva. Cambia de semilla para sustituirlo.', true);
-    return;
+function protect(message = conflictText) {
+  pause();
+  element('save-status').textContent = message;
+  feedback(message, true);
+}
+function canWrite(replaceUnreadable = false) {
+  if (writerState !== 'owner') {
+    protect(writerState === 'pending' ? 'Comprobando guardado, vuelve a intentar.' :
+      writerState === 'unavailable' ? 'Guardado no disponible: exporta o recarga en un navegador compatible.' : conflictText);
+    return false;
   }
   try {
-    localStorage.setItem(SAVE_KEY, saveGame(game));
+    // Compare exact bytes, not turn: a deliberate import/restart may go backwards.
+    if (localStorage.getItem(SAVE_KEY) !== confirmedBytes) {
+      writerState = 'stale'; protect(); return false;
+    }
+  } catch {
+    writerState = 'unavailable'; protect('Guardado local no disponible. Exporta tu copia.'); return false;
+  }
+  if (unreadableSave && !replaceUnreadable) {
+    protect('El guardado anterior se conserva. Cambia de semilla para sustituirlo.'); return false;
+  }
+  return true;
+}
+function store() {
+  if (!canWrite()) return false;
+  try {
+    const bytes = saveGame(game);
+    localStorage.setItem(SAVE_KEY, bytes);
+    confirmedBytes = bytes;
     unreadableSave = false;
     element('save-status').textContent = 'Guardado en este navegador';
+    return true;
   } catch {
-    element('save-status').textContent = 'Guardado local no disponible';
-    feedback('El navegador no pudo guardar los cambios.', true);
+    protect('El navegador no pudo guardar los cambios. Exporta tu copia.');
+    return false;
   }
 }
+function acquireWriter() {
+  // Every cooperating document uses the same slot-specific lock. Never let a
+  // stale reader silently take ownership of an older in-memory state.
+  if (!storageReadable || !navigator.locks?.request) {
+    writerState = 'unavailable'; protect('Guardado no disponible: exporta o recarga en un navegador compatible.'); return;
+  }
+  navigator.locks.request(SAVE_KEY, { ifAvailable: true }, lock => {
+    if (writerState !== 'pending') return;
+    if (!lock) { writerState = 'blocked'; protect(); return; }
+    writerState = 'owner';
+    if (!canWrite(true)) return;
+    if (!unreadableSave) element('save-status').textContent = 'Guardado en este navegador';
+    return new Promise(resolve => { releaseWriter = resolve; });
+  }).catch(() => { writerState = 'unavailable'; protect('Guardado local no disponible. Exporta tu copia.'); });
+}
+window.addEventListener('storage', event => {
+  if (event.key !== SAVE_KEY && event.key !== null) return;
+  try {
+    if (localStorage.getItem(SAVE_KEY) !== confirmedBytes) { writerState = 'stale'; protect(); }
+  } catch {
+    writerState = 'unavailable'; protect('Guardado local no disponible. Exporta tu copia.');
+  }
+});
+window.addEventListener('pagehide', () => {
+  // Pending acquisition must not turn a restored document into a writer.
+  writerState = 'stale';
+  releaseWriter?.(); releaseWriter = undefined;
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted && writerState !== 'owner') protect('Guardado protegido: recarga para continuar.');
+});
 
 function updateWorld() {
   pause();
@@ -273,6 +334,7 @@ function selectCell(id, focus = false) {
 }
 
 function apply(command, message) {
+  if (!canWrite()) return null;
   try {
     game = command();
     render();
@@ -287,6 +349,7 @@ function apply(command, message) {
 }
 
 function begin(seed) {
+  if (!canWrite(true)) return;
   element('settings').close();
   openTab('territory');
   const nextWorld = generate(seed);
@@ -518,6 +581,7 @@ element('snapshot').addEventListener('change', async event => {
     const target = generate(seed);
     const incoming = restoreGame(text, target);
     confirmAction('Importar campaña', `Semilla ${seed} · Turno ${incoming.turn} · ${incoming.camps.length} campamentos. Sustituirá la partida actual.`, () => {
+      if (!canWrite(true)) { element('settings').close(); return; }
       element('settings').close();
       game = incoming;
       world = target;
@@ -535,6 +599,7 @@ element('snapshot').addEventListener('change', async event => {
 
 try {
   const saved = localStorage.getItem(SAVE_KEY);
+  confirmedBytes = saved;
   if (saved !== null) {
     unreadableSave = true;
     const { seed } = JSON.parse(saved);
@@ -545,6 +610,7 @@ try {
     unreadableSave = false;
   }
 } catch {
+  if (!unreadableSave) storageReadable = false;
   element('save-status').textContent = unreadableSave ? 'Guardado local no recuperado' : 'Guardado local no disponible';
   feedback(unreadableSave ? 'El guardado anterior no se pudo abrir.' : 'El navegador no permite leer el guardado.', true);
 }
@@ -555,3 +621,5 @@ updateWorld();
 renderLayer();
 
 openTab(panels.find(p => '#' + p.id === location.hash)?.id ?? 'territory');
+
+acquireWriter();
