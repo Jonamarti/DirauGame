@@ -2,59 +2,122 @@
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orígenes · Las sendas del valle</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#213e35;background:#edf0e6;font:16px/1.45 system-ui}main{max-width:1170px;margin:auto;padding:16px}
-header{background:#153f36;color:#fff9e8;border-radius:20px;padding:clamp(16px,4vw,36px);position:relative;overflow:hidden}
-header svg{position:absolute;bottom:0;right:0;width:54%;max-height:100%;opacity:.8}header div{position:relative}
-a{color:inherit}h1,h2,h3{font:normal 1.65rem Georgia;margin:.4rem 0}h1{font-size:clamp(32px,5vw,56px)}h3{font-size:1.35rem}
-small{display:block;color:#54665c}header small{color:#f4c884;letter-spacing:.16em;font-weight:700}
-.row,.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.line{justify-content:space-between}
-.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
-section,nav,article{background:#fffdf6;padding:16px;border:1px solid #cbd4c8;border-radius:14px;margin:12px 0}
-article{background:#f4f4e9;padding:12px}nav{background:#e2e8d9}p{margin:.5em 0}
-button,input,select{min-height:44px;font:inherit;max-width:100%;padding:7px 10px;border:1px solid #adbcb0;background:white;color:inherit;border-radius:8px}
-button{color:white;background:#235747;cursor:pointer;font-weight:600;border:0}button:hover{background:#367664}button:disabled{opacity:.55}
-button.light{background:#e6eadc;color:#204136}button.gold{background:#efbf70;color:#243f33}
-input[type=number]{display:block;width:6em}input[type=checkbox]{min-height:20px;width:20px;vertical-align:middle}
-label{font-size:.92em}form .row{margin-bottom:12px}#notice{color:#7a3d10;min-height:1.5em}
-#date{font-weight:bold;font-variant-numeric:tabular-nums}progress{width:100%;accent-color:#28745b}
-summary{cursor:pointer;padding:8px 0}aside{overflow-wrap:anywhere}
-@media(max-width:780px){.grid{display:block}main{padding:9px}header svg{opacity:.28}section,nav{padding:12px}}
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--ink:#193f36;--moss:#245947;--gold:#edbf6c;--paper:#fffdf5;--line:#d6d8c6}
+body{margin:0;background:#edeee5;color:var(--ink);font:15px/1.4 system-ui}
+main{max-width:1280px;margin:auto;padding:0 22px 12px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font:normal 30px Georgia,serif}h2{font-size:27px}h3{font-size:21px}
+small,.muted{color:#53665c;font-size:13px}small{display:block}
+button,summary,select,input{font:inherit;color:inherit;min-width:0;max-width:100%;border:1px solid #bdc9b9;border-radius:8px;padding:8px 11px;background:var(--paper)}
+button,summary,select{cursor:pointer}button{background:var(--moss);border-color:transparent;color:white;font-weight:600}
+button:hover,summary:hover{filter:brightness(.92)}button:focus-visible,summary:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #df8630;outline-offset:2px}
+button.light,summary{background:#e5ebdf;color:var(--ink)}button.gold{background:var(--gold);color:var(--ink)}
+.row,.line,header,nav,#clock,.controls{display:flex;align-items:center;gap:8px}.row,.line{flex-wrap:wrap}.line,header{justify-content:space-between}
+header{height:74px}header h1{display:flex;gap:10px;align-items:center}header h1 svg{width:38px}
+#file{position:relative;z-index:5}summary{font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}
+#file div{position:absolute;right:0;top:calc(100% + 6px);display:grid;gap:6px;min-width:215px;padding:12px;background:var(--paper);box-shadow:0 8px 26px #162b2330;border-radius:12px}
+a{color:inherit}nav{gap:4px}nav button{background:transparent;color:var(--ink);font-size:15px;padding:9px 16px}
+nav button[aria-selected=true]{background:var(--ink);color:#fff}
+#clock{background:var(--ink);color:white;position:sticky;top:0;z-index:3;justify-content:space-between;border-radius:9px;padding:3px 8px;height:40px;font-size:14px}
+#date{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}#clock button,#clock select{font-size:14px;min-height:32px;padding:3px 10px;background:#ffffff14;color:#fff;border:0;border-radius:5px}
+#clock [aria-pressed=true],#clock select.active{background:var(--gold);color:#173e35}#clock option{background:white;color:var(--ink)}
+#notice{color:#8e3f0b;font-weight:600;padding-top:8px}#notice:empty{display:none}
+#workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(340px,1fr);gap:16px;margin-top:16px;align-items:start}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.inside,article,form,#relations{display:grid;gap:14px}#detail,.inside{padding:20px}
+#map{display:block;width:100%;height:auto;background:#becb91}
+#map [data-place]{cursor:pointer;outline:none}
+#map [data-place]:focus-visible rect,#map [data-place]:hover rect{stroke:white;stroke-width:4}
+#map text{pointer-events:none}
+#legend{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:6px;font-size:13px}
+#legend b{font:20px Georgia}#total{font-weight:600}
+.kicker{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#677562}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.stats div{border-top:1px solid var(--line);padding-top:8px;font-size:13px}.stats b{font:25px Georgia;display:block}
+#detail article+article,#trips article{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+#detail article{gap:12px}#trips{max-height:56vh;overflow:auto}
+label{font-size:13px;font-weight:600}label input,label select{display:block;width:100%;font-size:15px;margin-top:3px}
+input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle}
+.pair,.loads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.loads{grid-template-columns:repeat(4,1fr)}
+progress{width:100%;accent-color:var(--moss)}
+#lesson{display:grid;gap:9px}
+#tree-panel{grid-template-columns:minmax(0,1fr)}#tree{position:relative;width:100%;height:clamp(340px,32vw,420px)}
+#tree svg{position:absolute;width:100%;height:100%;inset:0}
+#tree button{position:absolute;transform:translate(-50%,-50%);width:22%;height:16%;font-size:clamp(12px,1.15vw,16px);line-height:1.15;padding:2px;border-radius:10px;background:#e5edcf;color:#214436;border:1px solid #9fae80}
+#tree .unknown{background:#293c3c;color:#c1d0c3;border-color:#293c3c;font-size:20px}
+#tree .known{background:#236747;color:white}#tree .working{background:var(--gold);color:#392d18}
+#tree button[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 5px #bf6d1d}
+#tree path{stroke:#adbaab;stroke-width:2;fill:none;vector-effect:non-scaling-stroke}#tree path.link{stroke:#bb7228;stroke-width:3}
+#tree-key{font-size:13px;gap:12px}#tree-key span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--dot)}
+aside{font-size:12px!important;background:transparent!important;color:#566860!important;border:0!important;padding:12px 0!important;overflow-wrap:anywhere}
+@media(max-width:900px){
+main{padding:0 12px}header{height:64px}nav button{padding:8px}#workspace{gap:10px;grid-template-columns:minmax(0,1.35fr) minmax(310px,1fr)}
+#detail,.inside{padding:14px}#tree button{font-size:11px}
+}
+@media(max-width:740px){
+main{max-width:560px;padding:0 8px}header{display:grid;grid-template-columns:1fr auto;height:auto;gap:6px;padding:6px 0}
+header h1{font-size:23px;gap:6px}header h1 svg{width:29px}nav{grid-area:2/1/3/3;justify-content:space-between;gap:0}
+nav button{font-size:13px;padding:8px 5px}#file summary{font-size:13px;padding:6px 10px}
+#clock{font-size:12px;gap:2px;padding:3px 4px;height:38px}.controls{gap:3px}
+#clock button,#clock select{font-size:12px;padding:3px 5px}#clock select{width:58px}#workspace{display:block;margin-top:8px}
+#detail{margin-top:8px}#legend{padding:6px 10px;font-size:12px}#legend b{font-size:16px}
+h2{font-size:23px}.inside,article,form,#relations,#detail article{gap:9px}
+.stats b{font-size:21px}#map{max-height:29vh}#tree{height:clamp(222px,64vw,300px)}#tree button{font-size:11px;width:23%;height:19%;overflow-wrap:anywhere}
+#tree-key{font-size:11px;gap:6px}.loads{grid-template-columns:1fr 1fr}
+#workspace[data-view=travel] #left,#workspace[data-view=contact] #left{display:none}
+#trips{max-height:none}#detail button{font-size:14px}#tree-panel{padding:10px}
+}
+@media(max-width:400px){
+#date{display:grid;font-size:11px;line-height:1.2;text-align:center}
+#day{font-size:10px;font-weight:500}#hour{font-size:13px}
+#clock button{padding:3px 2px;min-width:25px}#clock select{width:53px;padding:3px 1px}
+#tree button{font-size:11px}
+}
 </style>
 <main>
 <header>
-<svg viewBox="0 0 550 180" aria-hidden="true">
-<defs><g id="fir"><path fill="#102f29" d="M-23 0 0-68 23 0Z"/><path fill="#316554" d="M0-68 23 0H0Z"/></g></defs>
-<circle fill="#efc981" cx="420" cy="72" r="44"/>
-<path fill="#568673" d="M0 180 190 44 260 111 345 13 550 144V180Z"/>
-<path fill="#a4b99e" d="m295 70 50-57 71 46-68-22-12 18-9-5Z"/>
-<path fill="#336650" d="M0 180Q200 48 330 121T550 82V180Z"/>
-<path fill="#b9cfb6" d="M275 180Q470 142 300 110Q540 150 364 180Z"/>
-<use href="#fir" x="195" y="158"/><use href="#fir" x="230" y="174"/><use href="#fir" x="477" y="169"/><use href="#fir" x="520" y="143"/>
-</svg>
-<div><small>DIRAU / ORÍGENES V4</small><h1>Las sendas del valle</h1>
-<a href="../index.html">Volver a Orígenes v1–v3 y al laboratorio</a></div>
+<h1><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#204839"/><circle cx="24" cy="13" r="6" fill="#e9b964"/><path d="M4 28 15 10 23 23 28 17 36 28Z" fill="#f3edcd"/><path d="m9 31 12-2 10 2" stroke="#f3edcd" fill="none"/></svg>Orígenes <small>v4</small></h1>
+<nav role="tablist" aria-label="Vistas del valle">
+<button role="tab" aria-controls="workspace" data-tab="region">Región</button><button role="tab" aria-controls="workspace" data-tab="travel">Viajes</button><button role="tab" aria-controls="workspace" data-tab="tech">Tecnología</button><button role="tab" aria-controls="workspace" data-tab="contact">Contacto</button>
+</nav>
+<details id="file"><summary>Partida ▾</summary><div>
+<button id="save">Guardar</button><button id="load" class="light">Cargar</button>
+<button id="reset" class="light">Reiniciar</button><small>Un guardado v4 en este navegador.</small>
+<a href="../index.html">Orígenes v1–v3 y laboratorio</a></div></details>
 </header>
-<nav class="line"><span id="date"></span><div class="row">
-<select aria-label="Velocidad" id="speed"><option value="0">Pausa</option><option>0.5</option><option>1</option><option>2</option><option>4</option><option>10</option></select>
-<button data-step="1">+1 hora</button><button data-step="24">+1 día</button><button data-step="0">Próximo evento</button>
-</div><div class="row"><button id="save" class="light">Guardar</button><button id="load" class="light">Cargar</button>
-<button id="reset" class="light">Reiniciar</button></div></nav>
-<small>1× avanza una hora por segundo. El guardado v4 permanece en este navegador. Cambiar de pestaña pausa el reloj.</small>
+<div id="clock" role="group" aria-label="Tiempo de juego">
+<span id="date" title="Estación · Día · Hora"><span id="day"></span> <span id="hour"></span></span>
+<div class="controls">
+<button data-rate="0" aria-label="Pausa" title="Pausa">0×</button>
+<button data-rate="1" aria-label="Velocidad normal" title="Una hora por segundo">1×</button>
+<select aria-label="Otras velocidades" id="speed"><option value="" disabled>Más</option><option value="0.5">½×</option><option value="2">2×</option><option value="4">4×</option><option value="10">10×</option></select>
+</div><div class="controls"><button data-step="1" aria-label="+1 hora" title="Una hora">+1h</button><button data-step="24" aria-label="+1 día" title="Un día">+1d</button><button data-step="0" aria-label="Próximo evento" title="Próximo evento">▷|</button></div>
+</div>
 <div id="notice" role="status"></div>
-<div class="grid"><div>
-<section><div class="line"><h2>Territorio</h2><b id="total"></b></div><div id="towns"></div></section>
+<div id="workspace" role="tabpanel">
+<div id="left" class="panel">
+<section id="region"><svg id="map" viewBox="0 0 800 520" aria-label="Mapa del valle"></svg>
+<div id="legend"><b>Las sendas del valle</b><span id="total"></span></div></section>
+<section class="inside" id="tree-panel" hidden>
+<div class="line"><h2>Árbol tecnológico</h2><select id="where" aria-label="Lugar de estudio"></select></div>
+<div id="tree"></div>
+<div id="tree-key" class="row"><span style="--dot:#293c3c">Desconocido</span><span style="--dot:#b5c991">Idea</span><span style="--dot:#edbf6c">En estudio</span><span style="--dot:#236747">Difundido</span></div>
+</section>
+</div>
+<div class="panel" id="detail">
+<section id="towns"></section>
 <section id="relations" hidden></section>
-<section><h2>Saberes y trabajo</h2>
-<form id="school"><div class="row"><select id="where" aria-label="Lugar de estudio"></select>
-<select id="node" aria-label="Saber"></select></div>
-<div id="lesson"></div><div class="row"><label>Personas<input id="scholars" type="number" min="0" value="2" required></label>
-<button>Priorizar</button><button type="button" class="light" id="stop">Suspender</button></div></form></section>
-</div><div>
-<section><h2>Expedición a pie</h2>
-<p>Funda Pinar con la carga sugerida. Al llegar, envía provisiones desde Alba. Amplía las viviendas cuando termine la obra y mantén una ruta de alimentos.</p>
-<form id="route">
-<div class="row"><label>Origen <select id="from"></select></label><label>Destino <select id="to"></select></label></div>
-<div class="row">
+<section id="technology" hidden>
+<form id="school"><div id="lesson"></div>
+<div class="row" id="assignment"><label>Personas<input id="scholars" type="number" min="0" value="2" required style="width:5em"></label>
+<button>Priorizar</button><button type="button" class="light" id="stop">Suspender</button></div>
+<small>El trabajo se aplica al cierre diario. Cambiar de prioridad conserva el avance.</small></form></section>
+<section id="travel" hidden>
+<div class="line"><h2>Viajes</h2><button id="travel-mode" class="light"></button></div>
+<form id="route" style="margin-top:12px">
+<div class="pair"><label>Origen <select id="from"></select></label><label>Destino <select id="to"></select></label></div>
+<div class="loads">
 <label>Personas<input required id="people" type="number" min="1" value="4"></label>
 <label>Raciones<input required id="food" type="number" min="0" value="22"></label>
 <label>Haces<input required id="wood" type="number" min="0" value="10"></label>
@@ -64,9 +127,8 @@ summary{cursor:pointer;padding:8px 0}aside{overflow-wrap:anywhere}
 <div class="row"><label>Haces de vuelta<input required id="backWood" type="number" min="0" value="0"></label>
 <label><input type="checkbox" id="repeat"> Repetir tras volver</label></div>
 <div class="row"><button class="gold">Planificar</button><button id="preset" type="button" class="light">Preparar suministros</button></div></form>
-<small>La reserva protege la carga. Solo se descuenta al salir. Los portes recurrentes esperan un día tras volver.</small>
+<div id="trips"></div>
 </section>
-<section><h2>Viajes y obras</h2><div id="trips"></div></section>
 </div></div>
 <!-- status -->
 </main><script type="module" src="./ui.mjs"></script></html>
