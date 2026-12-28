@@ -1,3 +1,4 @@
+import {neighbors,observe,interpret,negotiate,decide,visible} from './contact.mjs';
 import {clock,schedule,advance,next} from './clock.mjs';
 import {town,free,give,take,hold,release} from './stock.mjs';
 import {initLearning,lessons,assign,study} from './learning.mjs';
@@ -5,12 +6,13 @@ import {plan,reserve,depart,cancel,travelEvent,build} from './travel.mjs';
 import {day,harvest,outlook} from './economy.mjs';
 
 const goods=['people','food','wood','tools'];
-function initial(){
+function initial(rules){
   const home=initLearning(town(0,'Alba','meadow','home',50,56,150,40));
   const s={clock:clock(),towns:[home],trips:[],nextTrip:1,
     balance:{people:50,food:150,wood:40,tools:0}};
   schedule(s.clock,24,1,'day');
   schedule(s.clock,720,2,'harvest');
+  if(rules===2)neighbors(s);
   return s;
 }
 
@@ -54,10 +56,14 @@ function workshop(s,t){
 function daily(s){
   const ready=new Set(s.towns.filter(t=>t.operational));
   build(s);
+  observe(s);
   for(const t of s.towns){
     let workers=0;
     if(ready.has(t)){
+      const interpreter=interpret(s,t);
+      hold(t,{people:interpreter});
       workers=free(t,'people')-workshop(s,t);
+      release(t,{people:interpreter});
       const {wood,food}=t;
       // The artisan cannot also study during this shift.
       const busy=free(t,'people')-workers;
@@ -79,6 +85,8 @@ function resolve(s,event){
   if(event.kind==='travel'){
     travelEvent(s,event);
     for(const t of s.towns)initLearning(t);
+  }else if(event.kind==='decision'){
+    decide(s,event);
   }else if(event.kind==='day'){
     daily(s);
     schedule(s.clock,24,1,'day');
@@ -99,6 +107,7 @@ function apply(s,a){
       advance(s.clock,h,e=>resolve(s,e));
       break;
     }
+    case 'contact':negotiate(s,a.action);break;
     case 'plan':plan(s,a);break;
     case 'reserve':reserve(s,a.id);break;
     case 'depart':depart(s,a.id);break;
@@ -118,7 +127,10 @@ function apply(s,a){
 }
 
 export function game(file){
-  let state=initial();
+  const saved=file===undefined?undefined:JSON.parse(file);
+  const rules=file===undefined?2:saved?.rules??1;
+  if(![1,2].includes(rules))throw Error('Reglas incompatibles');
+  let state=initial(rules);
   const commands=[];
   function run(seq,command){
     if(!Number.isSafeInteger(seq)||seq<0||seq>commands.length)throw Error('Secuencia inválida');
@@ -134,7 +146,6 @@ export function game(file){
     commands.push(a);
   }
   if(file!==undefined){
-    const saved=JSON.parse(file);
     if(saved?.version!==4||!Array.isArray(saved.commands)||saved.commands.length>50000)
       throw Error('Archivo incompatible');
     saved.commands.forEach((a,i)=>run(i,a));
@@ -142,11 +153,12 @@ export function game(file){
   }
   function view(){
     const snapshot=structuredClone(state);
+    visible(snapshot);
     for(const t of snapshot.towns){
       t.outlook=outlook(t);
       t.lessons=lessons(t);
     }
     return {...snapshot,seq:commands.length};
   }
-  return {run,view,save:()=>JSON.stringify({version:4,commands,state})};
+  return {run,view,save:()=>JSON.stringify({version:4,...(rules===2?{rules}:{}),commands,state})};
 }

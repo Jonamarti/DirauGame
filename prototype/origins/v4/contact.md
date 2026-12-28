@@ -1,0 +1,11 @@
+# Dos comunidades y una ribera · #116 #117 #123 #217
+
+Ensayo civil de cuatro lugares como máximo. Reglas 2 del guardado v4. Las campañas de la primera entrega v4 conservan reglas 1 sin comunidad adicional. La memoria del jugador y la verdad interna son distintas. El archivo local permite reproducir el estado completo y no constituye una frontera de seguridad.
+
+Nara gestiona Nevero con 12 personas, 16 plazas, 30 raciones y 8 haces. Se aplican las mismas jornadas y cosechas. Conserva su identidad al cambiar de autoridad. Antes de recibir noticias, ni la consulta ni el calendario público exponen sus censos, saldos o términos políticos. Desde el primer cierre con presencia en Pinar se observa a un grupo vecino por gestos. Al perder la presencia se interrumpe el contacto y se conserva la experiencia. Los informes son locales, datados y se renuevan cada jornada de presencia. No hay intérpretes iniciales en este par de lenguas. Una persona libre de Alba trabaja tres jornadas de ocho horas para poder conversar. El aprendizaje comienza en la jornada siguiente a la orden, antes del taller y la escuela.
+
+La ribera es un uso compartible de Nevero. El acceso pactado da derecho de paso sin transferir soberanía. Los intentos de imponer exclusividad generan disputa, interrumpen el paso y reducen confianza. La mediación permite volver a negociar. Una propuesta civil tarda dos jornadas completas (48 h). Nara decide al vencimiento según su abastecimiento local, el contacto y la confianza. Un acuerdo aceptado eleva la confianza a 2. Una unión requiere acuerdo y confianza 2. Al aceptar, Nevero pasa a administración común, mantiene su consejo local, habitantes e identidad. Una negativa no cede territorio. La presencia por sí sola no confiere derechos.
+
+El escenario solo modela este par, sin traducción indirecta, combate ni reclamaciones provinciales. Los valores son parámetros sintéticos.
+
+Nara asigna una persona al estudio del fuego al inicio, con las mismas restricciones de trabajo y experiencia que Alba. La respuesta se resuelve en prioridad 3 tras jornadas y cosechas coincidentes. Se rechaza si hay déficit, menos de una ración libre por residente o pérdida de contacto. Una vez integrada, Nevero puede recibir y despachar los mismos portes a pie (posición horaria 24 respecto a Alba).

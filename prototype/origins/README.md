@@ -41,3 +41,5 @@ En la entrada de la vista experimental elige **Jugar a Orígenes v4**. Es una ca
 4. Prioriza Herramientas, espera la difusión y encarga su fabricación en Alba. Elige otros saberes para consultar requisitos y plazos.
 
 [Contratos](v4/README.md) · [Jornada y archivo v4](v4/game.md) · [Saberes](v4/learning.md) · [Viajes](v4/travel.md) · [Economía](v4/economy.md). El archivo de esta campaña usa una única ranura local v4, separada de las importaciones históricas. Los parámetros son de prueba.
+
+Las campañas v4 nuevas incorporan [contacto civil con Nara](v4/contact.md). Mantén presencia en Pinar hasta el cierre diario, dedica una persona de Alba al aprendizaje y negocia el paso. Una unión voluntaria requiere otra decisión del consejo. Los primeros guardados v4 conservan el escenario sin Nara.
