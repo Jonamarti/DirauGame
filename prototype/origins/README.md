@@ -45,3 +45,11 @@ La barra muestra estación, día y hora. 0× pausa, 1× avanza una hora por segu
 [Contratos](v4/README.md) · [Jornada y archivo v4](v4/game.md) · [Saberes](v4/learning.md) · [Viajes](v4/travel.md) · [Economía](v4/economy.md). El archivo de esta campaña usa una única ranura local v4, separada de las importaciones históricas. Los parámetros son de prueba.
 
 Las campañas v4 nuevas incorporan [contacto civil con Nara](v4/contact.md). Mantén presencia en Pinar hasta el cierre diario, dedica una persona de Alba al aprendizaje y negocia el paso. Una unión voluntaria requiere otra decisión del consejo. Los primeros guardados v4 conservan el escenario sin Nara.
+
+## Mapa del mundo de Orígenes v4
+
+En **Región**, pulsa **− Mundo** para alejarte. Hay 25 regiones y 100 emplazamientos. Toca una región para abrir su mapa o elígela en el selector y pulsa **Acercar**. **Alba** devuelve la vista al valle. La escala y la selección no avanzan el reloj. El mapa muestra el relieve, la presencia propia y las rutas activas. Un informe de la comunidad exterior requiere residentes propios en la región.
+
+Para probar un recorrido, abre **Sur**, pulsa **Fundar en Delta**, planifica, reserva y sal. El viaje desde Alba dura 32 h pasando por Runa. Vuelve a Región y pulsa Mundo para seguir la ruta. Avanza un día y salta al próximo evento. Ahora puedes consultar Delta, enviar suministros y observar a la comunidad local. En guardados v4 anteriores, el primer acceso al mundo pide confirmar la ampliación. La ranura guardada solo se sustituye al pulsar Guardar.
+
+[Escenario de escala, reglas y límites](v4/world.md).

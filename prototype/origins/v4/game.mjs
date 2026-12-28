@@ -1,3 +1,4 @@
+import {expand,simulateLocals,reports} from './world.mjs';
 import {neighbors,observe,interpret,negotiate,decide,visible} from './contact.mjs';
 import {clock,schedule,advance,next} from './clock.mjs';
 import {town,free,give,take,hold,release} from './stock.mjs';
@@ -12,7 +13,8 @@ function initial(rules){
     balance:{people:50,food:150,wood:40,tools:0}};
   schedule(s.clock,24,1,'day');
   schedule(s.clock,720,2,'harvest');
-  if(rules===2)neighbors(s);
+  if(rules>=2)neighbors(s);
+  if(rules===3)expand(s);
   return s;
 }
 
@@ -89,8 +91,10 @@ function resolve(s,event){
     decide(s,event);
   }else if(event.kind==='day'){
     daily(s);
+    simulateLocals(s,false);
     schedule(s.clock,24,1,'day');
   }else if(event.kind==='harvest'){
+    simulateLocals(s,true);
     for(const t of s.towns)s.balance.food+=harvest(t).food;
     schedule(s.clock,720,2,'harvest');
   }else throw Error('Evento desconocido');
@@ -107,6 +111,7 @@ function apply(s,a){
       advance(s.clock,h,e=>resolve(s,e));
       break;
     }
+    case 'expand':expand(s);break;
     case 'contact':negotiate(s,a.action);break;
     case 'plan':plan(s,a);break;
     case 'reserve':reserve(s,a.id);break;
@@ -128,8 +133,8 @@ function apply(s,a){
 
 export function game(file){
   const saved=file===undefined?undefined:JSON.parse(file);
-  const rules=file===undefined?2:saved?.rules??1;
-  if(![1,2].includes(rules))throw Error('Reglas incompatibles');
+  const rules=file===undefined?3:saved?.rules??1;
+  if(![1,2,3].includes(rules))throw Error('Reglas incompatibles');
   let state=initial(rules);
   const commands=[];
   function run(seq,command){
@@ -152,7 +157,9 @@ export function game(file){
     if(JSON.stringify(state)!==JSON.stringify(saved.state))throw Error('El archivo no coincide con la reproducción');
   }
   function view(){
-    const snapshot=structuredClone(state);
+    const {locals,...playable}=state;
+    const snapshot=structuredClone(playable);
+    if(locals)snapshot.reports=reports(state);
     visible(snapshot);
     for(const t of snapshot.towns){
       t.outlook=outlook(t);
@@ -160,5 +167,5 @@ export function game(file){
     }
     return {...snapshot,seq:commands.length};
   }
-  return {run,view,save:()=>JSON.stringify({version:4,...(rules===2?{rules}:{}),commands,state})};
+  return {run,view,save:()=>JSON.stringify({version:4,...(rules>=2?{rules}:{}),commands,state})};
 }

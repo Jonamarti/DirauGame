@@ -26,7 +26,17 @@ nav button[aria-selected=true]{background:var(--ink);color:#fff}
 .panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .inside,article,form,#relations{display:grid;gap:14px}#detail,.inside{padding:20px}
 #map{display:block;width:100%;height:auto;background:#becb91}
-#map [data-place]{cursor:pointer;outline:none}
+#map [data-place],#map [data-region],#map [data-territory]{cursor:pointer;outline:none}
+#map [data-territory].selected{fill:#f4cd76}
+#map [data-territory]:hover{fill:#fff0ac}
+#map [data-region]:hover,#map [data-region]:focus-visible{stroke:#313f30;stroke-width:4}
+#map[data-area=world]{max-height:none;background:#548e96}
+#scale{padding:7px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#scale button,#scale select{font-size:14px;padding:6px 10px}
+#scale b{font:20px Georgia}
+#summary{display:grid;gap:10px}
+#summary button{min-height:40px}
+@media(max-width:400px){#scale{padding:6px}#scale b{font-size:17px}#scale button,#scale select{font-size:13px;padding:6px}}
 #map [data-place]:focus-visible rect,#map [data-place]:hover rect{stroke:white;stroke-width:4}
 #map text{pointer-events:none}
 #legend{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:6px;font-size:13px}
@@ -97,8 +107,10 @@ h2{font-size:23px}.inside,article,form,#relations,#detail article{gap:9px}
 <div id="notice" role="status"></div>
 <div id="workspace" role="tabpanel">
 <div id="left" class="panel">
-<section id="region"><svg id="map" viewBox="0 0 800 520" aria-label="Mapa del valle"></svg>
-<div id="legend"><b>Las sendas del valle</b><span id="total"></span></div></section>
+<section id="region">
+<div id="scale"><button id="zoom">− Mundo</button><b id="area-name"></b><button id="home" class="light">⌂ Alba</button></div>
+<svg id="map" viewBox="0 0 800 520" aria-label="Mapa del valle"></svg>
+<div id="legend"><b id="map-title">Las sendas del valle</b><span id="total"></span></div></section>
 <section class="inside" id="tree-panel" hidden>
 <div class="line"><h2>Árbol tecnológico</h2><select id="where" aria-label="Lugar de estudio"></select></div>
 <div id="tree"></div>
@@ -106,6 +118,7 @@ h2{font-size:23px}.inside,article,form,#relations,#detail article{gap:9px}
 </section>
 </div>
 <div class="panel" id="detail">
+<section id="summary" hidden></section>
 <section id="towns"></section>
 <section id="relations" hidden></section>
 <section id="technology" hidden>
@@ -116,6 +129,7 @@ h2{font-size:23px}.inside,article,form,#relations,#detail article{gap:9px}
 <section id="travel" hidden>
 <div class="line"><h2>Viajes</h2><button id="travel-mode" class="light"></button></div>
 <form id="route" style="margin-top:12px">
+<label id="arrival-label">Región de destino<select id="arrival"></select></label>
 <div class="pair"><label>Origen <select id="from"></select></label><label>Destino <select id="to"></select></label></div>
 <div class="loads">
 <label>Personas<input required id="people" type="number" min="1" value="4"></label>

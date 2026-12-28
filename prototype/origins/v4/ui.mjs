@@ -1,12 +1,14 @@
 import {capacityFor} from './travel.mjs';
 import {game} from './game.mjs';
 import {driver} from './clock.mjs';
-import {names,paintMap,paintTree} from './atlas.mjs';
+import {sites,regions,duration} from './world.mjs';
+import {names,paintMap,paintTree,paintWorld} from './atlas.mjs';
 const $=id=>document.getElementById(id);
 const labels={planned:'Planificación',reserved:'Reserva',outbound:'En camino',arrived:'Llegada',
   recognition:'Reconocimiento',camp:'Campamento provisional',building:'Construcción',operational:'Operativo',
   returning:'Regreso',waiting:'Espera',completed:'Completado',cancelled:'Cancelado'};
 const key='dirau.origins.v4';
+let world=false;
 let campaign=game(),state,tab='region',place=0,node=0,planning=true;
 const tabs=[...document.querySelectorAll('[data-tab]')];
 const speed=driver(()=>order({type:'advance',hours:1}),setTimeout,clearTimeout);
@@ -40,8 +42,15 @@ function button(label,type,id,item=''){
 function village(t){
   const pending=state.trips.find(p=>p.to===place&&['planned','reserved','outbound'].includes(p.phase));
   if(!t&&pending)return trip(pending);
-  if(!t)return '<article><div class="kicker">'+(place===1?'Bosque':'Pradera')+'</div><h2>'+names[place]+'</h2>'+
-    '<p>'+(place===1?'Abundan los haces de madera. Necesitarás suministros de comida.':'Tierra de cultivo. Lleva madera para construir el refugio.')+'</p>'+
+  if(sites[place].independent){
+    const info=state.reports.find(r=>r.id===place);
+    return '<article><h2>'+names[place]+'</h2><p>Comunidad independiente</p><p>'+
+      (info?info.people+' habitantes · hora '+info.at:'Sin informe reciente')+'</p></article>';
+  }
+  const forest=sites[place].terrain==='forest';
+  if(!t)return '<article><div class="kicker">'+(forest?'Bosque':'Pradera')+'</div><h2>'+names[place]+'</h2>'+
+    '<p>'+(forest?'Abundan los haces de madera. Necesitarás suministros de comida.':'Tierra de cultivo. Lleva madera para construir el refugio.')+'</p>'+
+    '<small>Desde Alba · '+duration(0,place)+' h a pie</small>'+
     '<button data-send="'+place+'">Fundar en '+names[place]+'</button></article>';
   const job=t.job;
   const status=t.abandoned?'Abandonado':t.operational?'Operativo':'En fundación';
@@ -86,7 +95,8 @@ function school(){
   $('stop').hidden=!l.assigned;
 }
 function capacity(){
-  $('capacity').textContent='A pie · '+['food','wood','tools'].reduce((n,k)=>n+Number($(k).value),0)+' / '+capacityFor(Number($('people').value))+' unidades';
+  const from=Number($('from').value),to=Number($('to').value);
+  $('capacity').textContent='A pie · '+duration(from,to)+' h · '+['food','wood','tools'].reduce((n,k)=>n+Number($(k).value),0)+' / '+capacityFor(Number($('people').value))+' unidades';
 }
 function relations(c){
   const panel=$('relations');
@@ -101,6 +111,31 @@ function relations(c){
     '<p>Control · '+c.control+'<br>Soberanía · '+c.sovereignty+'<br>Paso · '+(c.pass?'compartido':'sin acuerdo')+'</p>'+
     (c.pending?'<p>Respuesta en '+(c.pending.at-state.clock.now)+' h</p>':
       c.present&&c.sovereignty==='Nara'?'<div class="row">'+buttons+'</div>':'');
+}
+function focusRegion(id){
+  const first=state.towns.find(t=>sites[t.id].region===id&&t.people);
+  place=first?.id??id*4;
+}
+function overview(){
+  const r=regions[sites[place].region];
+  const home=state.towns.filter(t=>sites[t.id].region===r.id&&t.people);
+  const links=state.trips.filter(p=>p.cargo&&[sites[p.from].region,sites[p.to].region].includes(r.id));
+  const other=state.reports?.find(info=>info.region===r.id);
+  const summary=$('summary');
+  if(!summary.childElementCount){
+    summary.innerHTML='<div class="kicker">Atlas · '+regions.length+' regiones</div>'+
+      '<select aria-label="Región del mundo" id="browse"></select><div id="survey"></div><button id="enter">Acercar</button>';
+    choices('browse',regions);
+    $('browse').onchange=()=>{focusRegion(+$('browse').value);render()};
+    $('enter').onclick=()=>{world=false;render()};
+  }
+  $('browse').value=r.id;
+  $('survey').innerHTML='<b>'+r.biome+'</b><p>'+(home.length?home.map(t=>t.name+' · '+t.people+' habitantes').join('<br>'):
+    'Sin asentamientos propios · '+duration(0,r.id*4)+' h a pie desde Alba')+'</p>'+
+    (other?'<p>'+names[other.id]+' · '+other.people+' residentes independientes</p>':'')+
+    (links.length?'<p>'+links.length+' viajes en curso</p>':'')+
+    '<small>El punto verde indica presencia propia. Las líneas discontinuas muestran viajes entre regiones.</small>';
+  $('enter').textContent='Acercar a '+r.name;
 }
 function render(){
   state=campaign.view();
@@ -117,15 +152,31 @@ function render(){
   }
   $('region').hidden=tab==='tech';
   $('tree-panel').hidden=tab!=='tech';
-  $('towns').hidden=tab!=='region';
+  $('towns').hidden=tab!=='region'||world;
+  $('summary').hidden=tab!=='region'||!world;
+  $('scale').hidden=tab!=='region';
   $('travel').hidden=tab!=='travel';
   $('technology').hidden=tab!=='tech';
   $('relations').hidden=tab!=='contact';
   const towns=state.towns.filter(t=>t.operational);
   choices('from',towns);
   choices('where',towns);
-  choices('to',names.map((name,id)=>({name,id})).filter(t=>t.id!==Number($('from').value)&&(t.id!==3||towns.some(a=>a.id===3))));
+  const area=regions[sites[place].region];
+  choices('arrival',state.reports?regions:[regions[0]]);
+  $('arrival-label').hidden=!state.reports;
+  choices('to',sites.filter(t=>t.region===+$('arrival').value&&!t.independent&&t.id!==+$('from').value&&
+    (t.id!==3||towns.some(a=>a.id===3))));
   if(tab==='tech'){school();return}
+  $('zoom').textContent=world?'+ Región':'− Mundo';
+  $('home').hidden=!area.id&&!world;
+  $('area-name').textContent=world?'Mundo':area.name;
+  $('map-title').textContent=world?regions.length+' regiones':area.id?area.biome:'Las sendas del valle';
+  $('map').setAttribute('aria-label',world?'Mapa del mundo':'Mapa de '+area.name);
+  if(world){
+    paintWorld($('map'),state,area.id);
+    overview();
+    return;
+  }
   paintMap($('map'),state,place);
   if(tab==='region'){
     const t=state.towns.find(t=>t.id===place);
@@ -144,7 +195,7 @@ function render(){
   }
 }
 function selectTab(name){
-  tab=name;
+  tab=name;world=false;
   if(tab==='travel')planning=!state.trips.length;
   if(tab==='tech'&&state.towns.some(t=>t.id===place&&t.operational))$('where').value=place;
   report('');
@@ -155,17 +206,30 @@ function pickPlace(id){
   selectTab(id===3&&!state.towns.some(t=>t.id===id)?'contact':'region');
 }
 function prepare(id){
-  tab='travel';planning=true;
+  tab='travel';planning=true;world=false;
+  $('arrival').value=sites[id].region;
   $('from').value=0;
   render();
   if(id)$('to').value=id;
   else $('to').selectedIndex=0;
   const supply=state.towns.some(t=>t.id===Number($('to').value));
-  const goods=supply?{people:2,food:12,wood:4}:{people:4,food:22,wood:10};
+  const meadow=sites[+$('to').value].terrain==='meadow';
+  const goods=supply?{people:2,food:12,wood:4}:meadow?{people:4,food:16,wood:16}:{people:4,food:22,wood:10};
   for(const [k,v] of Object.entries({...goods,tools:0,backWood:0}))$(k).value=v;
   $('repeat').checked=false;
   capacity();
 }
+$('zoom').onclick=()=>{
+  if(!state.reports){
+    if(!confirm('¿Ampliar esta partida del valle a 25 regiones? Se mantendrán las órdenes anteriores.'))return;
+    order({type:'expand'});
+    if(!state.reports)return;
+  }
+  world=!world;
+  render();
+};
+$('home').onclick=()=>pickPlace(0);
+$('arrival').onchange=render;
 $('travel-mode').onclick=()=>{planning=!planning;render()};
 $('route').oninput=capacity;
 $('from').onchange=render;
@@ -189,6 +253,9 @@ $('speed').onchange=e=>rate(Number(e.target.value));
 document.onvisibilitychange=()=>{if(document.hidden)pause()};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')$('file').open=false;
+  if(e.target.matches('[data-region]')&&['Enter',' '].includes(e.key)){
+    e.preventDefault();focusRegion(+e.target.dataset.region);selectTab('region');$('zoom').focus();
+  }
   if(e.target.matches('[data-place]')&&['Enter',' '].includes(e.key)){
     e.preventDefault();pickPlace(+e.target.dataset.place);
   }
@@ -201,6 +268,8 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('click',e=>{
   if(!e.target.closest('#file')||e.target.matches('#file button'))$('file').open=false;
   const d=e.target.dataset;
+  const area=d.region??d.territory;
+  if(area!==undefined){focusRegion(+area);selectTab('region')}
   if(d.tab&&d.tab!==tab)selectTab(d.tab);
   if(d.rate!==undefined)rate(+d.rate);
   if(d.node!==undefined){node=+d.node;school()}
