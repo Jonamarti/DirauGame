@@ -13,8 +13,8 @@
   .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
   @media(min-width:46rem){.layout{grid-template-columns:1fr 1fr}}
   svg{display:block;width:100%;height:auto;background:#e7f2ef;border-radius:.75rem}
-  .province{stroke:#203d40;stroke-width:2;stroke-linejoin:round;cursor:pointer;fill:#a4c7a2}
-  .province.selected{fill:#4a8f69;stroke:#0a2e2f;stroke-width:5}
+  .province{stroke:#203d40;stroke-width:1;stroke-linejoin:round;cursor:pointer;fill:#a4c7a2}
+  .province.selected{fill:#4a8f69;stroke:#0a2e2f;stroke-width:2.5}
   .map-label{pointer-events:none;fill:#132c30;font-weight:800;font-size:11px;text-anchor:middle}
   .map-label.on-dark{fill:#10252a;paint-order:stroke;stroke:#e7f2ef;stroke-width:2.5px}
   fieldset{padding:0;margin:.9rem 0 0;border:0;min-width:0}legend{font-weight:700;margin-bottom:.3rem}
@@ -131,7 +131,7 @@
 <section class="panel" id="world-panel" role="tabpanel" aria-labelledby="world-tab" hidden>
   <span class="tag">Vista regional · Geografía ficticia</span>
   <h2>Mapa del mundo</h2>
-  <svg viewBox="0 0 640 284" role="img" aria-label="DIRAU entre dos territorios vecinos sin simulación">
+  <div id="reference-world"><svg viewBox="0 0 640 284" role="img" aria-label="DIRAU entre dos territorios vecinos sin simulación">
     <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#9bbebf" fill="none"/></pattern></defs>
     <rect width="640" height="284" fill="#c6e2e3"/><rect width="640" height="284" fill="url(#grid)"/>
     <g fill="#e1cfaa" stroke="#997e56" stroke-width="2">
@@ -146,7 +146,7 @@
     </g>
   </svg>
   <p>Oria y Lume sirven de referencia geográfica. Solo DIRAU tiene datos provinciales.</p>
-  <button data-go="game">Explorar DIRAU</button>
+  <button data-go="game">Explorar DIRAU</button></div><div id="campaign-world" hidden></div>
 </section>
 <div class="layout" id="game-panel" hidden role="tabpanel" aria-labelledby="game-tab">
   <section class="panel" aria-labelledby="map-title">
@@ -158,11 +158,19 @@
     <svg viewBox="0 0 350 230" role="img" aria-labelledby="svg-title svg-desc">
       <title id="svg-title">Mapa ficticio de cinco provincias</title>
       <desc id="svg-desc">Alto, Bosque, Ría, Valle y Costa. Usa la lista de provincias si navegas con teclado o lector de pantalla.</desc>
-      <path class="province" data-province="alto" d="M56 33 131 25 176 54 154 102 98 99 50 76Z"/>
-      <path class="province" data-province="bosque" d="M176 54 223 31 293 48 314 91 261 117 210 103 154 102Z"/>
-      <path class="province" data-province="ria" d="M50 76 98 99 154 102 147 147 106 164 51 142 30 111Z"/>
-      <path class="province" data-province="valle" d="M154 102 210 103 261 117 252 153 212 187 147 147Z"/>
-      <path class="province" data-province="costa" d="M51 142 106 164 147 147 212 187 252 153 287 168 270 193 215 214 126 210 76 183Z"/>
+      <path class="province" data-province="alto" d="M50,76 44,69 52,59 49,53 59,48 54,42 57,34 68,36 79,23 87,26 96,18 105,20 112,14 129,21 133,29 143,28 149,35 159,35 162,42 172,44 176,54 171,59 172,67 160,74 161,82 155,86 157,92 154,102 144,103 135,97 119,100 113,96 98,99 91,94 83,85 69,86 63,79 50,76Z"/>
+      <path class="province" data-province="bosque" d="M176,54 185,45 198,44 197,35 210,35 224,23 233,28 245,22 251,30 265,33 272,41 284,38 300,47 295,56 306,62 303,68 315,76 311,85 320,88 315,98 300,97 293,105 277,104 271,113 261,117 250,116 242,109 229,110 219,101 210,103 201,99 193,96 178,102 169,99 154,102 157,92 155,86 161,82 160,74 172,67 171,59 176,54Z"/>
+      <path class="province" data-province="ria" d="M50,76 63,79 69,86 83,85 91,94 98,99 113,96 119,100 135,97 144,103 154,102 146,112 150,119 143,126 144,134 139,140 147,147 138,149 128,156 118,155 106,164 93,158 85,151 73,151 67,144 51,142 40,143 35,135 47,133 54,127 45,125 37,130 28,122 31,113 21,108 33,99 42,103 50,99 39,94 39,87 48,88Z"/>
+      <path class="province" data-province="valle" d="M154,102 169,99 178,102 193,96 201,99 210,103 219,101 229,110 242,109 250,116 261,117 269,124 260,131 267,138 259,150 252,153 242,160 235,172 220,176 212,187 197,177 193,169 182,169 175,157 168,159 157,151 147,147 139,140 144,134 143,126 150,119 146,112 154,102Z"/>
+      <path class="province" data-province="costa" d="M51,142 67,144 73,151 85,151 93,158 106,164 118,155 128,156 138,149 147,147 157,151 168,159 175,157 182,169 193,169 197,177 212,187 220,176 235,172 242,160 252,153 266,148 271,156 285,157 292,166 286,171 295,183 284,185 279,198 266,196 253,205 246,201 231,213 220,210 210,217 194,213 179,218 166,212 151,214 140,206 128,213 121,205 109,207 103,197 96,202 92,191 82,195 75,180 63,178 64,168 54,162 58,156 47,152Z"/>
+      <g id="land-detail" pointer-events="none" aria-hidden="true">
+        <path d="M75 26L91 56 106 64 115 83 119 100 M245 25L241 45 234 59 243 78 231 91 229 110 M83 85L87 105 93 118 88 135 93 158 M201 99L190 121 201 138 190 152 193 169 M157 151L154 170 166 188 166 212" stroke="#483e31" fill="none" stroke-dasharray="2 2" stroke-width=".8"/>
+        <g fill="none" stroke="#357582" stroke-linecap="round">
+          <path stroke-width="2.6" d="M234 49Q219 57 222 72T205 92Q200 107 181 110T150 119Q134 120 125 130T96 138Q73 130 54 127"/>
+          <path stroke-width="1.4" d="M117 37Q120 51 130 55T139 82Q133 94 150 119M277 78Q259 79 242 72L222 72M206 150L189 132Q163 130 150 119"/>
+        </g>
+        <path fill="none" stroke="#f8e6bb" stroke-width="1.5" stroke-dasharray="3 1" d="M66 116L98 99 138 80 165 82 206 71 264 64M66 116L112 129 163 139 222 130 244 160 235 190 173 190 120 176 91 157Z"/>
+      </g>
       <g class="map-label" aria-hidden="true">
         <text x="111" y="65">Alto</text><text x="233" y="77">Bosque</text><text x="93" y="130">Ría</text><text x="197" y="140">Valle</text><text x="155" y="185">Costa</text>
       </g>
