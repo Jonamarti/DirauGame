@@ -770,3 +770,4 @@ test('Orígenes starts in one village, discovers Nara, sends settlers and keeps 
   }finally{await b.close()}
 });
 import '../origins/v4/browser.mjs';
+import '../origins/continuo/browser.mjs';

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f2e7">
+  <title>Mundo continuo · Dirau</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./ui.mjs"></script>
+</head>
+<body>
+  <!-- status -->
+  <header class="masthead">
+    <div class="brand"><svg viewBox="0 0 32 32" width="31" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 3v26M3 16h26M16 7l4 9-4 9-4-9Z"/></svg><span>DIRAU</span></div>
+    <a class="back" href="../v4/index.html">← Volver a Orígenes v4</a>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">ORÍGENES · ATLAS EXPERIMENTAL</p>
+        <h1 id="title">Mundo continuo</h1>
+        <p class="lede">Explora el terreno, funda campamentos y abre rutas de suministro.</p>
+      </div>
+      <form id="seed-form" class="seed">
+        <label for="seed">Semilla del mundo</label>
+        <div class="control-row">
+          <input id="seed" name="seed" maxlength="64" required spellcheck="false">
+          <button type="submit" class="quiet">Generar</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="workbench">
+      <section class="atlas panel" aria-labelledby="map-title">
+        <header class="section-head map-head">
+          <div><p class="eyebrow">ATLAS</p><h2 id="map-title">Carta del territorio</h2></div>
+          <div class="map-tools">
+            <label class="sr-only" for="region">Región</label>
+            <select id="region"><option value="">Todas las regiones</option></select>
+            <label class="sr-only" for="layer">Capa del mapa</label>
+            <select id="layer">
+              <option value="terrain">Relieve</option>
+              <option value="score">Aptitud</option>
+              <option value="copper">Cobre</option>
+            </select>
+          </div>
+        </header>
+        <div class="map-frame">
+          <canvas id="map" aria-label="Mapa del territorio. Usa las flechas para cambiar de celda y los botones para ajustar la vista." tabindex="0"></canvas>
+          <div class="map-nav" aria-label="Navegación del mapa">
+            <button id="zoom-in" type="button" aria-label="Acercar">+</button>
+            <button id="zoom-out" type="button" aria-label="Alejar">−</button>
+            <button id="map-home" type="button" aria-label="Vista general">⌂</button>
+          </div>
+        </div>
+        <footer class="map-foot">
+          <div id="legend" class="legend" aria-label="Leyenda"></div>
+          <form id="coordinates-form" class="coordinates">
+            <label for="coord-x">X</label><input id="coord-x" type="number" min="1" required>
+            <label for="coord-y">Y</label><input id="coord-y" type="number" min="1" required>
+            <button type="submit" class="quiet small">Ir a celda</button>
+          </form>
+          <span id="map-count"></span>
+        </footer>
+      </section>
+
+      <aside class="panel site-panel" aria-labelledby="site-title">
+        <header class="section-head">
+          <div><p class="eyebrow">INSPECCIÓN</p><h2 id="site-title">Emplazamiento</h2></div>
+          <button id="inspect-region" class="quiet small" type="button" hidden>Ver centro</button>
+        </header>
+        <div id="site"></div>
+        <form id="camp-form" class="camp-form">
+          <label for="camp-name">Nombre del campamento <span class="optional">(opcional)</span></label>
+          <input id="camp-name" maxlength="40" placeholder="Campamento">
+          <button type="submit" id="found-camp" class="primary">Fundar campamento</button>
+        </form>
+      </aside>
+
+      <section class="panel settlement-panel" aria-labelledby="camps-title">
+        <header class="section-head">
+          <div><p class="eyebrow" id="turn-label">TURNO 1</p><h2 id="camps-title">Campamentos</h2></div>
+          <button id="turn" type="button" class="primary">Avanzar turno →</button>
+        </header>
+        <div id="camps" class="panel-content"></div>
+      </section>
+
+      <section class="panel logistics-panel" aria-labelledby="routes-title">
+        <header class="section-head">
+          <div><p class="eyebrow">LOGÍSTICA</p><h2 id="routes-title">Rutas de suministro</h2></div>
+        </header>
+        <div class="panel-content">
+          <form id="route-form" class="route-form" hidden>
+            <div class="field"><label for="route-from">Origen</label><select required id="route-from"></select></div>
+            <div class="field"><label for="route-to">Destino</label><select required id="route-to"></select></div>
+            <div class="field"><label for="route-good">Recurso</label><select id="route-good"></select></div>
+            <div class="field"><label for="route-amount">Unidades por turno</label><input id="route-amount" type="number" min="1" max="99" value="8" required></div>
+            <button type="submit" class="quiet route-submit">Programar envío</button>
+          </form>
+          <div id="routes"></div>
+        </div>
+      </section>
+
+      <section class="panel log-panel" aria-labelledby="log-title">
+        <header class="section-head">
+          <div><p class="eyebrow">REGISTRO</p><h2 id="log-title">Cuaderno de campo</h2></div>
+        </header>
+        <div id="events" class="panel-content"></div>
+      </section>
+    </div>
+    <footer class="page-foot"><span>DIRAU · Orígenes</span><span id="save-status">Guardado en este navegador</span></footer>
+    <p id="feedback" class="feedback" role="status"></p>
+  </main>
+
+  <dialog id="seed-dialog">
+    <h2>Cambiar de semilla</h2>
+    <p>Generar otro mundo sustituirá esta partida y sus campamentos.</p>
+    <form method="dialog" class="control-row">
+      <button value="cancel" class="quiet" autofocus>Cancelar</button>
+      <button value="generate" class="primary">Generar otro mundo</button>
+    </form>
+  </dialog>
+</body>
+</html>

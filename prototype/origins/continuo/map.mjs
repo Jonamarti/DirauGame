@@ -1,0 +1,533 @@
+const palette = {
+  'Valle fluvial': [167, 162, 108],
+  Bosque: [100, 133, 100],
+  Montaña: [153, 144, 130],
+  Costa: [186, 168, 126],
+  Estepa: [180, 161, 112],
+  Llanura: [169, 166, 112],
+};
+const highRock = [194, 183, 166];
+const seaDeep = [30, 65, 73];
+const seaShallow = [64, 106, 109];
+const scoreLow = [140, 79, 60];
+const scoreHigh = [104, 151, 92];
+const copperLow = [102, 111, 106];
+const copperHigh = [232, 139, 66];
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const mix = (a, b, t) => a + (b - a) * t;
+const isLand = (cell) => cell != null && cell.biome !== 'Mar';
+
+function noise(x, y) {
+  let bits = Math.imul(x + 17, 374761393) + Math.imul(y + 83, 668265263);
+  bits = Math.imul(bits ^ (bits >>> 13), 1274126177);
+  return ((bits ^ (bits >>> 16)) >>> 0) / 4294967295;
+}
+
+function prepare(world) {
+  const { width, height, cells } = world;
+  const land = Uint8Array.from(cells, (cell) => Number(isLand(cell)));
+  const depth = Float32Array.from(land, (value) => value ? 0 : 80);
+  const relief = new Float32Array(cells.length);
+  const colors = new Uint8Array(cells.length * 3);
+  const trees = [];
+  const coast = new Path2D();
+  const border = new Path2D();
+  const contours = new Path2D();
+  const streams = [];
+  const cellById = new Map(cells.map((cell) => [cell.id, cell]));
+  const at = (x, y) => cells[clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1)];
+
+  // Two sweeps approximate distance to the shoreline in grid units.
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (x > 0) depth[i] = Math.min(depth[i], depth[i - 1] + 1);
+      if (y > 0) depth[i] = Math.min(depth[i], depth[i - width] + 1);
+      if (x > 0 && y > 0) depth[i] = Math.min(depth[i], depth[i - width - 1] + Math.SQRT2);
+      if (x + 1 < width && y > 0) depth[i] = Math.min(depth[i], depth[i - width + 1] + Math.SQRT2);
+    }
+  }
+  for (let y = height - 1; y >= 0; y--) {
+    for (let x = width - 1; x >= 0; x--) {
+      const i = y * width + x;
+      if (x + 1 < width) depth[i] = Math.min(depth[i], depth[i + 1] + 1);
+      if (y + 1 < height) depth[i] = Math.min(depth[i], depth[i + width] + 1);
+      if (x + 1 < width && y + 1 < height) depth[i] = Math.min(depth[i], depth[i + width + 1] + Math.SQRT2);
+      if (x > 0 && y + 1 < height) depth[i] = Math.min(depth[i], depth[i + width - 1] + Math.SQRT2);
+    }
+  }
+
+  for (const cell of cells) {
+    const { x, y, elevation } = cell;
+    const i = y * width + x;
+    if (land[i]) {
+      const dx = at(x + 1, y).elevation - at(x - 1, y).elevation;
+      const dy = at(x, y + 1).elevation - at(x, y - 1).elevation;
+      relief[i] = 15 * Math.tanh((dx + dy) / 13) + 10 * Math.tanh((dx + dy) / 37);
+      const rock = clamp((elevation - 59) / 51, 0, 0.62);
+      const base = palette[cell.biome] ?? palette.Llanura;
+      for (let c = 0; c < 3; c++) colors[i * 3 + c] = mix(base[c], highRock[c], rock);
+      if (cell.biome === 'Bosque' && noise(x, y) > 0.77) {
+        trees.push([x + 0.2 + 0.58 * noise(x + 3, y), y + 0.2 + 0.58 * noise(x, y + 9)]);
+      }
+    }
+
+    if (x === width - 1 || y === height - 1) continue;
+    const corners = [cell, at(x + 1, y), at(x + 1, y + 1), at(x, y + 1)];
+    const points = [[x + 0.5, y + 0.5], [x + 1.5, y + 0.5], [x + 1.5, y + 1.5], [x + 0.5, y + 1.5]];
+    const crossings = [];
+    for (let edge = 0; edge < 4; edge++) {
+      const next = (edge + 1) % 4;
+      const a = corners[edge];
+      const b = corners[next];
+      const point = [(points[edge][0] + points[next][0]) / 2, (points[edge][1] + points[next][1]) / 2];
+      if (isLand(a) !== isLand(b)) crossings.push(point);
+      if ((edge === 0 || edge === 3) && isLand(a) && isLand(b) && a.region !== b.region) {
+        const [px, py] = point;
+        border.moveTo(px - (edge === 3 ? 0.5 : 0), py - (edge === 0 ? 0.5 : 0));
+        border.lineTo(px + (edge === 3 ? 0.5 : 0), py + (edge === 0 ? 0.5 : 0));
+      }
+    }
+    for (let j = 0; j < crossings.length; j += 2) {
+      coast.moveTo(...crossings[j]);
+      coast.lineTo(...crossings[j + 1]);
+    }
+
+    if (corners.every(isLand)) {
+      const elevations = corners.map((corner) => corner.elevation);
+      const minimum = Math.min(...elevations);
+      const maximum = Math.max(...elevations);
+      for (let level = Math.max(10, Math.ceil(minimum / 10) * 10); level < maximum; level += 10) {
+        const intersections = [];
+        for (let edge = 0; edge < 4; edge++) {
+          const next = (edge + 1) % 4;
+          const a = elevations[edge];
+          const b = elevations[next];
+          if ((a <= level) === (b <= level)) continue;
+          const t = (level - a) / (b - a);
+          intersections.push([mix(points[edge][0], points[next][0], t), mix(points[edge][1], points[next][1], t)]);
+        }
+        for (let j = 0; j + 1 < intersections.length; j += 2) {
+          contours.moveTo(...intersections[j]);
+          contours.lineTo(...intersections[j + 1]);
+        }
+      }
+    }
+  }
+
+  for (const cell of cells) {
+    if (!isLand(cell) || !cell.river) continue;
+    const other = cellById.get(cell.riverTo);
+    const x = cell.x + 0.5, y = cell.y + 0.5;
+    const endX = other ? other.x + 0.5 : x + 0.34;
+    const endY = other ? other.y + 0.5 : y - 0.32;
+    const turn = (noise(cell.x, cell.y) - 0.5) * 0.5;
+    const path = new Path2D();
+    path.moveTo(x, y);
+    path.quadraticCurveTo((x + endX) / 2 + turn, (y + endY) / 2 - turn, endX, endY);
+    streams.push({ path, width: 0.15 + 0.22 * (1 - cell.elevation / 100) });
+  }
+  return { land, depth, relief, colors, coast, border, contours, streams, trees, cellById };
+}
+
+function terrainImage(world, data, layer) {
+  const density = 6;
+  const raster = document.createElement('canvas');
+  raster.width = world.width * density;
+  raster.height = world.height * density;
+  const context = raster.getContext('2d');
+  const image = context.createImageData(raster.width, raster.height);
+  const { width, height, cells } = world;
+  const { land, depth, relief, colors } = data;
+  for (let y = 0; y < raster.height; y++) {
+    const gy = clamp((y + 0.5) / density - 0.5, 0, height - 1);
+    const top = Math.floor(gy);
+    const bottom = Math.min(height - 1, top + 1);
+    for (let x = 0; x < raster.width; x++) {
+      const gx = clamp((x + 0.5) / density - 0.5, 0, width - 1);
+      const left = Math.floor(gx);
+      const right = Math.min(width - 1, left + 1);
+      const a = top * width + left, b = top * width + right;
+      const c = bottom * width + left, d = bottom * width + right;
+      const u = gx - left, v = gy - top;
+      const wa = (1 - u) * (1 - v), wb = u * (1 - v), wc = (1 - u) * v, wd = u * v;
+      const la = wa * land[a], lb = wb * land[b], lc = wc * land[c], ld = wd * land[d];
+      const coverage = la + lb + lc + ld;
+      const i = (y * raster.width + x) * 4;
+      const grain = (noise(x, y) - 0.5) * 11 + (noise(x >> 2, y >> 2) - 0.5) * 5;
+      if (coverage >= 0.5) {
+        const shade = (la * relief[a] + lb * relief[b] + lc * relief[c] + ld * relief[d]) / coverage;
+        const edge = clamp((1 - coverage) * 20, 0, 9);
+        let value = 0;
+        if (layer === 'score' || layer === 'copper') {
+          value = (la * cells[a][layer] + lb * cells[b][layer] + lc * cells[c][layer] + ld * cells[d][layer]) / (100 * coverage);
+        }
+        for (let k = 0; k < 3; k++) {
+          const tint = (la * colors[a * 3 + k] + lb * colors[b * 3 + k] + lc * colors[c * 3 + k] + ld * colors[d * 3 + k]) / coverage;
+          let tone = tint;
+          if (layer === 'score') tone = mix(tint, mix(scoreLow[k], scoreHigh[k], value), 0.8);
+          if (layer === 'copper') tone = mix(tint, mix(copperLow[k], copperHigh[k], value), 0.75);
+          image.data[i + k] = tone + shade + grain + edge;
+        }
+      } else {
+        const distance = wa * depth[a] + wb * depth[b] + wc * depth[c] + wd * depth[d];
+        const shelf = Math.exp(-distance / 4.8);
+        const bands = distance < 16 ? 1.25 * Math.cos(distance * 2.95) : 0;
+        const variation = 1.9 * Math.sin(gx * 0.15 + gy * 0.085) + 1.2 * Math.cos(gy * 0.31);
+        for (let k = 0; k < 3; k++) {
+          image.data[i + k] = mix(seaDeep[k], seaShallow[k], shelf) + grain * 0.56 + bands + variation;
+        }
+      }
+      image.data[i + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return raster;
+}
+
+export function createMap(canvas, onSelect) {
+  const ctx = canvas.getContext('2d');
+  const camera = { x: 0, y: 0, zoom: 1 };
+  const labels = [];
+  const rasters = new Map();
+  const pointers = new Map();
+  let world, terrain, selectedId, width, height, ratio, fit, pending;
+  let camps = [];
+  let roads = [];
+  let activeLayer = 'terrain';
+  let moved = false;
+  let down;
+  canvas.style.touchAction = 'none';
+  canvas.style.cursor = 'grab';
+
+  function measure() {
+    const bounds = canvas.getBoundingClientRect();
+    width = Math.max(1, bounds.width);
+    height = Math.max(1, bounds.height);
+    ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+    const pxWidth = Math.round(width * ratio);
+    const pxHeight = Math.round(height * ratio);
+    if (canvas.width !== pxWidth || canvas.height !== pxHeight) {
+      canvas.width = pxWidth;
+      canvas.height = pxHeight;
+    }
+    if (world) fit = Math.min(width / world.width, height / world.height) * 0.95;
+  }
+
+  function view() {
+    const scale = fit * camera.zoom;
+    return {
+      scale,
+      x: width / 2 - camera.x * scale,
+      y: height / 2 - camera.y * scale,
+    };
+  }
+
+  function constrain() {
+    const { scale } = view();
+    const spanX = width / scale, spanY = height / scale;
+    const edgeX = Math.min(spanX * 0.23, world.width / 2);
+    const edgeY = Math.min(spanY * 0.23, world.height / 2);
+    camera.x = clamp(camera.x, edgeX, world.width - edgeX);
+    camera.y = clamp(camera.y, edgeY, world.height - edgeY);
+  }
+
+  function schedule() {
+    if (pending) return;
+    pending = requestAnimationFrame(() => {
+      pending = null;
+      draw();
+    });
+  }
+
+  function draw() {
+    measure();
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.fillStyle = '#1e4149';
+    ctx.fillRect(0, 0, width, height);
+    if (!world) return;
+    if (!rasters.has(activeLayer)) rasters.set(activeLayer, terrainImage(world, terrain, activeLayer));
+    const { x, y, scale } = view();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(rasters.get(activeLayer), 0, 0, world.width, world.height);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#e0cfab65';
+    ctx.lineWidth = Math.max(0.13, 0.75 / scale);
+    ctx.stroke(terrain.coast);
+    if (scale > 4) {
+      ctx.strokeStyle = `rgba(77, 62, 44, ${Math.min(0.26, (scale - 4) / 28)})`;
+      ctx.lineWidth = 0.55 / scale;
+      ctx.stroke(terrain.contours);
+    }
+    if (scale > 5 && activeLayer === 'terrain') {
+      ctx.fillStyle = `rgba(37, 71, 52, ${Math.min(0.35, (scale - 5) / 25)})`;
+      ctx.beginPath();
+      for (const [px, py] of terrain.trees) {
+        ctx.moveTo(px, py - 0.24);
+        ctx.lineTo(px + 0.18, py + 0.13);
+        ctx.lineTo(px - 0.18, py + 0.13);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+    for (const stream of terrain.streams) {
+      ctx.strokeStyle = '#366d7b';
+      ctx.lineWidth = Math.max(0.62 / scale, stream.width);
+      ctx.stroke(stream.path);
+      if (scale > 6) {
+        ctx.strokeStyle = '#8bb6ad98';
+        ctx.lineWidth *= 0.34;
+        ctx.stroke(stream.path);
+      }
+    }
+    ctx.strokeStyle = '#f9e3ac72';
+    ctx.lineWidth = 2.1 / scale;
+    ctx.stroke(terrain.border);
+    ctx.strokeStyle = '#594c3b9c';
+    ctx.lineWidth = 0.85 / scale;
+    ctx.stroke(terrain.border);
+    for (const road of roads) {
+      ctx.strokeStyle = '#58432ed9';
+      ctx.lineWidth = 3.2 / scale;
+      ctx.stroke(road);
+      ctx.setLineDash([4 / scale, 4 / scale]);
+      ctx.strokeStyle = '#ffdf91';
+      ctx.lineWidth = 1.65 / scale;
+      ctx.stroke(road);
+      ctx.setLineDash([]);
+    }
+
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    labels.length = 0;
+    const selected = terrain.cellById.get(selectedId);
+    const selectionRadius = Math.max(11, scale * 0.74);
+    if (selected) {
+      const sx = x + (selected.x + 0.5) * scale, sy = y + (selected.y + 0.5) * scale;
+      ctx.beginPath();
+      ctx.arc(sx, sy, selectionRadius, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffdb8d3c';
+      ctx.fill();
+      ctx.strokeStyle = '#382b21aa';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff4c9';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2, 0, 2 * Math.PI);
+      ctx.fillStyle = '#fff4c9';
+      ctx.fill();
+      labels.push([sx - selectionRadius, sy - selectionRadius, sx + selectionRadius, sy + selectionRadius]);
+    }
+    for (const camp of camps) {
+      const cell = terrain.cellById.get(camp.id);
+      if (!cell) continue;
+      const px = x + (cell.x + 0.5) * scale, py = y + (cell.y + 0.5) * scale;
+      const radius = 6;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 8);
+      ctx.lineTo(px + radius, py);
+      ctx.lineTo(px, py + 8);
+      ctx.lineTo(px - radius, py);
+      ctx.closePath();
+      ctx.fillStyle = '#fff0c1';
+      ctx.fill();
+      ctx.strokeStyle = '#514334';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      if (camp.name) label(camp.name, px, py + (camp.id === selectedId ? selectionRadius + 11 : 17), 12, 'camp');
+    }
+    const size = clamp(width * 0.017 + Math.log2(camera.zoom) * 1.5, 9.5, 16);
+    for (const region of world.regions) {
+      label(region.name, x + (region.x + 0.5) * scale, y + (region.y + 0.5) * scale, size, 'region');
+    }
+  }
+
+  function label(name, x, y, size, kind) {
+    const camp = kind === 'camp';
+    const value = camp ? name : name.toLocaleUpperCase('es');
+    ctx.font = camp ? `700 ${size}px system-ui, sans-serif` : `700 ${size}px Georgia, serif`;
+    const box = [x - ctx.measureText(value).width / 2 - 5, y - size / 2 - 3,
+      x + ctx.measureText(value).width / 2 + 5, y + size / 2 + 3];
+    if (box[0] < 3 || box[1] < 3 || box[2] > width - 3 || box[3] > height - 3) return;
+    if (labels.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) return;
+    labels.push(box);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = camp ? 3.8 : 3.2;
+    ctx.strokeStyle = camp ? '#fff0c7' : '#f6e5bbce';
+    ctx.strokeText(value, x, y);
+    ctx.fillStyle = camp ? '#372a24' : '#3a392c';
+    ctx.fillText(value, x, y);
+  }
+
+  function zoomAt(factor, x, y) {
+    if (!world || !Number.isFinite(factor) || factor <= 0) return;
+    const previous = view().scale;
+    camera.zoom = clamp(camera.zoom * factor, 0.9, 12);
+    const next = view().scale;
+    camera.x += (x - width / 2) * (1 / previous - 1 / next);
+    camera.y += (y - height / 2) * (1 / previous - 1 / next);
+    constrain();
+    schedule();
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function midpoint(a, b) {
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function pan(dx, dy) {
+    const { scale } = view();
+    camera.x -= dx / scale;
+    camera.y -= dy / scale;
+    constrain();
+    schedule();
+  }
+
+  function select(point) {
+    const { x, y, scale } = view();
+    const mapX = (point.x - x) / scale, mapY = (point.y - y) / scale;
+    let hit, proximity = 10 / scale;
+    for (const camp of camps) {
+      const cell = terrain.cellById.get(camp.id);
+      if (!cell) continue;
+      const gap = Math.hypot(mapX - cell.x - 0.5, mapY - cell.y - 0.5);
+      if (gap < proximity) {
+        hit = cell;
+        proximity = gap;
+      }
+    }
+    if (hit) {
+      onSelect(hit.id);
+      return;
+    }
+    const gx = Math.floor(mapX), gy = Math.floor(mapY);
+    if (gx < 0 || gy < 0 || gx >= world.width || gy >= world.height) return;
+    const cell = world.cells[gy * world.width + gx];
+    if (cell) onSelect(cell.id);
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!world || event.button !== 0 || pointers.size >= 2) return;
+    const current = point(event);
+    if (!pointers.size) {
+      down = current;
+      moved = false;
+    } else {
+      moved = true;
+    }
+    pointers.set(event.pointerId, current);
+    canvas.setPointerCapture(event.pointerId);
+    canvas.style.cursor = 'grabbing';
+  });
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    const previous = pointers.get(event.pointerId);
+    const current = point(event);
+    pointers.set(event.pointerId, current);
+    if (pointers.size === 2) {
+      const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
+      const before = midpoint(previous, other);
+      const after = midpoint(current, other);
+      const separation = distance(previous, other);
+      if (separation > 0) zoomAt(distance(current, other) / separation, before.x, before.y);
+      pan(after.x - before.x, after.y - before.y);
+    } else if (moved) {
+      pan(current.x - previous.x, current.y - previous.y);
+    } else if (distance(current, down) >= 5) {
+      moved = true;
+      pan(current.x - down.x, current.y - down.y);
+    }
+  });
+
+  function endPointer(event) {
+    if (!pointers.delete(event.pointerId)) return;
+    if (!pointers.size) {
+      if (!moved && event.type === 'pointerup' && distance(point(event), down) < 5) select(point(event));
+      canvas.style.cursor = 'grab';
+    }
+  }
+
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('lostpointercapture', endPointer);
+  canvas.addEventListener('wheel', (event) => {
+    if (!world) return;
+    event.preventDefault();
+    const cursor = point(event);
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+    zoomAt(Math.exp(-clamp(event.deltaY * unit, -220, 220) * 0.0017), cursor.x, cursor.y);
+  }, { passive: false });
+  new ResizeObserver(schedule).observe(canvas);
+  measure();
+
+  function home() {
+    if (!world) return;
+    camera.x = world.width / 2;
+    camera.y = world.height / 2;
+    camera.zoom = 1;
+    schedule();
+  }
+
+  function center(location, minimumZoom) {
+    camera.x = location.x + 0.5;
+    camera.y = location.y + 0.5;
+    camera.zoom = Math.max(camera.zoom, minimumZoom);
+    constrain();
+    schedule();
+  }
+
+  return {
+    update(nextWorld, nextCamps = [], nextSelected, routes = []) {
+      if (nextWorld !== world) {
+        world = nextWorld;
+        terrain = prepare(world);
+        rasters.clear();
+        measure();
+        home();
+      }
+      camps = nextCamps;
+      selectedId = nextSelected;
+      roads = routes.map(({ path }) => {
+        const road = new Path2D();
+        const points = path.map((id) => terrain.cellById.get(id)).filter(Boolean);
+        for (const [index, cell] of points.entries()) {
+          if (index === 0) road.moveTo(cell.x + 0.5, cell.y + 0.5);
+          else road.lineTo(cell.x + 0.5, cell.y + 0.5);
+        }
+        return road;
+      });
+      schedule();
+    },
+    focus(regionId) {
+      const region = world?.regions.find(({ id }) => id === regionId);
+      if (region) center(region, 2.15);
+    },
+    focusCell(id) {
+      const cell = terrain?.cellById.get(id);
+      if (cell) center(cell, 4);
+    },
+    home,
+    zoom(factor) {
+      zoomAt(factor, width / 2, height / 2);
+    },
+    layer(key) {
+      if (key !== 'terrain' && key !== 'score' && key !== 'copper') return;
+      activeLayer = key;
+      schedule();
+    },
+  };
+}

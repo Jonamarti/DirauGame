@@ -73,6 +73,13 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
     await copyFile(new URL('v4/'+name+'.mjs',origins),join(v4,name+'.mjs'));
   const campaign=await readFile(new URL('v4/index.html',origins),'utf8');
   await writeFile(join(v4,'index.html'),campaign.replace('<!-- status -->',()=>badge));
+  const continuous=join(dir,'continuo');
+  await mkdir(continuous,{recursive:true});
+  for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs'])
+    await copyFile(new URL('continuo/'+name,origins),join(continuous,name));
+  const atlas=await readFile(new URL('continuo/index.html',origins),'utf8');
+  if(!atlas.includes('<!-- status -->'))throw Error('Missing continuous map status marker');
+  await writeFile(join(continuous,'index.html'),atlas.replace('<!-- status -->',()=>badge));
   const maplab=await readFile(new URL('../prototype/maplab/index.html',import.meta.url),'utf8');
   const mapDir=join(dir,'maplab'); await mkdir(mapDir,{recursive:true});
   await writeFile(join(mapDir,'index.html'),maplab.replace('<h1>',badge+'\n<h1>'),'utf8');
