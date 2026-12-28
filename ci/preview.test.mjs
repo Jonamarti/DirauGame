@@ -68,3 +68,7 @@ import '../prototype/cabinet/medieval.test.mjs';
 import '../prototype/maplab/check.mjs';
 import '../prototype/cabinet/tribes.test.mjs';
 import '../prototype/origins/test.mjs';
+import '../prototype/origins/v4/clock.test.mjs';
+import '../prototype/origins/v4/history.test.mjs';
+import '../prototype/origins/v4/stock.test.mjs';
+import '../prototype/origins/v4/learning.test.mjs';
