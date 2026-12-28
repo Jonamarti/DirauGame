@@ -1,6 +1,6 @@
 # Banco de rendimiento móvil G0 (#29)
 
-Este banco **no es el juego** ni una medición acreditada en Android. Se apila sobre el candidato consolidado #89. Importa el mismo contrato compartido y la fixture lab-contract-001 (seed 1, una nación, cinco provincias, tres ticks); no reimplementa reglas. El SVG ilustrativo y los indicadores se actualizan desde el estado publicado por el motor. No toca Juego, Pages, persistencia, workflows ni el verificador de 183 pruebas.
+Este banco **no es el juego** ni una medición acreditada en Android. Se apila sobre el candidato consolidado #89. Importa el mismo contrato compartido y la fixture lab-contract-001 (seed 1, una nación, cinco provincias, tres ticks); no reimplementa reglas. El SVG ilustrativo y los indicadores se actualizan desde el estado publicado por el motor. No toca Juego, Pages, persistencia ni workflows.
 
 ## Ejecución reproducible
 
@@ -30,12 +30,12 @@ transferSize es la estimación del navegador de transferencia HTTP, incluidas ca
 
 ## Pruebas y estado
 
-13/13 pruebas nuevas ejecutadas en Node 22.16.0 local, sobre estados sintéticos para aislar la lógica de medición y un servidor HTTP real que sirve recursos sintéticos. Casos positivos, valores límite, percentiles, resultados de fixture erróneos, cronómetro inválido, recursos cacheados/faltantes/externos, informes incompletos, gzip, rutas y métodos restringidos. Sintaxis de UI, servidor y harness comprobada. No se han ejecutado esas pruebas con Node 24.24.0 todavía; no se ha compilado ni medido aquí el contrato real completo ni abierto esta nueva UI en Chromium/Android. No se suma esta suite a las 183 pruebas anteriormente ejecutadas.
+En e0a5ec8 con Node 24.24.0, TypeScript 5.9.3 y Chromium 156 se ejecutaron 13 pruebas de medición y una de navegador. La prueba usa el motor compilado, nueve recursos gzip, ancho de 390 px, cinco toques de calentamiento y treinta medidos. Comprueba que el resultado emulado permanezca incompleto y G0 sin aprobar. La medición física sigue pendiente en #29.
 
-Prueba de integración preparada, pendiente de ejecutar desde checkout limpio con toolchain fijada y navegador autorizado:
+Desde la raíz con un árbol Git limpio, tras instalar el toolchain y configurar PLAYWRIGHT_MODULE y CHROMIUM_EXECUTABLE según [el verificador](../g1-validation/README.md), ejecutar:
 
 ```sh
-PLAYWRIGHT_MODULE=/ruta/absoluta/a/playwright-core/index.mjs CHROMIUM_EXECUTABLE=/ruta/absoluta/a/chromium node --test prototype/g0-mobile/browser.mjs
+node --test prototype/g0-mobile/check.mjs prototype/g0-mobile/browser.mjs
 ```
 
-La prueba recorre el flujo de 35 toques emulados, usa el contrato compilado real, comprueba los nueve recursos, resultados y ancho 390 px, y exige que el informe siga sin acreditar dispositivo físico. Ni esa prueba ni las 183 anteriores sustituyen las mediciones de Android. No se modifica la rama principal, no se activa CI ni se publica este banco.
+La validación completa de #31 incluye ambas suites. El modo parcial sin navegador las omite.

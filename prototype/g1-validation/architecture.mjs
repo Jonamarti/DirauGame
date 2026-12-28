@@ -38,12 +38,19 @@ export function inspect(ts, base, allowed=policy) {
   }
   const pure=config('g1-integration/tsconfig.json',headless,['lib.es2022.d.ts']);
   const storage=config('g1-storage/tsconfig.json',[dom],['lib.es2022.d.ts','lib.dom.d.ts']);
-  // Discover extra TS source in the explicitly scoped prototype directories.
-  const actual=new Set();
-  for(const dir of new Set(names.map(n=>path.dirname(n)))) {
-    for(const f of ts.sys.readDirectory(path.join(base,dir),['.ts','.tsx','.mts','.cts'],['**/node_modules/**'],undefined)) actual.add(relative(f));
+  // A new G0/G1 module must not silently escape review just because its
+  // directory has no entries in the current policy.
+  const scopes=new Set(names.map(n=>n.split('/')[0]));
+  for(const dir of ts.sys.getDirectories(base)){
+    if(/^g[01](?:-|$)/.test(dir))scopes.add(dir);
   }
-  if(JSON.stringify([...actual].sort())!==JSON.stringify(names)) errors.push('Unexpected source files in scoped directories');
+  for(const dir of scopes){
+    const files=ts.sys.readDirectory(path.join(base,dir),['.ts','.tsx','.mts','.cts'],['**/node_modules/**']);
+    for(const file of files){
+      const name=relative(file);
+      if(!graph.has(name))errors.push('Unexpected source files outside policy: '+name);
+    }
+  }
   for(const name of names) {
     const file=path.join(base,name), content=ts.sys.readFile(file);
     if(content===undefined){errors.push(name+': missing source');continue;}

@@ -25,7 +25,7 @@ export function assess(child,expected){
   return {ok,status:child.status??null,signal:child.signal??null,...(expected===undefined?{}:{expected,counts}),...(child.error?{error:String(child.error.message??child.error)}:{})};
 }
 export function summarize(checks,{headlessOnly,allowUnpinned}){
-  const needed=['gate-self-tests','architecture','headless',...(headlessOnly?[]:['browser-build','g0-parity','legacy-inspector','contract-inspector','native-storage'])];
+  const needed=['gate-self-tests','architecture','headless',...(headlessOnly?[]:['lint','format','quality-controls','mobile-metrics','mobile-browser','browser-build','g0-parity','legacy-inspector','contract-inspector','native-storage'])];
   const complete=checks.length===needed.length&&needed.every((n,i)=>checks[i]?.name===n&&checks[i].ok);
   return {status:!complete?'failed':headlessOnly||allowUnpinned?'partial':'candidate-checks-passed',gateApproved:false,checks};
 }
@@ -43,10 +43,23 @@ export function main(args){
     const pinned=process.versions.node===lock.packages[''].engines.node&&actualTS===lock.packages['node_modules/typescript'].version;
     console.log(JSON.stringify({node:process.versions.node,typescript:actualTS,pinned,mode:opts.headlessOnly?'headless-only':'full'}));
     if(!pinned&&!opts.allowUnpinned)throw Error('Toolchain mismatch');
-    if(!run('gate-self-tests',['--test','--test-reporter=tap',path.join(here,'check.mjs')],10))return summarize(checks,opts);
+    if(!run('gate-self-tests',['--test','--test-reporter=tap',path.join(here,'check.mjs')],11))return summarize(checks,opts);
     if(!run('architecture',[path.join(here,'architecture.mjs')]))return summarize(checks,opts);
     if(!run('headless',[path.join(root,'g1-integration/verify.mjs'),...(opts.allowUnpinned?['--allow-unpinned']:[])],158))return summarize(checks,opts);
     if(opts.headlessOnly)return summarize(checks,opts);
+    // The full candidate includes the independent G0 checks. The mobile
+    // build verifies the tracked checkout and never certifies a real device.
+    const toolchain=path.join(root,'g0-headless/toolchain');
+    for(const mode of ['lint','format']){
+      if(!run(mode,[path.join(toolchain,'quality.mjs'),mode]))return summarize(checks,opts);
+    }
+    for(const [name,file,count] of [
+      ['quality-controls','g0-headless/toolchain/quality.test.mjs',1],
+      ['mobile-metrics','g0-mobile/check.mjs',13],
+      ['mobile-browser','g0-mobile/browser.mjs',1],
+    ]){
+      if(!run(name,['--test','--test-reporter=tap',path.join(root,file)],count))return summarize(checks,opts);
+    }
     // Browser suites run against emitted modules, never the deployed preview.
     out=mkdtempSync(path.join(tmpdir(),'dirau-g1-validation-'));
     const tsc=require.resolve('typescript/bin/tsc');

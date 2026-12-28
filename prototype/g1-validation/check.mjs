@@ -63,8 +63,22 @@ test('process failures, signals and timeouts cannot pass, with or without TAP',(
   assert.equal(assess(child('',1)).ok,false);assert.equal(assess(child('')).ok,true);
 });
 test('summary never approves gates, does not hide a missing browser suite, and marks local runs partial',()=>{
-  const names=['gate-self-tests','architecture','headless','browser-build','g0-parity','legacy-inspector','contract-inspector','native-storage'];const checks=names.map(name=>({name,ok:true}));
+  const names=['gate-self-tests','architecture','headless','lint','format','quality-controls','mobile-metrics','mobile-browser','browser-build','g0-parity','legacy-inspector','contract-inspector','native-storage'];const checks=names.map(name=>({name,ok:true}));
   assert.equal(summarize(checks,options([])).status,'candidate-checks-passed');assert.equal(summarize(checks,options([])).gateApproved,false);
-  assert.equal(summarize(checks.slice(0,-1),options([])).status,'failed');assert.equal(summarize(checks.map(c=>c.name==='native-storage'?{...c,ok:false}:c),options([])).status,'failed');
+  for(const name of names){
+    assert.equal(summarize(checks.filter(c=>c.name!==name),options([])).status,'failed',name);
+    assert.equal(summarize(checks.map(c=>c.name===name?{...c,ok:false}:c),options([])).status,'failed',name);
+  }
   assert.equal(summarize(checks.slice(0,3),options(['--headless-only'])).status,'partial');
+});
+test('new G0/G1 directories require a policy entry, excluding dependencies and unrelated labs',()=>{
+  const r=fixture(({write})=>{
+    write('g0-new/sub/first.mts','export {};');
+    write('g1-new/second.ts','export {};');
+    write('g1-new/node_modules/example/types.d.ts','export {};');
+    write('maplab/other.ts','export {};');
+  });
+  assert.match(errors(r),/g0-new\/sub\/first\.mts/);
+  assert.match(errors(r),/g1-new\/second\.ts/);
+  assert.doesNotMatch(errors(r),/node_modules|maplab/);
 });
