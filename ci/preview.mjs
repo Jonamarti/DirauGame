@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const completed = new Set(['success','failure']);
@@ -64,6 +64,15 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
   if(/<\/script/i.test(core+ui))throw Error('Unsafe origins module');
   const start=entry+'<script type="module">\n'+core+'\n'+ui+'\n</script>';
   const dir=join(output,'preview'); await mkdir(dir,{recursive:true});
+  const v4=join(dir,'v4');
+  await mkdir(v4,{recursive:true});
+  const origins=new URL('../prototype/origins/',import.meta.url);
+  for(const name of ['core','knowledge'])
+    await copyFile(new URL(name+'.mjs',origins),join(dir,name+'.mjs'));
+  for(const name of ['clock','stock','learning','economy','travel','game','ui'])
+    await copyFile(new URL('v4/'+name+'.mjs',origins),join(v4,name+'.mjs'));
+  const campaign=await readFile(new URL('v4/index.html',origins),'utf8');
+  await writeFile(join(v4,'index.html'),campaign.replace('<!-- status -->',()=>badge));
   const maplab=await readFile(new URL('../prototype/maplab/index.html',import.meta.url),'utf8');
   const mapDir=join(dir,'maplab'); await mkdir(mapDir,{recursive:true});
   await writeFile(join(mapDir,'index.html'),maplab.replace('<h1>',badge+'\n<h1>'),'utf8');

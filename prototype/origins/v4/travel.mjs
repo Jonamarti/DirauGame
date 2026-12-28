@@ -9,6 +9,7 @@ const places=[
 const hoursPerWood=6;
 const woodPerSettler=4;
 const carrying=8;
+export const capacityFor=people=>people*carrying;
 const campPhases=['arrived','recognition','camp','building'];
 const activeSupply=['reserved','outbound','returning','waiting'];
 const quantity=n=>Number.isSafeInteger(n)&&n>=0;
@@ -47,7 +48,7 @@ export function plan(s,{from,to,people,food=0,wood=0,tools=0,backWood=0,repeat=f
   if(![people,food,wood,tools,backWood].every(quantity)||people<1||typeof repeat!=='boolean'||
     !Number.isSafeInteger(people*woodPerSettler*hoursPerWood))
     throw Error('Cantidades del viaje inválidas');
-  if(food+wood+tools>people*carrying)throw Error('La carga de ida supera la capacidad a pie');
+  if(food+wood+tools>capacityFor(people))throw Error('La carga de ida supera la capacidad a pie');
 
   const target=location(s,to);
   const kind=target?'supply':'foundation';
