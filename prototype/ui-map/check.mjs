@@ -723,6 +723,49 @@ test('Orígenes starts in one village, discovers Nara, sends settlers and keeps 
     await tap('next');
     assert.equal(await p.locator('#count b').textContent(),'2');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    for(const [tribe,home] of ['Dirau.*Alba','Ardan.*Ocaso','Lume.*Aurora','Nara.*Nevero'].entries()){
+      await p.locator('#choose-clan').selectOption(String(tribe));
+      assert.match(await p.locator('#camp').textContent(),new RegExp(home));
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    }
+    await p.locator('#choose-clan').selectOption('1');
+    assert.match(await p.locator('#camp').textContent(),/Ardan.*Ocaso/);
+    await p.locator('#origin-nav [data-screen=science]').tap();
+    const nodes=p.locator('#science-map [data-node]');
+    assert.equal(await nodes.count(),10);
+    await nodes.nth(4).press('Enter');
+    assert.match(await p.locator('#science-detail').textContent(),/Sin idea/);
+    await tap('next');
+    assert.match(await p.locator('#science-detail').textContent(),/Observar comida perdida/);
+    assert.equal(await p.locator('[data-order="smoke"]').count(),0);
+    await tap('focus:2');await tap('school');
+    await tap('next');
+    assert.match(await p.locator('#science-people').textContent(),/Enseñanza oral · 1/);
+    for(let i=0;i<24&&!((await nodes.nth(4).textContent()).includes('Dominio'));i++)await tap('next');
+    assert.match(await nodes.nth(4).textContent(),/Dominio/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.locator('#origin-nav [data-screen=valley]').tap();
+    // Existing v2 files keep their manually directed experiments.
+    await p.locator('#origin-file').setInputFiles({name:'legacy.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify({version:2,tribe:1,actions:['next']}))});
+    await p.locator('#learning').getByText(/Idea tras perder comida/).waitFor();
+    assert.equal(await p.locator('[data-order="smoke"]').count(),0);
+    for(let i=0;i<3;i++)await tap('next');
+    await tap('smoke');await tap('next');await tap('next');
+    assert.match(await p.locator('#learning').textContent(),/merma del 1 %/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.locator('#origin-file').setInputFiles({name:'v1.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify({version:1,actions:['next','next','next','next']}))});
+    await p.locator('#camp').getByText(/Alba/).first().waitFor();
+    assert.doesNotMatch(await p.locator('#learning').textContent(),/Ahumado/);
+    assert.equal(await p.locator('[data-order="smoke"]').count(),0);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.goto(packaged+'?version=principal');
+    assert.ok(await p.locator('#origin').isHidden());
+    assert.ok(await p.locator('#start-tribes').isVisible());
+    await p.locator('#back-home').tap();
+    assert.ok(await p.locator('#origin').isVisible());
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });

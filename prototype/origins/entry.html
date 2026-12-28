@@ -30,14 +30,50 @@ body:has(#origin:not([hidden])){background:linear-gradient(115deg,#f6eedb,#e0e5d
 #origin .supply{font-variant-numeric:tabular-nums;font-weight:650}
 #origin .marker{font:bold 20px Georgia,serif;paint-order:stroke;stroke:#182f2c;stroke-width:4;fill:#fff6e3;text-anchor:middle}
 @media(max-width:820px){#origin .columns{display:block}#origin .origin-stats{padding:10px}#origin .origin-stats button{width:100%}#origin .origin-stats b{font-size:1.15rem}}
+#origin .origin-nav{display:flex;gap:6px;margin:12px 0}
+#origin .origin-nav button{flex:1}
+#origin [hidden]{display:none!important}
+#origin .know-map{background:radial-gradient(ellipse at 60% 10%,#29544a,#142f30);padding:16px 5px;color:#fffbef;border-radius:9px}
+#origin .know-map h2{color:#fffbef}
+#origin .web{position:relative;width:100%;height:clamp(338px,39vw,460px)}
+#origin .web svg{position:absolute;inset:0;width:100%;height:100%;background:none}
+#origin .web button{position:absolute;transform:translate(-50%,-50%);width:29%;font-size:clamp(.75rem,1.35vw,1rem);padding:4px 1px;line-height:1.2;background:#e9e9dc;color:#173b36;border:2px solid #fff9;border-radius:10px;overflow-wrap:anywhere;box-shadow:0 3px 4px #001c1e55;min-height:54px}
+#origin .web button span{display:block;font-size:.73em;padding-top:4px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+#origin .web button.idea{background:#ffdc94}
+#origin .web button.practice{background:#b4d9f9}
+#origin .web button.made{background:#98d5ac}
+#origin .web button[aria-pressed=true],#origin .web button:focus-visible{outline:3px solid #ffbd51;outline-offset:2px}
+#origin .web button:hover{border-color:#d6953a}
+#origin .know-map .stamp,#origin .know-map p{margin:0 12px}
+#origin .know-map p{font-size:.85rem;color:#d0e7dc}
+#origin .know-map .stamp{color:#ffdc94}
+#origin .group-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+#origin .group-list button{text-align:left;font-size:.9rem}
+#origin .group-list button span{font-size:.8rem;display:block;font-weight:400}
+#origin .know-log{margin:.5rem 0;padding-left:1.25rem;font-size:.92rem}
+#origin #science-detail{border-top:5px solid #bb823c}
+#origin #science-detail .soft{padding:.35rem .5rem;margin:.25rem;font-size:.85rem}
+#origin #talks button{margin:3px 0}
+#origin #science-detail .stamp{color:#83541f}
+@media(max-width:420px){#origin .web button{font-size:.68rem}#origin .group-list{grid-template-columns:1fr}}
 </style>
 <section id="origin" aria-label="Orígenes">
-<div class="row"><div><div class="stamp">Dirau ◆ Orígenes · Experimental</div><h1>El valle del río</h1></div><button id="open-old" class="soft">Laboratorio</button></div>
+<div class="row"><div><div class="stamp">Dirau ◆ Orígenes · Experimental</div><h1>El valle del río</h1></div><button id="open-old" class="soft">Época moderna · Laboratorio</button></div>
+<div class="row"><label for="choose-clan">Tribu de partida</label><select id="choose-clan"><option value="0">Dirau · Alba</option><option value="1">Ardan · Ocaso</option><option value="2">Lume · Aurora</option><option value="3">Nara · Nevero</option></select></div>
 <div class="row origin-stats"><div id="when"></div><div id="origin-population"></div><div id="count"></div><button class="main-step" data-order="next">Pasar estación →</button></div>
+<div id="origin-nav" class="origin-nav" hidden><button data-screen="valley">Territorio</button><button data-screen="science">Tecnología</button></div>
+<div id="origin-news" class="news" role="status"></div>
+<div id="science-panel" hidden>
 <div class="columns">
+<div><div class="sheet know-map" id="science-map"></div><div class="sheet" id="science-detail"></div></div>
+<div><div class="sheet" id="science-people"></div><div class="sheet" id="science-log"></div></div>
+</div>
+</div>
+<div class="columns" id="valley-panel">
+
 <div>
 <div class="sheet atlas"><div id="origin-map"></div><div class="legend" id="key"></div></div>
-<div id="origin-news" class="news" role="status"></div>
+
 <div class="sheet" id="place"></div>
 </div>
 <div>
@@ -45,6 +81,10 @@ body:has(#origin:not([hidden])){background:linear-gradient(115deg,#f6eedb,#e0e5d
 <div class="sheet" id="learning"></div>
 <div class="sheet" id="talks" hidden></div>
 <div class="row"><label for="dye">Color de tu tribu</label><select id="dye"><option value="0">Verde</option><option value="1">Azul petróleo</option><option value="2">Granate</option></select></div>
+<details><summary>Variar las observaciones iniciales</summary>
+<label for="origin-seed">Semilla de la siguiente partida</label>
+<input id="origin-seed" type="number" min="0" max="4294967295" step="1" value="42" required style="width:100%">
+<small>Al reiniciar, una semilla diferente cambia las oportunidades de aprendizaje. El terreno se mantiene.</small></details>
 <div class="file"><button id="export-tribe">Guardar</button><button id="import-tribe" class="soft">Cargar</button><button id="reset-tribe" class="soft">Reiniciar</button><input id="origin-file" type="file" accept=".json" hidden></div>
 <small>La partida se guarda en un archivo. En Laboratorio encontrarás las cinco provincias y Los nueve pasos.</small>
 </div>

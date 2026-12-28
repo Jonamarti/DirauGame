@@ -14,4 +14,19 @@ Pasa dos estaciones para descubrir las herramientas, construye cabañas en Alba 
 
 Los 35 emplazamientos comparten aristas. La geografía y los itinerarios de los otros tres grupos son fijos. El gris muestra suelo conocido libre, el gris oscuro terreno por explorar y «En ruta» una expedición observada. Los informes sobre lugares conocidos se actualizan cada estación. No se simula la caducidad de esos informes. El río es una referencia gráfica.
 
-La producción base es 1,5 raciones por recolector o 1,8 con fuego, más tres por pradera. Cada dos leñadores recogen un haz, con herramientas uno por persona. El bosque aporta dos haces más. Se redondea hacia abajo. Tras el consumo se pierde un 10 % del sobrante, o un 2 % con conservación. Trabaja en madera el 20 % del poblado, ajustable al 10 % o 35 % al descubrir la división del trabajo. Cada saber tarda dos estaciones. Las cabañas dan 15 plazas por ocho haces. Con los cuatro saberes, 90 habitantes y 40 haces, una localidad puede convertirse en ciudad y ganar 40 plazas.
+La producción base es 1,5 raciones por recolector o 1,8 con fuego, más tres por pradera. Cada dos leñadores recogen un haz, con herramientas uno por persona. El bosque aporta dos haces más. Se redondea hacia abajo. Tras el consumo se pierde un 10 % del sobrante, o un 2 % con conservación. Trabaja en madera el 20 % del poblado, ajustable al 10 % o 35 % al descubrir la división del trabajo. En las versiones 1 y 2, cada saber inicial tarda dos estaciones. Las cabañas dan 15 plazas por ocho haces. Con los cuatro saberes, 90 habitantes y 40 haces, una localidad puede convertirse en ciudad y ganar 40 plazas.
+
+## Selección y primer cruce de tecnologías
+
+Las partidas nuevas usan el [explorador de tecnología y aprendizaje de los habitantes](KNOWLEDGE.md). La versión 3 guarda la semilla, la tribu y la secuencia de órdenes. Las partidas anteriores conservan la versión original.
+
+El selector cambia de territorio, hogar y nombre al iniciar partida. Dirau habita Alba, Ardan Ocaso, Lume Aurora y Nara Nevero. El jugador ocupa siempre la posición interna cero y el resto conserva sus rutas geográficas. Los guardados v1 se reproducen con Dirau, mantienen su repertorio de cuatro saberes sin ahumado manual y se exportan con el formato v1 (sin tribu). La versión 2 registra también la tribu. Las pruebas comparan cada orden contra las [implementaciones históricas originales](fixtures/README.md).
+
+En la versión 2, la primera merma real sugiere el ahumado. Para ensayarlo se necesita fuego y además herramientas o conservación. La aldea inicial debe disponer de ocho haces y de doce raciones por encima de una reserva de una por habitante. Se descuentan los insumos una vez. Pueden seguir los otros estudios mientras transcurren dos estaciones de ensayo. Desde la estación posterior al cierre de la prueba, la merma baja al 1 %. Las cuatro tecnologías anteriores aún tienen aprendizaje automático.
+
+## Entrega para la siguiente sesión
+
+- #21 · El explorador y diez nodos están implementados en v3. Pendiente modelar profesiones productivas completas y separar perfiles por era con #219. Para el ferrocarril, exigir disponibilidad real de hierro y tracción compatible antes de probarlo. No introducir tecnologías electrónicas en la etapa inicial.
+- #11 y #115 · Reemplazar los 35 polígonos sobre cuadrícula por cuencas y divisorias de relieve con aristas compartidas. Derivar la vecindad de esas aristas, nunca de las esquinas. Mantener identificadores y geometría históricos para las partidas guardadas.
+- #1 · Separar era de inicio y tribu. Definir perfiles de Piedra y Bronce con saberes coherentes, recursos y vivienda por grupo. Conservar el acceso a la época moderna mediante ?version=principal. No trasladar automáticamente guardados entre motores.
+- #217 · Lenguas e intérpretes después del contacto. #215 · Validación física en Android pendiente.
