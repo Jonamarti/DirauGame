@@ -116,3 +116,46 @@ test('CLI exports, verifies, compares and reports failures as nonzero',()=>{
     assert.deepEqual(run('verify',report),{code:0,body:{verified:true}});assert.equal(run('run',path).body.checked,18);assert.equal(run('run',bad).code,1);assert.equal(run('compare',path,bad).code,1);assert.equal(run('unknown').code,1);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('paused scheduler rejects invalid controls and ignores stale callbacks',async()=>{
+  const { playback }=await import('./playback.mjs');
+  const lab=openLab(text),initial=lab.snapshot(),calls=[];
+  const clock={setTimeout(fn,ms){calls.push({fn,ms});return calls.length;},clearTimeout(){}};
+  const timer=playback(clock,()=>lab.step());
+  for(const speed of [0,-1,2,NaN,'1',null])assert.throws(()=>timer.play(speed),RangeError);
+  assert.equal(calls.length,0);
+  timer.play(1);
+  assert.equal(calls[0].ms,1000);
+  timer.pause();
+  calls[0].fn();
+  assert.equal(lab.snapshot(),initial);
+  timer.play(1);
+  timer.play(4);
+  calls[1].fn();
+  assert.equal(lab.snapshot(),initial);
+  assert.equal(calls[2].ms,250);
+  calls[2].fn();
+  assert.equal(lab.snapshot().session.world.clock.tick,1);
+  timer.pause();
+  calls[3].fn();
+  assert.equal(lab.snapshot().session.world.clock.tick,1);
+});
+test('both speeds equal manual steps and batch replay including the January closure',async()=>{
+  const { playback }=await import('./playback.mjs');
+  const scenario=begin(JSON.stringify(JSON.parse(text).scenario));
+  for(const speed of [1,4]){
+    const lab=openLab(text),manual=openLab(text);
+    let next;
+    const clock={setTimeout(fn){next=fn;return 0;},clearTimeout(){next=null;}};
+    const timer=playback(clock,()=>lab.step());
+    timer.play(speed);
+    for(let tick=1;tick<=3;tick++){
+      const fire=next;next=null;fire();
+      assert.deepEqual(lab.snapshot(),manual.step());
+      assert.equal(save(lab.snapshot().session),save(advanceTo(scenario,tick)));
+    }
+    assert.deepEqual(lab.snapshot().session.closed,[{period:'2026-01',tick:2}]);
+    assert.equal(next,null);
+    assert.equal(timer.running,false);
+  }
+});

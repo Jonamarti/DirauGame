@@ -43,7 +43,7 @@ try {
     'g1-inspector': ['check.mjs'],
     'g1-trace': ['check.mjs','cli.mjs'],
     'g1-contract': ['check.mjs'],
-    'g1-contract-lab': ['check.mjs','cli.mjs','example.json'],
+    'g1-contract-lab': ['playback.mjs','check.mjs','cli.mjs','example.json'],
     'g1-storage': ['check.mjs'],
     'g1-integration': ['check.mjs'],
   };

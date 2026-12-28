@@ -33,12 +33,12 @@ Seguir el [protocolo del banco físico](../../prototype/g0-mobile/README.md). Co
 | Issue | Ya ejercitado en bancos | Trabajo pendiente de producto |
 |---|---|---|
 | #33 | Identidades, población y validación de referencias | Acordar estado canónico y API común. |
-| #34 | Semanas civiles, cierre mensual y avance por lotes | Probar pausa y dos velocidades con reloj inyectado en el adaptador. |
+| #34 | Semanas civiles, cierre mensual, pausa y equivalencia manual, por lotes y a 1× y 4× en LAB | Conectar el reloj al cliente de producto tras G0. |
 | #35 | Órdenes, rechazo, deduplicación y causas | Acordar autoridad y orden de fases de producto. |
 | #36 | Semilla, consumo y repetición determinista | Ratificar algoritmo y política de consumo por dominio. |
 | #37 | Reconstrucción de cola, recibos y RNG, abortos y corrupción en IndexedDB | Conectar la partida, fijar migración o rechazo y extender a promesas en G5. |
 | #38 | Escenario reproducible, fallo localizado y condición no ejercitada | Conectar el ejecutor al estado de producto y añadir escenarios por puerta. |
-| #39 | Inspector, selección, pasos, checkpoint y reinicio a 320/390 px | Verificar aislamiento y reanudación con una partida real de Juego. |
+| #39 | Inspector, selección, pasos, checkpoint, reinicio y guardado de referencia a 320/390 px | Verificar aislamiento y reanudación con una partida real de Juego. |
 | #40 | Aportes causales, trazas y exportación | Añadir unidades, redondeos y límites al incorporar cada dominio. |
 
 ## Después de G1

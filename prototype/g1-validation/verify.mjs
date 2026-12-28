@@ -45,7 +45,7 @@ export function main(args){
     if(!pinned&&!opts.allowUnpinned)throw Error('Toolchain mismatch');
     if(!run('gate-self-tests',['--test','--test-reporter=tap',path.join(here,'check.mjs')],11))return summarize(checks,opts);
     if(!run('architecture',[path.join(here,'architecture.mjs')]))return summarize(checks,opts);
-    if(!run('headless',[path.join(root,'g1-integration/verify.mjs'),...(opts.allowUnpinned?['--allow-unpinned']:[])],158))return summarize(checks,opts);
+    if(!run('headless',[path.join(root,'g1-integration/verify.mjs'),...(opts.allowUnpinned?['--allow-unpinned']:[])],160))return summarize(checks,opts);
     if(opts.headlessOnly)return summarize(checks,opts);
     // The full candidate includes the independent G0 checks. The mobile
     // build verifies the tracked checkout and never certifies a real device.
@@ -72,7 +72,7 @@ export function main(args){
         'g0-headless':['index.html','check.mjs'],
         'g1-lab':['example.json'],
         'g1-inspector':['index.html','ui.mjs','browser.mjs'],
-        'g1-contract-lab':['index.html','ui.mjs','browser.mjs','example.json'],
+        'g1-contract-lab':['playback.mjs','index.html','ui.mjs','browser.mjs','example.json'],
         'g1-storage':['browser.mjs'],
       };
       for(const [dir,files] of Object.entries(assets)){
@@ -85,7 +85,7 @@ export function main(args){
     for(const [name,file,count] of [
       ['g0-parity','g0-headless/check.mjs',4],
       ['legacy-inspector','g1-inspector/browser.mjs',4],
-      ['contract-inspector','g1-contract-lab/browser.mjs',3],
+      ['contract-inspector','g1-contract-lab/browser.mjs',4],
       ['native-storage','g1-storage/browser.mjs',4],
     ])run(name,['--test','--test-reporter=tap',path.join(out,file)],count);
     return summarize(checks,opts);

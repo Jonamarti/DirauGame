@@ -28,4 +28,4 @@ El conjunto rápido pasó en limpio. test:quality copia los bancos en una carpet
 | Asignar 1 a string | typecheck:candidate | TS2322 |
 | Leer document.title | typecheck:candidate | TS2584 |
 
-La prueba parcial exige 11 autopruebas, grafo limpio y 158 regresiones. Para las 13 etapas completas, seguir la [receta de navegador](../../prototype/g1-validation/README.md) sin --headless-only. El workflow manual del motor ejecuta el verificador del SHA solicitado. Pages conserva su flujo independiente.
+La prueba parcial exige 11 autopruebas, grafo limpio y 160 regresiones. Para las 13 etapas completas, seguir la [receta de navegador](../../prototype/g1-validation/README.md) sin --headless-only. El workflow manual del motor ejecuta el verificador del SHA solicitado. Pages conserva su flujo independiente.
