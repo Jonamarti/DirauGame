@@ -411,8 +411,12 @@ function confirmAction(title, info, accept) {
   dialog.returnValue = '';
   element('approve-title').textContent = title;
   element('approve-info').textContent = info;
-  dialog.onclose = () => {
-    if (dialog.returnValue === 'yes') accept();
+  // Commit on submit. The dialog's close event runs in a later browser task.
+  dialog.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    const confirmed = event.submitter?.value === 'yes';
+    dialog.close();
+    if (confirmed) accept();
   };
   dialog.showModal();
 }
