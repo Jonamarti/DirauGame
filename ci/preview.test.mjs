@@ -27,7 +27,7 @@ test('static preview packaging after a red outcome preserves the warning and rel
    assert.match(await readFile(join(output,'preview','index.html'),'utf8'),/href=".\/continuo\/index\.html"/);
    const continuous=join(output,'preview','continuo');
    assert.match(await readFile(join(continuous,'index.html'),'utf8'),/PRUEBAS FALLIDAS/);
-   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs']){
+   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs']){
      const [actual,source]=await Promise.all([
        readFile(join(continuous,name)),
        readFile(new URL('../prototype/origins/continuo/'+name,import.meta.url)),
@@ -89,3 +89,4 @@ import '../prototype/origins/v4/contact.test.mjs';
 import '../prototype/origins/v4/world.test.mjs';
 import '../prototype/origins/continuo/terrain.test.mjs';
 import '../prototype/origins/continuo/game.test.mjs';
+import '../prototype/origins/continuo/politics.test.mjs';

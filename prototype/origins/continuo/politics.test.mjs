@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { generate } from './terrain.mjs';
+import { advancePolitics, interact, isNeighborCell, neighbors, restorePolitics } from './politics.mjs';
+
+const world = generate('dirau-115');
+const empty = { turn: 1, camps: [], events: [], tech: [], politics: {} };
+const community = neighbors(empty, world)[0];
+const village = world.cells[community.id];
+const site = world.cells.find(cell => cell.region === village.region && cell.viable && !isNeighborCell(world, cell.id));
+const camp = {
+  id: site.id, name: 'Faro', population: 36, shortage: 0,
+  stock: { food: 60, wood: 30, copper: 10 },
+};
+const ready = { ...empty, camps: [camp] };
+const apply = (game, key) => interact(game, world, camp.id, community.id, key);
+const tick = game => advancePolitics({ ...game, turn: game.turn + 1 }, world);
+const current = game => neighbors(game, world, camp.id).find(entry => entry.id === community.id);
+const state = game => game.politics[community.id];
+const reason = (game, key) => current(game).actions.find(action => action.key === key).reason;
+
+test('las comunidades se ubican en tierra firme y una partida previa conserva sus campamentos', () => {
+  const markers = neighbors(empty, world);
+  assert.ok(markers.length > 4);
+  assert.deepEqual(markers, neighbors(empty, generate(world.seed)));
+  assert.equal(new Set(markers.map(marker => marker.id)).size, markers.length);
+  for (const marker of markers) {
+    assert.ok(world.cells[marker.id].region >= 0);
+    assert.equal(world.cells[marker.id].river, false);
+    assert.equal(marker.status, 'Sin contacto');
+    assert.ok(marker.actions.every(action => action.reason));
+  }
+  assert.ok(isNeighborCell(world, village.id));
+  const prior = { ...empty, camps: [{ ...camp, id: village.id }] };
+  assert.equal(neighbors(prior, world).some(entry => entry.id === village.id), false);
+  assert.deepEqual(restorePolitics(undefined, world), {});
+});
+
+test('contacto, intercambio y alianza validan el estado y concilian existencias', () => {
+  assert.match(reason(ready, 'trade'), /Explora/);
+  assert.throws(() => apply(ready, 'trade'), /Explora/);
+  const contact = apply(ready, 'explore');
+  assert.equal(current(contact).status, 'Neutral');
+  assert.equal(contact.camps[0].stock.food, camp.stock.food - 1);
+  assert.match(reason(contact, 'pact'), /confianza/);
+  const traded = apply(contact, 'trade');
+  assert.equal(state(traded).trust, 1);
+  for (const good of Object.keys(camp.stock)) {
+    assert.equal(contact.camps[0].stock[good] + state(contact).stock[good],
+      traded.camps[0].stock[good] + state(traded).stock[good]);
+  }
+  assert.throws(() => apply(traded, 'trade'), /este turno/);
+  assert.equal(state(traded).trust, 1);
+  const twoTrades = apply(tick(traded), 'trade');
+  const alliance = apply(twoTrades, 'pact');
+  assert.equal(current(alliance).status, 'Aliada');
+  assert.equal(alliance.camps[0].stock.food, twoTrades.camps[0].stock.food - 3);
+  assert.equal(state(alliance).stock.food, state(twoTrades).stock.food + 3);
+  assert.throws(() => apply(alliance, 'declare'), /neutral/);
+  assert.equal(current(apply(alliance, 'leave')).status, 'Neutral');
+});
+
+test('guerra, defensas y paz cambian las reservas y dejan recuperar a la comunidad', () => {
+  const contact = apply(ready, 'explore');
+  const depleted = { ...contact, camps: [{ ...camp, population: 3, shortage: 4, stock: { food: 20, wood: 5, copper: 0 } }] };
+  assert.match(reason(depleted, 'declare'), /capacidad/);
+  const war = apply(contact, 'declare');
+  assert.equal(current(war).status, 'En guerra');
+  assert.match(reason(war, 'trade'), /pacífica/);
+  const attack = apply(war, 'attack');
+  assert.equal(attack.camps[0].stock.copper, war.camps[0].stock.copper - 1);
+  assert.ok(state(attack).guard < state(war).guard);
+  assert.ok(state(attack).strain > 0);
+  const defending = apply(tick(attack), 'defend');
+  assert.equal(state(defending).defenses, 1);
+  const losses = tick(tick(attack));
+  const reduced = tick(defending);
+  assert.ok(reduced.camps[0].stock.food > losses.camps[0].stock.food);
+  const peace = apply(reduced, 'peace');
+  assert.equal(current(peace).status, 'Tregua');
+  assert.match(reason(peace, 'declare'), /neutral/);
+  const recovered = tick(tick(tick(peace)));
+  assert.equal(current(recovered).status, 'Neutral');
+  assert.equal(state(recovered).strain, 0);
+  assert.equal(state(recovered).defenses, 0);
+  assert.equal(state(recovered).guard, state(contact).guard);
+  assert.equal(recovered.camps[0].stock.food, peace.camps[0].stock.food);
+  assert.ok(recovered.events.some(event => event.includes('Concluyó la tregua')));
+});
+
+test('se restauran relaciones y se rechazan estados incompatibles', () => {
+  const war = apply(apply(ready, 'explore'), 'declare');
+  const raw = JSON.parse(JSON.stringify(war.politics));
+  assert.deepEqual(restorePolitics(raw, world, war.camps, war.turn), war.politics);
+  assert.throws(() => restorePolitics(raw, world, [], war.turn), /no son válidas/);
+  raw[community.id].guard = -1;
+  assert.throws(() => restorePolitics(raw, world, war.camps, war.turn), /no son válidas/);
+  const peace = apply(war, 'peace');
+  assert.deepEqual(restorePolitics(peace.politics, world), peace.politics);
+  assert.throws(() => restorePolitics(peace.politics, world, peace.camps, peace.turn + 3), /no son válidas/);
+});

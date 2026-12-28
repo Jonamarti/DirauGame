@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generate } from './terrain.mjs';
 import {
-  createGame, foundCamp, production, setRoute, removeRoute, advanceTurn,
+  TRIBES, createGame, chooseTribe, recommendedSite, foundCamp, production, setRoute, removeRoute, advanceTurn,
   transportPath, transportCost, saveGame, restoreGame,
+  build, research, developmentOptions, campFoodNeed, campProduction, foundationOptions,
 } from './game.mjs';
 
 function smallWorld(width, cells) {
@@ -25,6 +26,7 @@ test('la fundación acepta tierra pobre y rechaza el mar, el cauce y la ocupaci�
   assert.deepEqual(start.camps, []);
   assert.deepEqual(game.camps, [{
     id: 0, name: 'Paso Alto', stock: { food: 12, wood: 8, copper: 0 }, shortage: 0,
+    population: 24, capacity: 24, buildings: [],
   }]);
   assert.throws(() => foundCamp(game, world, 0), /Ya hay/);
   assert.throws(() => foundCamp(game, world, 1), /fuera del cauce/);
@@ -74,7 +76,11 @@ test('Albor registra el coste de Vega, el consumo de Mina y el efecto de quedars
 test('las salidas consideran reservas y coste de carga, y no reenvían las llegadas', () => {
   const world = smallWorld(3, [{ copper: 100 }, {}, {}]);
   let game = createGame(world.seed);
-  for (const id of [0, 1, 2]) game = foundCamp(game, world, id);
+  for (const id of [0, 1]) game = foundCamp(game, world, id);
+  const oldCamp = ({ id, name, stock, shortage }) => ({ id, name, stock, shortage });
+  game = restoreGame(JSON.stringify({
+    ...game, version: 1, camps: [...game.camps.map(oldCamp), { ...oldCamp(game.camps[1]), id: 2 }],
+  }), world);
   game = setRoute(game, world, 0, 1, 'wood', 8);
   game = setRoute(game, world, 0, 2, 'copper', 5);
   game = setRoute(game, world, 1, 2, 'copper', 5);
@@ -104,4 +110,109 @@ test('el guardado restaura las rutas derivadas y rechaza datos inválidos', () =
   const saved = JSON.parse(saveGame(game));
   saved.camps[0].stock.wood = -1;
   assert.throws(() => restoreGame(JSON.stringify(saved), world), /campamento no válido/);
+});
+
+test('la investigación cobra recursos, dura turnos y aplica sus efectos al completarse', () => {
+  const world = smallWorld(2, [{ food: 90, wood: 100 }, {}]);
+  let game = foundCamp(createGame(world.seed), world, 0, 'Vega');
+  const reasons = () => Object.fromEntries(developmentOptions(game, world, 0)
+    .technologies.map(({ key, reason }) => [key, reason]));
+  assert.equal(reasons().tools, '');
+  assert.match(reasons().roads, /Requiere Herramientas/);
+  assert.equal(campProduction(game, world, game.camps[0]).wood, 7);
+  game = research(game, world, 0, 'tools');
+  assert.equal(game.camps[0].stock.wood, 3);
+  assert.equal(game.study.remaining, 2);
+  assert.throws(() => research(game, world, 0, 'fire'), /en curso/);
+  assert.deepEqual(restoreGame(saveGame(game), world), game);
+  game = advanceTurn(game, world);
+  assert.equal(game.study.remaining, 1);
+  game = advanceTurn(game, world);
+  assert.deepEqual(game.tech, ['tools']);
+  assert.equal(game.study, null);
+  assert.equal(campProduction(game, world, game.camps[0]).wood, 9);
+  assert.equal(reasons().roads, '');
+  game = research(game, world, 0, 'roads');
+  for (let i = 0; i < 3; i++) game = advanceTurn(game, world);
+  assert.equal(transportCost(30, 12), 4);
+  assert.equal(transportCost(30, 12, game.tech), 1);
+});
+
+test('la vivienda limita el crecimiento y las expediciones se pagan con existencias', () => {
+  const world = smallWorld(3, [{ food: 100, water: 100, wood: 100 }, {}, {}]);
+  let game = foundCamp(foundCamp(createGame(world.seed), world, 0, 'Vega'), world, 1, 'Mina');
+  assert.match(foundationOptions(game, world, 2).reason, /Hace falta/);
+  game = advanceTurn(game, world);
+  assert.equal(game.camps[0].population, 24);
+  game = build(game, world, 0, 'housing');
+  assert.equal(game.camps[0].capacity, 40);
+  assert.equal(game.camps[0].stock.wood, 5);
+  assert.throws(() => build(game, world, 0, 'housing'), /Ya está construido/);
+  game = advanceTurn(game, world);
+  assert.equal(game.camps[0].population, 28);
+  assert.equal(campFoodNeed(game.camps[0]), 7);
+  assert.match(foundationOptions(game, world, 2).cost, /desde Vega/);
+  const before = game.camps[0].stock;
+  game = foundCamp(game, world, 2, 'Paso');
+  assert.equal(game.camps[0].stock.food, before.food - 12);
+  assert.equal(game.camps[0].stock.wood, before.wood - 10);
+  assert.deepEqual(game.camps[2].stock, { food: 12, wood: 8, copper: 0 });
+  assert.equal(game.version, 2);
+});
+
+test('Cargas y caminos reduce el gasto de madera de una ruta ya programada', () => {
+  const world = smallWorld(2, [{ food: 100 }, {}]);
+  let game = foundCamp(foundCamp(createGame(world.seed), world, 0), world, 1);
+  game = setRoute(game, world, 0, 1, 'food', 12);
+  const ordinary = advanceTurn(game, world);
+  const improved = advanceTurn({ ...game, tech: ['tools', 'roads'] }, world);
+  assert.equal(ordinary.camps[0].stock.wood, 6);
+  assert.equal(improved.camps[0].stock.wood, 7);
+  assert.deepEqual(ordinary.camps[1].stock, improved.camps[1].stock);
+});
+
+test('la tribu se elige antes de fundar y se conserva al volver a cargar', () => {
+  const world = smallWorld(1, [{}]);
+  const start = createGame(world.seed);
+  const selected = chooseTribe(start, 2);
+  assert.equal(start.tribe, 0);
+  assert.equal(selected.tribe, 2);
+  assert.equal(createGame(world.seed, 3).tribe, 3);
+  assert.throws(() => chooseTribe(start, '3'), /tribu válida/);
+  assert.throws(() => createGame(world.seed, 4), /tribu válida/);
+  const settled = foundCamp(selected, world, 0);
+  assert.equal(restoreGame(saveGame(settled), world).tribe, 2);
+  assert.throws(() => chooseTribe(settled, 3), /queda fijada/);
+
+  const old = JSON.parse(saveGame(settled));
+  delete old.tribe;
+  assert.equal(restoreGame(JSON.stringify(old), world).tribe, 0);
+  old.tribe = null;
+  assert.throws(() => restoreGame(JSON.stringify(old), world), /tribu no válida/);
+});
+
+test('la recomendación favorece la región de origen y excluye celdas ocupadas y cauces', () => {
+  const world = generate('dirau-115');
+  const regionNames = ['Valle', 'Ocaso', 'Albor', 'Nival'];
+  for (const { id } of TRIBES) {
+    const game = createGame(world.seed, id);
+    const cell = world.cells[recommendedSite(game, world)];
+    assert.equal(world.regions.find((region) => region.id === cell.region).name, regionNames[id]);
+    assert.ok(cell.viable);
+    assert.equal(cell.river, false);
+    assert.equal(foundationOptions(game, world, cell.id).reason, '');
+    const settled = foundCamp(game, world, cell.id);
+    assert.notEqual(recommendedSite(settled, world), cell.id);
+  }
+
+  const fixture = smallWorld(4, [
+    { viable: true, score: 100, river: true },
+    { viable: false, score: 95 },
+    { viable: true, score: 50 },
+    { viable: true, score: 82 },
+  ]);
+  let game = createGame(fixture.seed, 3);
+  assert.equal(recommendedSite(game, fixture), 3);
+  game = foundCamp(foundCamp(game, fixture, 3), fixture, 2);
+  assert.equal(recommendedSite(game, fixture), null);
 });

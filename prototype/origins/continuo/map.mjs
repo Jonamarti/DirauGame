@@ -13,6 +13,13 @@ const scoreLow = [140, 79, 60];
 const scoreHigh = [104, 151, 92];
 const copperLow = [102, 111, 106];
 const copperHigh = [232, 139, 66];
+export const neighborMapColors = {
+  'Sin contacto': '#766647',
+  Neutral: '#5e6970',
+  Aliada: '#376849',
+  'En guerra': '#873f31',
+  Tregua: '#765789',
+};
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const mix = (a, b, t) => a + (b - a) * t;
 const isLand = (cell) => cell != null && cell.biome !== 'Mar';
@@ -193,6 +200,7 @@ export function createMap(canvas, onSelect) {
   const pointers = new Map();
   let world, terrain, selectedId, width, height, ratio, fit, pending;
   let camps = [];
+  let neighbors = [];
   let roads = [];
   let activeLayer = 'terrain';
   let moved = false;
@@ -340,16 +348,44 @@ export function createMap(canvas, onSelect) {
       ctx.stroke();
       if (camp.name) label(camp.name, px, py + (camp.id === selectedId ? selectionRadius + 11 : 17), 12, 'camp');
     }
+    for (const neighbor of neighbors) {
+      const cell = terrain.cellById.get(neighbor.id);
+      if (!cell) continue;
+      const px = x + (cell.x + 0.5) * scale, py = y + (cell.y + 0.5) * scale;
+      const color = neighborMapColors[neighbor.status] ?? neighborMapColors['Sin contacto'];
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, 2 * Math.PI);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff2d6';
+      ctx.lineWidth = 1.65;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px - 3.7, py);
+      ctx.lineTo(px, py - 3.25);
+      ctx.lineTo(px + 3.7, py);
+      ctx.moveTo(px - 2.45, py - 1);
+      ctx.lineTo(px - 2.45, py + 2.8);
+      ctx.lineTo(px + 2.45, py + 2.8);
+      ctx.lineTo(px + 2.45, py - 1);
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      const selectedNeighbor = neighbor.id === selectedId;
+      const size = selectedNeighbor ? 12 : 10.5;
+      const text = selectedNeighbor ? `${neighbor.name} · ${neighbor.status}` : neighbor.name;
+      const offset = selectedNeighbor ? selectionRadius + 12 : 16;
+      if (text) label(text, px, py - offset, size, 'neighbor', color);
+    }
     const size = clamp(width * 0.017 + Math.log2(camera.zoom) * 1.5, 9.5, 16);
     for (const region of world.regions) {
       label(region.name, x + (region.x + 0.5) * scale, y + (region.y + 0.5) * scale, size, 'region');
     }
   }
 
-  function label(name, x, y, size, kind) {
-    const camp = kind === 'camp';
-    const value = camp ? name : name.toLocaleUpperCase('es');
-    ctx.font = camp ? `700 ${size}px system-ui, sans-serif` : `700 ${size}px Georgia, serif`;
+  function label(name, x, y, size, kind, color = '#372a24') {
+    const region = kind === 'region';
+    const value = region ? name.toLocaleUpperCase('es') : name;
+    ctx.font = region ? `700 ${size}px Georgia, serif` : `700 ${size}px system-ui, sans-serif`;
     const box = [x - ctx.measureText(value).width / 2 - 5, y - size / 2 - 3,
       x + ctx.measureText(value).width / 2 + 5, y + size / 2 + 3];
     if (box[0] < 3 || box[1] < 3 || box[2] > width - 3 || box[3] > height - 3) return;
@@ -357,10 +393,10 @@ export function createMap(canvas, onSelect) {
     labels.push(box);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = camp ? 3.8 : 3.2;
-    ctx.strokeStyle = camp ? '#fff0c7' : '#f6e5bbce';
+    ctx.lineWidth = region ? 3.2 : 3.8;
+    ctx.strokeStyle = region ? '#f6e5bbce' : '#fff1d2';
     ctx.strokeText(value, x, y);
-    ctx.fillStyle = camp ? '#372a24' : '#3a392c';
+    ctx.fillStyle = region ? '#3a392c' : color;
     ctx.fillText(value, x, y);
   }
 
@@ -396,23 +432,32 @@ export function createMap(canvas, onSelect) {
     schedule();
   }
 
-  function select(point) {
+  function markerAt(point) {
     const { x, y, scale } = view();
     const mapX = (point.x - x) / scale, mapY = (point.y - y) / scale;
-    let hit, proximity = 10 / scale;
-    for (const camp of camps) {
-      const cell = terrain.cellById.get(camp.id);
-      if (!cell) continue;
-      const gap = Math.hypot(mapX - cell.x - 0.5, mapY - cell.y - 0.5);
-      if (gap < proximity) {
-        hit = cell;
-        proximity = gap;
+    let hit, proximity = 11 / scale;
+    for (const markers of [camps, neighbors]) {
+      for (const marker of markers) {
+        const cell = terrain.cellById.get(marker.id);
+        if (!cell) continue;
+        const gap = Math.hypot(mapX - cell.x - 0.5, mapY - cell.y - 0.5);
+        if (gap < proximity) {
+          hit = marker;
+          proximity = gap;
+        }
       }
     }
+    return hit;
+  }
+
+  function select(point) {
+    const hit = markerAt(point);
     if (hit) {
       onSelect(hit.id);
       return;
     }
+    const { x, y, scale } = view();
+    const mapX = (point.x - x) / scale, mapY = (point.y - y) / scale;
     const gx = Math.floor(mapX), gy = Math.floor(mapY);
     if (gx < 0 || gy < 0 || gx >= world.width || gy >= world.height) return;
     const cell = world.cells[gy * world.width + gx];
@@ -434,7 +479,14 @@ export function createMap(canvas, onSelect) {
   });
 
   canvas.addEventListener('pointermove', (event) => {
-    if (!pointers.has(event.pointerId)) return;
+    if (!pointers.has(event.pointerId)) {
+      if (world && !pointers.size && event.pointerType === 'mouse') {
+        const marker = markerAt(point(event));
+        canvas.style.cursor = marker ? 'pointer' : 'grab';
+        canvas.title = marker?.status ? `${marker.name} · ${marker.status}` : marker?.name ?? '';
+      }
+      return;
+    }
     const previous = pointers.get(event.pointerId);
     const current = point(event);
     pointers.set(event.pointerId, current);
@@ -491,7 +543,7 @@ export function createMap(canvas, onSelect) {
   }
 
   return {
-    update(nextWorld, nextCamps = [], nextSelected, routes = []) {
+    update(nextWorld, nextCamps = [], nextSelected, routes = [], nextNeighbors = []) {
       if (nextWorld !== world) {
         world = nextWorld;
         terrain = prepare(world);
@@ -500,6 +552,7 @@ export function createMap(canvas, onSelect) {
         home();
       }
       camps = nextCamps;
+      neighbors = nextNeighbors;
       selectedId = nextSelected;
       roads = routes.map(({ path }) => {
         const road = new Path2D();

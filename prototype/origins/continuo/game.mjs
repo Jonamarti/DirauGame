@@ -1,13 +1,38 @@
+import {
+  INITIAL_POPULATION, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
+} from './development.mjs';
+import { advancePolitics, isNeighborCell, restorePolitics } from './politics.mjs';
+
+export { build, research, developmentOptions, campFoodNeed } from './development.mjs';
+
 export const SAVE_KEY = 'dirau.origins.continuo.v1';
 export const DEFAULT_SEED = 'dirau-115';
 export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre' };
 export const FOOD_NEED = 6;
+export const TRIBES = [
+  { id: 0, name: 'Dirau', home: 'Alba' },
+  { id: 1, name: 'Ardan', home: 'Ocaso' },
+  { id: 2, name: 'Lume', home: 'Aurora' },
+  { id: 3, name: 'Nara', home: 'Nevero' },
+];
+const TRIBE_REGIONS = ['Valle', 'Ocaso', 'Albor', 'Nival'];
+
 const START_STOCK = { food: 12, wood: 8, copper: 0 };
+const EXPANSION_COST = { food: START_STOCK.food, wood: START_STOCK.wood + 2 };
+const OPENING_CAMPS = 2;
 const MAX_AMOUNT = 99;
 const MAX_TURN = 1_000_000;
 
-export function createGame(seed) {
-  return { version: 1, seed, turn: 1, camps: [], routes: [], events: [] };
+function validTribe(tribe) {
+  return Number.isInteger(tribe) && TRIBES.some(({ id }) => id === tribe);
+}
+
+export function createGame(seed, tribe = 0) {
+  if (!validTribe(tribe)) throw new Error('Elige una tribu válida.');
+  return {
+    version: 2, seed, tribe, turn: 1, camps: [], routes: [], events: [],
+    tech: [], study: null, politics: {},
+  };
 }
 
 const cellAt = (world, id) => Number.isInteger(id) ? world.cells[id] : undefined;
@@ -15,6 +40,26 @@ const onLand = (cell) => cell && cell.region >= 0;
 const goodName = (good) => GOODS[good].toLowerCase();
 const validGood = (good) => Object.hasOwn(GOODS, good);
 const validQuantity = (value) => Number.isInteger(value) && value >= 1 && value <= MAX_AMOUNT;
+
+export function chooseTribe(game, tribe) {
+  if (!validTribe(tribe)) throw new Error('Elige una tribu válida.');
+  if (game.camps.length) throw new Error('La tribu queda fijada al fundar el primer campamento.');
+  return { ...game, tribe };
+}
+
+export function recommendedSite(game, world) {
+  const localName = TRIBE_REGIONS[game.tribe];
+  const region = world.regions?.find(({ name }) => name === localName);
+  const camps = new Set(game.camps.map(({ id }) => id));
+  let local = null;
+  let global = null;
+  for (const cell of world.cells) {
+    if (!onLand(cell) || !cell.viable || cell.river || camps.has(cell.id) || isNeighborCell(world, cell.id)) continue;
+    if (global === null || cell.score > global.score) global = cell;
+    if (cell.region === region?.id && (local === null || cell.score > local.score)) local = cell;
+  }
+  return (local ?? global)?.id ?? null;
+}
 
 export function production(cell, previousShortage = 0) {
   return {
@@ -24,16 +69,69 @@ export function production(cell, previousShortage = 0) {
   };
 }
 
-export function foundCamp(game, world, id, label = '') {
-  const cell = cellAt(world, id);
-  if (!onLand(cell) || cell.river) throw new Error('Elige tierra firme fuera del cauce.');
-  if (game.camps.some((camp) => camp.id === id)) throw new Error('Ya hay un campamento aquí.');
+export function campProduction(game, world, camp) {
+  const campCell = world.cells[camp.id];
+  const base = production(campCell);
+  const bonus = productionBonuses(game.tech, camp.buildings, base);
+  const workers = camp.population / INITIAL_POPULATION;
+  const need = campFoodNeed(camp);
+  const fed = need === 0 ? 0 : Math.max(0, need - camp.shortage) / need;
+  return {
+    food: Math.floor((base.food + bonus.food) * workers),
+    wood: Math.floor((base.wood + bonus.wood) * workers),
+    copper: Math.floor((campCell.copper * 0.055 + bonus.copper) * workers * fed),
+  };
+}
 
+export function foundationOptions(game, world, id) {
+  const cell = cellAt(world, id);
+  const opening = game.camps.length < OPENING_CAMPS;
+  const cost = opening
+    ? 'Dotación inicial: 12 alimento y 8 madera.'
+    : 'Expedición: 12 alimento y 10 madera desde un campamento.';
+  let reason = '';
+  if (!onLand(cell) || cell.river) reason = 'Elige tierra firme fuera del cauce.';
+  else if (game.camps.some((camp) => camp.id === id)) reason = 'Ya hay un campamento aquí.';
+  else if (isNeighborCell(world, id)) reason = 'Aquí vive una comunidad vecina.';
+  if (reason || opening) return { cost, reason, source: null };
+
+  let source = null;
+  let nearest = Infinity;
+  for (const camp of game.camps) {
+    if (camp.stock.food < EXPANSION_COST.food || camp.stock.wood < EXPANSION_COST.wood) continue;
+    const origin = cellAt(world, camp.id);
+    const distance = Math.abs(origin.x - cell.x) + Math.abs(origin.y - cell.y);
+    if (distance < nearest) {
+      source = camp;
+      nearest = distance;
+    }
+  }
+  return source
+    ? { cost: `Expedición desde ${source.name}: 12 alimento y 10 madera.`, reason: '', source: { id: source.id, name: source.name } }
+    : { cost, reason: 'Hace falta un campamento con 12 alimento y 10 madera.', source: null };
+}
+
+export function foundCamp(game, world, id, label = '') {
+  const { reason, source } = foundationOptions(game, world, id);
+  if (reason) throw new Error(reason);
+  const cell = cellAt(world, id);
+  const camps = source ? game.camps.map((camp) => camp.id === source.id ? {
+    ...camp,
+    stock: {
+      ...camp.stock, food: camp.stock.food - EXPANSION_COST.food, wood: camp.stock.wood - EXPANSION_COST.wood,
+    },
+  } : camp) : game.camps;
   const name = label.trim().slice(0, 40) || `Campamento ${game.camps.length + 1}`;
   return {
     ...game,
-    camps: [...game.camps, { id, name, stock: { ...START_STOCK }, shortage: 0 }],
-    events: [`Se fundó ${name} en (${cell.x + 1}, ${cell.y + 1}).`, ...game.events].slice(0, 24),
+    camps: [...camps, {
+      id, name, stock: { ...START_STOCK }, shortage: 0,
+      population: INITIAL_POPULATION, capacity: INITIAL_POPULATION, buildings: [],
+    }],
+    events: [
+      `Se fundó ${name} en (${cell.x + 1}, ${cell.y + 1})${source ? ` con suministros de ${source.name}` : ''}.`,
+      ...game.events,
+    ].slice(0, 24),
   };
 }
 
@@ -107,9 +205,10 @@ export function transportPath(world, from, to) {
   return null;
 }
 
-export function transportCost(effort, quantity) {
+export function transportCost(effort, quantity, tech = []) {
   if (!quantity) return 0;
-  return Math.ceil(effort / 24) * Math.ceil(quantity / 8);
+  const roads = tech.includes('roads');
+  return Math.ceil(effort / (roads ? 32 : 24)) * Math.ceil(quantity / (roads ? 12 : 8));
 }
 
 export function setRoute(game, world, from, to, good, quantity) {
@@ -140,10 +239,11 @@ export function advanceTurn(game, world) {
   if (game.turn >= MAX_TURN) throw new Error('Se alcanzó el límite de turnos.');
   const events = [];
   const camps = game.camps.map((camp) => {
-    const yieldThisTurn = production(world.cells[camp.id], camp.shortage);
+    const yieldThisTurn = campProduction(game, world, camp);
+    const foodNeed = campFoodNeed(camp);
     const stock = Object.fromEntries(Object.keys(GOODS).map((good) => [good, camp.stock[good] + yieldThisTurn[good]]));
-    const shortage = Math.max(0, FOOD_NEED - stock.food);
-    stock.food = Math.max(0, stock.food - FOOD_NEED);
+    const shortage = Math.max(0, foodNeed - stock.food);
+    stock.food = Math.max(0, stock.food - foodNeed);
     return { ...camp, stock, shortage };
   });
 
@@ -153,11 +253,11 @@ export function advanceTurn(game, world) {
     const source = byId.get(route.from);
     const target = byId.get(route.to);
     let quantity = Math.min(route.quantity, source.stock[route.good]);
-    while (quantity > 0 && transportCost(route.effort, quantity) + (route.good === 'wood' ? quantity : 0) > source.stock.wood) {
+    while (quantity > 0 && transportCost(route.effort, quantity, game.tech) + (route.good === 'wood' ? quantity : 0) > source.stock.wood) {
       quantity--;
     }
 
-    const cost = transportCost(route.effort, quantity);
+    const cost = transportCost(route.effort, quantity, game.tech);
     source.stock[route.good] -= quantity;
     source.stock.wood -= cost;
     if (quantity > 0) arrivals.push({ target, good: route.good, quantity });
@@ -177,36 +277,43 @@ export function advanceTurn(game, world) {
     camp.shortage -= receivedForMeals;
     if (camp.shortage) events.push(`${camp.name} tuvo un déficit de ${camp.shortage} de alimento.`);
   }
-  return {
-    ...game,
-    turn: game.turn + 1,
-    camps,
-    events: [`Turno ${game.turn + 1} · ${events.length ? 'producción, consumo y suministros' : 'sin incidencias'}`, ...events, ...game.events].slice(0, 24),
-  };
+  const next = advanceDevelopment({ ...game, turn: game.turn + 1, camps }, events);
+  next.events = [
+    `Turno ${next.turn} · ${events.length ? 'actividad de los campamentos' : 'sin incidencias'}`,
+    ...events, ...game.events,
+  ].slice(0, 24);
+  return advancePolitics(next, world);
 }
 
 export function restoreGame(snapshot, world) {
   const saved = JSON.parse(snapshot);
   const validNatural = (value) => Number.isSafeInteger(value) && value >= 0;
-  if (!saved || saved.version !== 1 || typeof saved.seed !== 'string' || saved.seed !== world.seed
+  if (!saved || ![1, 2].includes(saved.version) || typeof saved.seed !== 'string' || saved.seed !== world.seed
     || !validNatural(saved.turn) || saved.turn < 1 || saved.turn > MAX_TURN || !Array.isArray(saved.camps)
     || !Array.isArray(saved.routes) || !Array.isArray(saved.events)
     || saved.events.length > 24 || !saved.events.every((event) => typeof event === 'string')) {
     throw new Error('El guardado no es válido.');
   }
 
+  const tribe = Object.hasOwn(saved, 'tribe') ? saved.tribe : 0;
+  if (!validTribe(tribe)) throw new Error('El guardado contiene una tribu no válida.');
+
   const seen = new Set();
   for (const camp of saved.camps) {
     if (!camp || !onLand(cellAt(world, camp.id)) || world.cells[camp.id].river || seen.has(camp.id)
       || typeof camp.name !== 'string' || camp.name.length < 1 || camp.name.length > 40
       || !camp.stock || !Object.keys(GOODS).every((good) => validNatural(camp.stock[good]))
-      || !validNatural(camp.shortage) || camp.shortage > FOOD_NEED) {
+      || !validNatural(camp.shortage) || (saved.version === 1 && camp.shortage > FOOD_NEED)) {
       throw new Error('El guardado contiene un campamento no válido.');
     }
     seen.add(camp.id);
   }
 
-  let game = { ...createGame(saved.seed), turn: saved.turn, camps: saved.camps, events: saved.events };
+  const development = restoreDevelopment(saved, saved.camps, world);
+  let game = {
+    ...createGame(saved.seed, tribe), ...development, turn: saved.turn, events: saved.events,
+    politics: restorePolitics(saved.politics, world, development.camps, saved.turn),
+  };
   for (const route of saved.routes) {
     const routeCount = game.routes.length;
     game = setRoute(game, world, route.from, route.to, route.good, route.quantity);

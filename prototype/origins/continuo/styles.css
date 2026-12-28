@@ -170,3 +170,74 @@ dialog .control-row { justify-content: end; flex-wrap: wrap }
 @media (max-width: 480px) {
   .map-nav { grid-auto-flow: column; bottom: .45rem; right: .45rem }
 }
+
+/* Controles de campaña compartidos entre el atlas y las órdenes. */
+html { scroll-padding-top: 5rem }
+.campaign-nav, .nav-links, .archive, .contact-tools, #overview { display:flex; align-items:center; gap:.6rem }
+.campaign-nav { position:sticky; top:0; z-index:4; background:var(--dark); border-radius:.6rem; padding:.45rem; justify-content:space-between; box-shadow:var(--shadow) }
+.nav-links { min-width:0; overflow-x:auto; gap:.12rem; scrollbar-width:thin }
+.nav-links a { flex:none; color:var(--panel); text-decoration:none; padding:.65rem .75rem; font-size:.88rem; font-weight:600 }
+.nav-links a:hover,.nav-links a:focus-visible { background:#ffffff20; border-radius:.3rem }
+#turn { flex:none; background:#efd196; color:#263c31; border:0 }
+#turn:hover { background:#ffe5af }
+#overview { flex-wrap:wrap; padding:.8rem .35rem; font-size:.84rem; color:var(--soft); gap:.45rem 1.15rem }
+#overview strong { color:var(--ink) }
+#development, #relations, #journal { grid-column:1/-1; min-width:0 }
+#development, .contact-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem }
+.development-content { display:grid; gap:.75rem }
+.development-select, .contact-tools select { width:100%; min-width:0; max-width:100% }
+.development-panel, .contact-actions, .contact-tools, .archive { overflow-wrap:anywhere }
+.development-action button { white-space:normal; max-width:9rem }
+.contact-tools { flex-wrap:wrap; align-items:end }
+.contact-tools label { display:grid; gap:.25rem; flex:1 1 11rem; min-width:0 }
+.contact-tools select { font-size:.93rem }
+.contact-actions { gap:.6rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
+.contact-actions .row-card { display:grid; gap:.4rem; align-content:start; font-size:.86rem }
+.contact-actions button:disabled, .development-action button:disabled { opacity:.76 }
+.contact-actions small { color:#80462a }
+#contact .notice { margin:1rem 0; font-size:.93rem }
+.archive { flex-wrap:wrap; margin-top:1rem }
+#journal .events { max-height:18rem; overflow:auto }
+.logistics-panel { grid-row:2 }
+#site .notice a { display:inline-block; margin-top:.4rem; font-weight:bold }
+#found-camp, #contact, #overview, .camp-row, dialog { overflow-wrap:anywhere }
+@media(max-width:850px){
+  #development { grid-template-columns: minmax(0,1fr) }
+  .nav-links a { padding:.65rem .5rem; font-size:.8rem }
+}
+@media(max-width:720px){
+  .logistics-panel { grid-row:auto }
+  .campaign-nav { gap:.3rem }
+  #turn { font-size:.8rem; padding:.5rem }
+  .intro { padding:1rem 0 }
+  .archive button { font-size:.82rem }
+  .development-action { grid-template-columns:minmax(0,1fr) }
+  .development-action button { max-width:none }
+}
+.summary-row, .people { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap }
+.summary-row { margin:.6rem 0 }
+#overview { padding:.28rem 0 }
+.people select, #pace { min-height:2.1rem; padding:.3rem .5rem; font-size:.84rem }
+.people select:disabled { opacity:1; color:var(--ink); background:transparent; border:0; appearance:none }
+#pace { margin-left:auto; flex:none }
+#pace:disabled { opacity:.9 }
+@media(max-width:720px) {
+  .campaign-nav { flex-wrap:wrap; padding:.35rem .5rem }
+  .nav-links { flex-basis:100% }
+  .nav-links a { padding:.4rem .5rem }
+  #pace { margin-left:0 }
+  #turn { min-height:2.1rem }
+  html { scroll-padding-top:6.5rem }
+  .summary-row { gap:.25rem .75rem }
+  #overview { gap:.2rem .65rem; font-size:.78rem }
+}
+#jump { display:none }
+.people select:disabled { padding-inline:.25rem; min-width:5rem }
+@media(max-width:980px) {
+  .nav-links { display:none }
+  #jump { display:block; min-width:0; max-width:45%; min-height:2.1rem; padding:.3rem .5rem; font-size:.84rem }
+}
+@media(max-width:520px) {
+  #jump { flex-basis:100%; max-width:100% }
+  .campaign-nav { justify-content:space-between }
+}

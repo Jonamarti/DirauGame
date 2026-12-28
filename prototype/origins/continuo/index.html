@@ -17,9 +17,9 @@
   <main>
     <section class="intro" aria-labelledby="title">
       <div>
-        <p class="eyebrow">ORÍGENES · ATLAS EXPERIMENTAL</p>
+        <p class="eyebrow">ORÍGENES · CAMPAÑA EXPERIMENTAL</p>
         <h1 id="title">Mundo continuo</h1>
-        <p class="lede">Explora el terreno, funda campamentos y abre rutas de suministro.</p>
+        <p class="lede">Funda un campamento, desarrolla tu pueblo y conoce a tus vecinos.</p>
       </div>
       <form id="seed-form" class="seed">
         <label for="seed">Semilla del mundo</label>
@@ -30,7 +30,26 @@
       </form>
     </section>
 
-    <div class="workbench">
+    <nav class="campaign-nav" aria-label="Campaña">
+      <div class="nav-links">
+        <a href="#territory">Mapa</a><a href="#economy">Economía</a><a href="#construction">Construcción</a>
+        <a href="#science">Tecnología</a><a href="#relations">Diplomacia y guerra</a><a href="#journal">Registro</a>
+      </div>
+      <select id="jump" aria-label="Ir a una sección"><option value="">Ir a una sección…</option></select>
+      <label class="sr-only" for="pace">Ritmo de la campaña</label>
+      <select id="pace" disabled>
+        <option value="0">Pausa</option>
+        <option value="1">1× · 8 s</option>
+        <option value="2">2× · 4 s</option>
+        <option value="4">4× · 2 s</option>
+      </select>
+      <button id="turn" type="button" class="primary">Avanzar turno →</button>
+    </nav>
+    <div class="summary-row">
+      <label class="people">Tribu <select id="tribe"></select></label>
+      <div id="overview"></div>
+    </div>
+    <div class="workbench" id="territory">
       <section class="atlas panel" aria-labelledby="map-title">
         <header class="section-head map-head">
           <div><p class="eyebrow">ATLAS</p><h2 id="map-title">Carta del territorio</h2></div>
@@ -77,10 +96,10 @@
         </form>
       </aside>
 
-      <section class="panel settlement-panel" aria-labelledby="camps-title">
+      <section id="economy" class="panel settlement-panel" aria-labelledby="camps-title">
         <header class="section-head">
           <div><p class="eyebrow" id="turn-label">TURNO 1</p><h2 id="camps-title">Campamentos</h2></div>
-          <button id="turn" type="button" class="primary">Avanzar turno →</button>
+          <a href="#territory">Ver mapa ↑</a>
         </header>
         <div id="camps" class="panel-content"></div>
       </section>
@@ -101,17 +120,39 @@
         </div>
       </section>
 
-      <section class="panel log-panel" aria-labelledby="log-title">
+      <div id="development"></div>
+      <section id="relations" class="panel">
+        <header class="section-head"><div><p class="eyebrow">FRONTERAS</p><h2>Diplomacia y guerra</h2></div></header>
+        <div class="panel-content">
+          <div class="contact-tools">
+            <label>Desde <select id="envoy"></select></label>
+            <label>Comunidad <select id="neighbor"></select></label>
+            <button type="button" class="quiet" id="locate">Ver en el mapa</button>
+          </div>
+          <div id="contact"></div>
+        </div>
+      </section>
+      <section id="journal" class="panel log-panel" aria-labelledby="log-title">
         <header class="section-head">
           <div><p class="eyebrow">REGISTRO</p><h2 id="log-title">Cuaderno de campo</h2></div>
         </header>
         <div id="events" class="panel-content"></div>
       </section>
     </div>
+    <div class="archive">
+      <button type="button" id="download" class="quiet">Exportar partida</button>
+      <button type="button" id="upload" class="quiet">Importar partida</button>
+      <input type="file" id="snapshot" accept=".json,application/json" hidden>
+      <button type="button" id="restart" class="quiet">Reiniciar campaña</button>
+    </div>
     <footer class="page-foot"><span>DIRAU · Orígenes</span><span id="save-status">Guardado en este navegador</span></footer>
     <p id="feedback" class="feedback" role="status"></p>
   </main>
 
+  <dialog id="approve">
+    <h2 id="approve-title"></h2><p id="approve-info"></p>
+    <form method="dialog" class="control-row"><button value="cancel" class="quiet" autofocus>Cancelar</button><button value="yes" class="primary">Confirmar</button></form>
+  </dialog>
   <dialog id="seed-dialog">
     <h2>Cambiar de semilla</h2>
     <p>Generar otro mundo sustituirá esta partida y sus campamentos.</p>
