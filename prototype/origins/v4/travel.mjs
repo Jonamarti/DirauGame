@@ -4,7 +4,8 @@ import {can,free,give,hold,release,take,town} from './stock.mjs';
 const places=[
   {name:'Alba',terrain:'meadow',distance:0},
   {name:'Pinar',terrain:'forest',distance:12},
-  {name:'Vega',terrain:'meadow',distance:18}
+  {name:'Vega',terrain:'meadow',distance:18},
+  {name:'Nevero',terrain:'meadow',distance:24}
 ];
 const hoursPerWood=6;
 const woodPerSettler=4;
@@ -44,6 +45,7 @@ function verifyRoute(s,t){
 export function plan(s,{from,to,people,food=0,wood=0,tools=0,backWood=0,repeat=false}){
   if(!Number.isInteger(from)||!Number.isInteger(to)||!places[from]||!places[to]||from===to)
     throw Error('Ruta a pie inválida');
+  if((from===3||to===3)&&location(s,3)?.owner!=='home')throw Error('Ruta a pie inválida');
   source(s,from);
   if(![people,food,wood,tools,backWood].every(quantity)||people<1||typeof repeat!=='boolean'||
     !Number.isSafeInteger(people*woodPerSettler*hoursPerWood))

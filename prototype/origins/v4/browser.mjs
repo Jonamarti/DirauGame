@@ -52,6 +52,14 @@ test('v4 · Chromium, fundación y abastecimiento reales en el paquete a 320 px'
   await send();
   for(let i=0;i<12;i++)await tap('+1 día');
   assert.match(await p.locator('#town-1').innerText(),/5 habitantes/);
+  await tap('Aprender · 1 persona de Alba');
+  for(let i=0;i<3;i++)await tap('+1 día');
+  await tap('Negociar el paso');
+  for(let i=0;i<2;i++)await tap('+1 día');
+  await tap('Proponer unión voluntaria');
+  for(let i=0;i<2;i++)await tap('+1 día');
+  assert.match(await p.locator('#town-3').innerText(),/Nevero/);
+  assert.match(await p.locator('#relations').innerText(),/identidad Nara/);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
   await p.selectOption('#speed','10');
   await p.waitForFunction(()=>!document.querySelector('#date').textContent.includes('12:00'));

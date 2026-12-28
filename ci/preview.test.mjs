@@ -75,3 +75,4 @@ import '../prototype/origins/v4/learning.test.mjs';
 import '../prototype/origins/v4/travel.test.mjs';
 import '../prototype/origins/v4/economy.test.mjs';
 import '../prototype/origins/v4/game.test.mjs';
+import '../prototype/origins/v4/contact.test.mjs';

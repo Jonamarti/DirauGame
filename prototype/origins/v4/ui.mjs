@@ -2,7 +2,7 @@ import {capacityFor} from './travel.mjs';
 import {game} from './game.mjs';
 import {driver} from './clock.mjs';
 const $=id=>document.getElementById(id);
-const names=['Alba','Pinar','Vega'];
+const names=['Alba','Pinar','Vega','Nevero'];
 const labels={planned:'Planificación',reserved:'Reserva',outbound:'En camino',arrived:'Llegada',
   recognition:'Reconocimiento',camp:'Campamento provisional',building:'Construcción',operational:'Operativo',
   returning:'Regreso',waiting:'Espera',completed:'Completado',cancelled:'Cancelado'};
@@ -67,8 +67,24 @@ function school(){
 function capacity(){
   $('capacity').textContent='A pie · '+['food','wood','tools'].reduce((n,k)=>n+Number($(k).value),0)+' / '+capacityFor(Number($('people').value))+' unidades';
 }
+function relations(c){
+  const panel=$('relations');
+  panel.hidden=!c;
+  if(!c){panel.replaceChildren();return}
+  const action=(id,label)=>'<button data-contact="'+id+'">'+label+'</button>';
+  const buttons=c.language<24?(c.learning?'Aprendizaje en curso':action('learn','Aprender · 1 persona de Alba')):
+    c.dispute?action('mediate','Pedir mediación'):
+      (c.pass?action('union','Proponer unión voluntaria'):action('pact','Negociar el paso'))+
+      action('claim','Reclamar uso exclusivo');
+  panel.innerHTML='<h2>La ribera de Nevero</h2><small>Informe de la hora '+c.seen+' · '+(c.present?'Contacto local':'Contacto interrumpido')+'</small>'+
+    '<p>'+c.message+'</p><p>Lengua · '+c.language+'/24 h · Confianza '+c.trust+'/2</p>'+
+    '<p>Control · '+c.control+'<br>Soberanía · '+c.sovereignty+'<br>Paso · '+(c.pass?'compartido':'sin acuerdo')+'</p>'+
+    (c.pending?'<p>Respuesta en '+(c.pending.at-state.clock.now)+' h</p>':
+      c.present&&c.sovereignty==='Nara'?'<div class="row">'+buttons+'</div>':'');
+}
 function render(){
   state=campaign.view();
+  relations(state.contact);
   const h=state.clock.now;
   $('date').textContent='Estación '+(1+Math.floor(h/720))+' · Día '+(1+Math.floor(h%720/24))+' · '+String(h%24).padStart(2,'0')+':00';
   $('total').textContent=state.balance.people+' personas en total';
@@ -77,7 +93,7 @@ function render(){
   const active=state.towns.filter(t=>t.operational);
   choices('from',active);
   choices('where',active);
-  choices('to',names.map((name,id)=>({name,id})).filter(t=>t.id!==Number($('from').value)));
+  choices('to',names.map((name,id)=>({name,id})).filter(t=>t.id!==Number($('from').value)&&(t.id!==3||active.some(a=>a.id===3))));
   school();
   capacity();
 }
@@ -103,6 +119,7 @@ $('speed').onchange=e=>speed(Number(e.target.value));
 document.onvisibilitychange=()=>{if(document.hidden)pause()};
 document.addEventListener('click',e=>{
   const {step,type,id,item}=e.target.dataset;
+  if(e.target.dataset.contact)order({type:'contact',action:e.target.dataset.contact});
   if(step!==undefined)order(+step?{type:'advance',hours:+step}:{type:'next'});
   if(type)order({type,id:Number(id),item});
 });
