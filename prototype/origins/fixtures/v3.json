@@ -1,0 +1,27 @@
+{
+  "save": {
+    "version": 3,
+    "tribe": 0,
+    "actions": [
+      "explore:3",
+      "pact:3",
+      "next",
+      "next",
+      "next",
+      "next",
+      "next",
+      "next"
+    ],
+    "seed": 42
+  },
+  "states": [
+    "96cbe9fb85537dbf900cbc5398a837b34eb2012cb8eb3943c1bd022dde0f765e",
+    "07f45107d57126cc552afbf4ff47d4f1305c746df7898ded40a2f7c0702d5b21",
+    "8ada5f6939dde8a313d0dafa0795a173488abad97afdd218410b5819e0da9a86",
+    "507d970da3c15a8db9f2ab7b5d2aac93ff84d4e08bed1b7ed2cf1abb1f19ffb0",
+    "332c185ddb368a212b53af8bb9b87ca02486a8df6c65fb9f8248e362014d43e7",
+    "c5ee76f5a3300c2f7898f58b3e02f57a05d2663b263272dd994b6c95fd33c1c0",
+    "b707c63a82f5bfbb0b33762b51b605b2e1f3f59d4d95cbc8abeb6f8867bc3fde",
+    "9cd7e414039906b1fd4b69fd8cca13c087304bde844f50ec69d4859be5e3a276"
+  ]
+}
