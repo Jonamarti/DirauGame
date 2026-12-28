@@ -231,3 +231,23 @@ main:has(#cabinet-panel:not([hidden])) .tabs [aria-selected=true]{color:#ffe09b;
 #cabinet-panel .pace button{flex:1 1 0;max-width:5rem;min-height:44px;padding:0;font-size:.88rem;font-variant-numeric:tabular-nums}
 #cabinet-panel .pace button:first-child{flex-grow:1.45}
 #civil-date,#port-date{font-variant-numeric:tabular-nums}
+
+#tribal-banner,#frontier-summary,#district-info{padding:.75rem 1rem}
+#tribal-banner{background:linear-gradient(115deg,#183a3e,#22534d);border-bottom:1px solid #798b78}
+#tribal-banner .kicker,#front-order .kicker{color:#f3cd87}
+#cabinet-panel #tribal-banner h3{margin:.25rem 0;font:1.55rem Georgia,serif}
+#tribal-banner p,#frontier-summary p,#district-info{font-size:.9rem;line-height:1.45}
+#cabinet-panel #district-info{margin:0;padding-top:0}
+#mini-map [data-zone],.frontier-chart [data-tribe]{cursor:pointer}
+#mini-map [data-zone]:is([aria-pressed=true],:focus,:hover) circle+circle{fill:#fff6a4;stroke:#9b451e;stroke-width:2.5;r:5}
+.frontier-chart{background:radial-gradient(ellipse,#528d94,#194659 78%);border:1px solid #719392;border-radius:4px}
+.frontier-chart [data-tribe]:is(:focus,:hover) rect{stroke:#fff;stroke-width:4}
+.frontier-links,.positions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin-top:.5rem}
+.frontier-links button,.positions div{padding:.35rem .15rem;overflow-wrap:anywhere;min-width:0}
+#cabinet-panel #front-order{padding:.8rem;margin:.75rem 0;background:#173940;color:#fff4db}
+.positions div{text-align:center;background:#634937;font-size:.85rem}
+.positions .owned{background:#206757}
+.positions b{display:block}
+#cabinet-panel #front-order button{background:#f4cd83;color:#1b3435}
+#cabinet-panel #frontier-summary{padding:.6rem}
+#cabinet-panel #frontier-summary button{font-size:.86rem}

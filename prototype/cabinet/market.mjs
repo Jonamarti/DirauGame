@@ -153,7 +153,7 @@ export const marketModel=(()=>{
     const losses=rows.map((r,i)=>({i,count:Math.floor(deaths*r.people/total),rest:(deaths*r.people)%total}));
     const remainder=deaths-sum(losses.map(x=>x.count));
     losses.sort((a,b)=>b.rest-a.rest).forEach(({i,count},rank)=>rows[i].people-=count+(rank<remainder?1:0));
-    const issuer=s.scenario==='republic'?'Dirau':s.independent?'Euskadi':'España';
+    const issuer=s.scenario!=='autonomy'?'Dirau':s.independent?'Euskadi':'España';
     let newborn=rows.find(x=>x.origin==='Local'&&x.citizenship==='birth'&&x.issuer===issuer);
     if(!newborn){newborn={...rows[0],issuer,people:0};rows.push(newborn)}
     newborn.people+=births;
@@ -163,7 +163,7 @@ export const marketModel=(()=>{
   function demographics(s,filter='origin',months=1){
     check(s.market&&['origin','culture','family','citizenship'].includes(filter),'Filtro no disponible');
     check(Number.isInteger(months)&&months>0&&months<=10000,'Periodo no válido');
-    const issuer=s.scenario==='republic'?'Dirau':s.independent?'Euskadi':'España';
+    const issuer=s.scenario!=='autonomy'?'Dirau':s.independent?'Euskadi':'España';
     const before=s.reports[s.month-months-1]?.market.census??census(s.scenario==='autonomy');
     const aggregate=rows=>{
       const result=new Map();
