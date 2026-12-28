@@ -30,6 +30,7 @@ test('v4 · Chromium, fundación y abastecimiento reales en el paquete a 320 px'
   p.on('pageerror',e=>errors.push(String(e)));
   await p.goto('http://127.0.0.1:'+server.address().port+'/preview/index.html');
   await p.locator('a[href="./v4/index.html"]').click();
+  await p.locator('#map [data-place="0"]').waitFor({state:'visible'});
   const tap=label=>p.getByRole('button',{name:label,exact:true}).tap();
   const tab=label=>p.getByRole('tab',{name:label,exact:true}).tap();
   const file=async label=>{await p.locator('#file summary').tap();await tap(label)};
