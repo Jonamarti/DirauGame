@@ -643,3 +643,48 @@ test('cabinet file selection owns only its latest pending read',async t=>{
     });
   }finally{await b.close()}
 });
+
+test('Los nueve pasos: district census, alliance, campaign, ceasefire and reload at 320px',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'dirau-frontiers-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'e'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780},hasTouch:true,reducedMotion:'reduce'});
+    p.setDefaultTimeout(5000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    p.on('dialog',d=>d.accept());
+    await p.goto(packaged);
+    const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    const desk=id=>p.locator('.desks [data-desk="'+id+'"]').tap();
+    const propose=name=>p.locator('#proposals').getByRole('button',{name}).tap();
+    await p.locator('#start-tribes').tap();
+    await fits();
+    assert.equal(await p.locator('#mini-map [data-zone]').count(),10);
+    await p.locator('[data-zone="Puerto"]').press('Enter');
+    assert.match(await p.locator('#district-info').textContent(),/Ría.*8640 habitantes/);
+    await p.locator('#world-tab').tap();
+    assert.equal(await p.locator('#campaign-world [data-post]').count(),9);
+    await p.locator('#campaign-world [data-tribe=union]').press('Enter');
+    await propose('Misión');await propose('Alianza');
+    assert.match(await p.locator('#bilateral').textContent(),/Alianza/);
+    await p.locator('#partner').selectOption('east');
+    await propose('Declarar guerra');await propose('Ordenar avance');
+    await fits();
+    await p.locator('#front-order button').tap();
+    assert.match(await p.locator('#front-order').textContent(),/Avance sobre Vega/);
+    await desk('files');
+    const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#save-game').tap()]);
+    await desk('foreign');
+    await propose('Ordenar avance');await p.locator('#front-order button').tap();
+    assert.match(await p.locator('#front-order').textContent(),/Tregua durante 3/);
+    await desk('files');
+    await p.locator('#load-game').setInputFiles(await download.path());
+    await p.locator('#frontier-summary [data-envoy=east]').filter({hasText:'2/3'}).tap();
+    await propose('Acordar paz');
+    assert.match(await p.locator('#bilateral').textContent(),/Tregua/);
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});

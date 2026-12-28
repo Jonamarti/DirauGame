@@ -66,3 +66,4 @@ import '../prototype/cabinet/market.test.mjs';
 import '../prototype/cabinet/medieval.test.mjs';
 
 import '../prototype/maplab/check.mjs';
+import '../prototype/cabinet/tribes.test.mjs';

@@ -15,7 +15,7 @@ const labels={
   healthCost:'Operación sanitaria',energyCost:'Operación energética',transportCost:'Operación logística',
   dividends:'Dividendos',talk:'Misión diplomática',alliance:'Alianza',support:'Aval exterior',
   independence:'Independencia',protect:'Pagar por protección',demand:'Ofrecer protección y exigir tributo',
-  cancel:'Romper pacto',war:'Declarar guerra',peace:'Acordar paz',default:'Impago',expired:'Fin del pacto',
+  march:'Ordenar avance · +30 u',victory:'Victoria y tregua',retreat:'Retirada y tregua',cancel:'Romper pacto',war:'Declarar guerra',peace:'Acordar paz',default:'Impago',expired:'Fin del pacto',
   farm:'Agricultores',ports:'Puertos',trade:'Comercio',forest:'Forestal',retired:'Jubilados',
   staff:'Funcionarios',state:'Estado',guard:'Defender a',protection:'Protección de',tribute:'Tributo de'
 };
@@ -234,16 +234,21 @@ function diplomacy(s,r){
   if(Object.hasOwn(s.foreign,previous))partner.value=previous;
   function show(){
     const key=partner.value,o=s.foreign[key];
-    el('bilateral').innerHTML=lines([['Estado',o.war?'Guerra':o.ally?'Alianza':o.tribute?'Protección':'Paz'],
+    const tribal=s.scenario==='tribes';
+    frontPanel(s,r,key);
+    el('bilateral').innerHTML=lines([['Estado',tribal?borderStatus(o,s.month):o.war?'Guerra':o.ally?'Alianza':o.tribute?'Protección':'Paz'],
       ['Relación',o.trust],['Conflictos históricos',o.conflicts],['Su fuerza / tu fuerza',o.power+' / '+s.power],['Garantía de terceros',o.guarantor?s.foreign[o.guarantor].name:'Ninguna'],
       ['Tributo para tu caja',sign(o.tribute)],['Aval exterior',o.backing?'Sí':'No']]);
     el('proposals').replaceChildren();
-    const actions=o.war?['peace']:['talk',...(o.ally||o.tribute?[]:['alliance','protect','demand']),
+    const actions=o.war?[...(tribal&&!o.march?['march']:[]),'peace']:['talk',...(o.ally||o.tribute?[]:['alliance','protect','demand']),
       ...(!s.independent?(key==='parent'?['independence']:!o.backing?['support']:[]):[]),
       ...(o.ally||o.tribute||o.backing?['cancel']:[]),'war'];
-    for(const action of actions)choice('proposals',labels[action]+(action==='talk'?' · 25 u':''),()=>{
-      send({type:'diplomacy',key,action,...(['protect','demand'].includes(action)?{value:el('fee').valueAsNumber}:{})});
-    });
+    for(const action of actions){
+      if(tribal&&action==='war'&&(o.ally||o.tribute||s.month<o.truceUntil||o.control===3))continue;
+      choice('proposals',labels[action]+(action==='talk'?' · 25 u':''),()=>{
+        send({type:'diplomacy',key,action,...(['protect','demand'].includes(action)?{value:el('fee').valueAsNumber}:{})});
+      });
+    }
   }
   partner.onchange=show;show();
   el('objective').textContent=s.independent?'Seguridad exterior':'Negociar la independencia';
@@ -252,6 +257,11 @@ function diplomacy(s,r){
       ['Avales',Object.values(s.foreign).filter(o=>o.backing).length]])+
     '<p>Cada misión mejora la relación en 10. Una alianza requiere 65. Para exigir tributo debes superar su fuerza por al menos la cuantía exigida. Un pacto o una garantía de terceros pueden impedirlo.</p>'+
     '<p>La guerra cuesta 60 u al mes por frente y reduce la relación en 45. La paz recupera 10. Las alianzas y la protección reducen el daño económico.</p>';
+  if(s.scenario==='tribes'){
+    el('requirements').innerHTML+='<h3>Los nueve pasos</h3><p>La fuerza y los aliados se reparten entre los frentes. Defender suma 10. Avanzar cuesta 30 u adicionales y exige superar al rival. El último paso tiene 8 de resistencia extra.</p>'+
+      '<p>Se necesitan 10 t de flujo de hierro por frente y el pago completo de la campaña. Si falta suministro, pierdes 20 de fuerza y no puedes avanzar. Con fuerza inferior retrocedes. La paz cancela la orden y fija tres meses de tregua.</p>'+
+      '<p>Cada paso ganado o perdido aporta +2 o −2 a la actividad desde el cierre siguiente. Efecto previsto: '+sign(r.frontierEffect)+'.</p>';
+  }
   el('treaties').innerHTML=s.history.slice().reverse().map(h=>'<li>Semana '+h.week+' · '+s.foreign[h.key].name+' · '+labels[h.action]+'</li>').join('')||'<li>Sin acuerdos registrados.</li>';
 }
 function accounts(s){
@@ -371,7 +381,7 @@ function render(){
   const s=game.view(),r=game.preview();
   showCabinetTime();
   el('term-info').textContent=' · Mandato '+s.term+' · Gobierno '+s.government+' · Reglas '+s.rules;
-  el('country').textContent=s.scenario==='republic'?'República de Dirau':s.independent?'Euskadi · Independiente':'Euskadi · Autonomía';
+  el('country').textContent=s.scenario==='tribes'?'Dirau · Los nueve pasos':s.scenario==='republic'?'República de Dirau':s.independent?'Euskadi · Independiente':'Euskadi · Autonomía';
   el('gauges').innerHTML=[['Caja',fmt(s.cash)+' u'],['Deuda',fmt(s.debt)+' u'],['Apoyo',s.support+' %'],
     ['Sanidad',s.services+' %'],['Actividad',s.activity],['Fuerza',s.power],['Hierro',s.iron+' t'],...(s.macro?[[ 'Paro',fmt(s.macro.jobless/100)+' %'],['Inflación',fmt(s.macro.inflation/100)+' %']]:[])]
     .map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
@@ -406,6 +416,7 @@ function render(){
   const jumps=[s.market?'residents':s.council?'families':'atlas','society',...(s.macro?['economy','economy','economy']:[]),'money',s.politics?'mandates':'files'];
   el('population-lines').querySelectorAll('.line').forEach((line,i)=>jump(line,jumps[i],s));
   drawMap(c);
+  showBorders(s);
   drawTrend(s);
   updateAtlas({...s.atlas,census:c});
   drawNetwork(s,r);treasury(s,r);diplomacy(s,r);accounts(s);
@@ -471,8 +482,23 @@ function replaceGame(candidate){
   nextId=JSON.parse(game.save()).orders.reduce((n,c)=>/^ui-\d{1,5}$/.test(c.id)?Math.max(n,Number(c.id.slice(3))):n,0);
   focus='retired';desk('summary');render();
 }
+el('district').replaceChildren(...villages.map(([name])=>new Option(name,name)));
+el('setting').onchange=()=>{
+  if(el('setting').value==='tribes')el('game-rules').value='7';
+};
+el('start-tribes').onclick=()=>{
+  if(game.view().orderCount&&!confirm('¿Sustituir la partida actual por Los nueve pasos?'))return;
+  ++fileSelection;
+  el('load-game').value='';
+  el('setting').value='tribes';
+  el('game-rules').value='7';
+  el('seed').value='42';
+  el('shock').value='none';
+  replaceGame(createGame('tribes',42,7));
+};
 el('restart').onclick=()=>{
   try{
+    if(el('setting').value==='tribes'&&el('game-rules').value!=='7')throw Error('Los nueve pasos requiere las reglas 7 de mercado.');
     const candidate=createGame(el('setting').value,el('seed').valueAsNumber,Number(el('game-rules').value),el('shock').value);
     if(!game.view().orderCount||confirm('¿Sustituir la partida actual?')){
       ++fileSelection;el('load-game').value='';replaceGame(candidate);
@@ -647,40 +673,6 @@ function renderCouncil(s,r){
       '<small>Alimentos '+row.food+' · Sanidad '+row.health+' · Energía '+row.energy+' · Transporte '+row.transport+' · Ahorro '+row.savings+'</small>').join('');
   el('credit').insertAdjacentHTML('beforeend',lines([['Historial crediticio',c.credit+' / 100'],['Tipo mensual',fmt(c.rate/100)+' %'],
     ['Empresas activas',fmt(c.firms)],['Flujo de inversión',sign(c.investment)]]));
-}
-function drawMap(c){
-  const layer=el('mini-layer').value;
-  const points=[[109,65],[234,77],[91,126],[203,134],[166,184]];
-  const shapes=[...document.querySelectorAll('#game-panel [data-province]')];
-  let svg='<defs><pattern id="waves6" width="13" height="9" patternUnits="userSpaceOnUse"><path d="M1 4q3 2 7 0" stroke="#80c9cb" opacity=".23" fill="none" stroke-width=".6"/></pattern>'+
-    '<pattern id="land6" width="8" height="7" patternUnits="userSpaceOnUse"><path d="M1 5l2 -1" stroke="#162b26" opacity=".16" stroke-width=".8"/></pattern></defs>'+
-    '<rect width="350" height="230" fill="url(#waves6)"/>';
-  const labels=[];
-  for(const [i,shape] of shapes.entries()){
-    const id=shape.dataset.province,p=c.provinces[id],[x,y]=points[i],d=shape.getAttribute('d');
-    const value=p[layer]===null?'—':fmt(p[layer])+(layer==='people'?'':'%');
-    const fill=layer==='rate'?(p.rate>8?'#d78454':'#dac680'):layer==='people'?'hsl(160 36% '+(89-p.people/600)+'%)':
-      p.support>=60?'#72a976':p.support>=50?'#acbf7e':'#d7ad6e';
-    svg+='<path d="'+d+'" stroke="#8ad2cf" stroke-width="5" opacity=".5"/>';
-    labels.push('<g data-place="'+id+'" role="button" tabindex="0" aria-label="'+p.name+' '+value+'">'+
-      '<path d="'+d+'" fill="'+fill+'" stroke="#213e39" stroke-width="1.2"/><path d="'+d+'" fill="url(#land6)"/>'+
-      '<g transform="translate('+x+' '+y+')"><rect x="-32" y="-10" width="64" height="20" rx="3" fill="#132f35" stroke="#efd89e" stroke-width=".65"/>'+
-      '<text text-anchor="middle" y="3" font-size="9" fill="#fff5d5">'+p.name+' · '+value+'</text></g></g>');
-  }
-  svg+=labels.join('')+'<g pointer-events="none">';
-  for(const [id,x,y,scale] of [['forest',206,57,.29],['forest',274,84,.27],['farm',213,161,.28],['farm',172,118,.2],['works',72,108,.3],['port',106,153,.22],['town',222,199,.36],['port',119,193,.27],['town',115,88,.25]])
-    svg+='<use href="#'+id+'" transform="translate('+x+' '+y+') scale('+scale+')"/>';
-  for(const x of [88,103,120,139])svg+='<path d="M'+(x-12)+' 51l12 -17 13 17Z" fill="#69775d"/><path d="M'+(x-6)+' 43l6 -9 7 9 -7 -3Z" fill="#f7edce"/>';
-  svg+='<g transform="translate(309 173)"><circle r="13" fill="none" stroke="#d4cb97"/><path d="M0 -20L5 0 0 20 -5 0Z" fill="#ebcf83"/><path d="M0 -20L5 0H0Z" fill="#f9f2d4"/><text y="-23" text-anchor="middle" font-size="8" fill="#fdf2d4">N</text></g></g>';
-  el('mini-map').innerHTML=svg;
-  for(const name of el('mini-map').querySelectorAll('[data-place] g')){
-    name.style.pointerEvents='none';
-    el('mini-map').append(name);
-  }
-  for(const region of el('mini-map').querySelectorAll('[data-place]')){
-    region.onclick=()=>visit(region.dataset.place);
-    region.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();region.onclick()}};
-  }
 }
 function drawTrend(s){
   const data=s.trend;

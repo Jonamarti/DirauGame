@@ -35,8 +35,15 @@
       <button id="try-politics">Preparar campaña electoral →</button>
     </article>
     <article id="map-room">
+      <div id="tribal-banner"><span class="kicker">NUEVA CAMPAÑA</span><h3>Los nueve pasos</h3>
+        <p>Negocia con Ardan, Lume y Nara. Protege las rutas o disputa el control de sus fronteras.</p>
+        <button id="start-tribes" class="gold">Jugar con tribus</button>
+      </div>
+      <div id="frontier-summary" hidden></div>
       <div class="map-tools"><strong>Territorio</strong><select id="mini-layer" aria-label="Mapa del resumen"><option value="support">Apoyo</option><option value="rate">Paro</option><option value="people">Población</option></select></div>
       <svg id="mini-map" viewBox="0 0 350 230" role="group" aria-label="Abrir una provincia"></svg>
+      <div class="map-tools"><label for="district">Zona</label><select id="district"></select></div>
+      <p id="district-info" aria-live="polite"></p>
       <details><summary>Comparar las cinco provincias</summary>
       <div id="province-list"></div>
       </details>
@@ -283,7 +290,7 @@
     <section class="paper">
       <h2>Relaciones exteriores</h2>
       <label>Interlocutor<select id="partner"></select></label>
-      <div id="bilateral"></div>
+      <div id="front-order" hidden></div><div id="bilateral"></div>
       <label>Tributo mensual (1–50 u)<input id="fee" type="number" value="10" min="1" max="50"></label>
       <div id="proposals" class="buttons"></div>
     </section>
@@ -300,7 +307,7 @@
     <section class="paper">
       <h2>Nueva partida</h2>
       <p>Desde las reglas 2 necesitas un apoyo medio de al menos el 50 % en los 24 cierres del mandato. Las partidas originales usan solo el mes electoral. Si pierdes, cambia el gobierno y continúas dirigiendo el Estado.</p>
-      <label>Escenario<select id="setting"><option value="republic">República de Dirau</option><option value="autonomy">Euskadi · Autonomía alternativa</option></select></label>
+      <label>Escenario<select id="setting"><option value="republic">República de Dirau</option><option value="tribes">Los nueve pasos · Tribus</option><option value="autonomy">Euskadi · Autonomía alternativa</option></select></label>
       <label>Reglas de campaña<select id="game-rules"><option value="7">7 · Mercado y recursos</option><option value="6">6 · Gabinete y hogares</option><option value="3">3 · Crisis y empleo</option><option value="4">4 · Servicios y bienestar</option><option value="5">5 · Promesas y elecciones</option></select></label>
       <label>Entorno económico<select id="shock"><option value="combined">Crisis combinada</option><option value="supply">Escasez de hierro</option><option value="demand">Recesión</option><option value="none">Sin crisis</option></select></label>
       <label>Semilla<input id="seed" value="42" type="number" min="0" max="4294967295"></label>

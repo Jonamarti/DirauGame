@@ -112,9 +112,48 @@ function deliver(previous,paid,health,prices){
     productivity:Math.trunc((previous.delivered.education-65)/6)};
 }
 
+function tribalNeighbors(){
+  const tribe=(name,power,trust,sites)=>({
+    ...relations(name,power,trust),sites,control:1,march:false,truceUntil:0
+  });
+  return {
+    west:tribe('Ardan',78,35,['Faro','Canal','Peñón']),
+    east:tribe('Lume',38,45,['Vado','Vega','Robledal']),
+    union:tribe('Nara',58,55,['Collado','Nevero','Cumbre'])
+  };
+}
+function ceasefire(other,month){
+  other.war=false;
+  other.march=false;
+  other.truceUntil=month+3;
+}
+// Resolve all fronts from the same paid ledger. A newly won position can
+// only influence the next close. Positions do not transfer civilian titles.
+function resolveFronts(s,paid,due,protection,iron){
+  const fronts=Object.entries(s.foreign).filter(([,o])=>o.war);
+  const supplied=iron>=10*fronts.length&&paid.conflict===due.conflict;
+  const battles=[];
+  for(const [key,o] of fronts){
+    const before=o.control,attack=o.march;
+    const shared=Math.floor((s.power+protection)/fronts.length);
+    const force=Math.max(0,shared+(attack?0:10)-(supplied?0:20));
+    const resistance=o.power+Math.max(0,before-1)*8;
+    const delta=force<resistance?-1:attack&&supplied&&force>resistance?1:0;
+    o.control=clamp(before+delta,0,3);
+    o.march=false;
+    const ended=(delta<0&&o.control===0)||o.control===3;
+    battles.push({key,before,after:o.control,force,resistance,supplied,attack,ended});
+    if(ended){
+      ceasefire(o,s.month+1);
+      record(s,delta>0?'victory':'retreat',key,o.control);
+    }
+  }
+  return battles;
+}
+
 function initial(scenario,seed,rules,shock){
   const autonomy=scenario==='autonomy';
-  requireRule(autonomy||scenario==='republic','Escenario desconocido');
+  requireRule(autonomy||scenario==='republic'||(scenario==='tribes'&&rules===7),'Escenario desconocido');
   return {
     ...(rules===7?{market:marketModel.initial(autonomy)}:{}),
     ...(rules>=6?{council:newCouncil()}:{}),
@@ -126,7 +165,7 @@ function initial(scenario,seed,rules,shock){
     rates:{income:18,consumption:10,corporate:20},budget:{...budgets,...(rules>=6?{firstChild:0,nextChild:0}:{}),...(rules===7?{inspection:10}:{})},
     ownership:{health:75,energy:50,transport:25},assets:{trucks:4,defense:0,clinics:0},
     power:54,services:70,education:65,iron:40,independent:!autonomy,
-    foreign:autonomy?{parent:relations('España',100,40),west:relations('Francia',85,55,false,'union'),
+    foreign:scenario==='tribes'?tribalNeighbors():autonomy?{parent:relations('España',100,40),west:relations('Francia',85,55,false,'union'),
       union:relations('Unión Europea',120,55,true),east:relations('Lume',30,20)}:
       {west:relations('Oria',85,55,false,'union'),east:relations('Lume',30,20),union:relations('Liga del Norte',90,45,true)},
     pressure:Object.fromEntries(groups.map(k=>[k,0])),support:54,
@@ -143,6 +182,12 @@ function move(s,kind,key,value){
 function negotiate(s,{action,key,value}){
   const other=member(s.foreign,key);
   const trust=n=>other.trust=clamp(other.trust+n,-100);
+  if(s.scenario==='tribes'&&action==='march'){
+    requireRule(other.war&&!other.march,'Se necesita un frente en guerra sin orden pendiente');
+    other.march=true;
+    record(s,action,key);
+    return;
+  }
   if(other.war)requireRule(action==='peace','Se requiere un acuerdo de paz');
   switch(action){
     case 'talk':
@@ -182,11 +227,17 @@ function negotiate(s,{action,key,value}){
       requireRule(other.tribute||other.ally||other.backing,'Sin pacto vigente');
       other.tribute=0; other.ally=false; other.backing=false; trust(-15); break;
     case 'war':
+      if(s.scenario==='tribes'){
+        requireRule(s.month>=other.truceUntil,'Hay una tregua vigente');
+        requireRule(other.control<3,'Ya controlas todos los pasos');
+      }
       requireRule(!other.ally&&!other.tribute&&!(key==='parent'&&!s.independent),'Primero resuelve el vínculo vigente');
       other.war=true; other.backing=false; other.conflicts++; trust(-45); break;
     case 'peace':
       requireRule(other.war,'Ya existe paz');
-      other.war=false; trust(10); break;
+      if(s.scenario==='tribes')ceasefire(other,s.month);
+      else other.war=false;
+      trust(10); break;
     default:throw Error('Propuesta desconocida');
   }
   record(s,action,key,other.tribute||other.trust);
@@ -411,7 +462,7 @@ function closeMonth(s){
     }
     if(other.tribute<0)claims['protection:'+key]=-other.tribute;
   }
-  claims.conflict=enemies.length*60;
+  claims.conflict=enemies.length*60+enemies.filter(o=>o.march).length*30;
   const prior=backlogTotal(s);
   const commitments=commitBudget(s.budget,capacity);
   if(council){
@@ -469,6 +520,10 @@ function closeMonth(s){
     return power.war||power.ally||power.tribute<0?0:Math.floor(power.power/3);
   }));
   const damage=Math.max(0,hostilePower-s.power-protection);
+  if(s.scenario==='tribes'){
+    r.frontierEffect=sum(Object.values(s.foreign).map(o=>(o.control-1)*2));
+    r.battles=resolveFronts(s,paid,r.due,protection,iron);
+  }
   const load=total(s.ownership);
   const staffing=Math.floor(paid.wages*150/95);
   const shortage=s.rules>=2?Math.max(0,load-staffing):0;
@@ -507,7 +562,7 @@ function closeMonth(s){
     for(const k of groups)council.confidence[k]=Math.round((5*council.confidence[k]+50+s.pressure[k])/6);
     council.legitimacy=clamp(Math.round((council.legitimacy*5+70-(r.pending?40:0))/6));
   }
-  s.potential=100+(market?.impact??0)+(council?Math.trunc((council.firms-1000)/40):0)+Math.trunc((iron-40)/4)+(s.care?.productivity??Math.trunc((s.education-65)/(s.rules===1?3:6)))
+  s.potential=100+(r.frontierEffect??0)+(market?.impact??0)+(council?Math.trunc((council.firms-1000)/40):0)+Math.trunc((iron-40)/4)+(s.care?.productivity??Math.trunc((s.education-65)/(s.rules===1?3:6)))
     +Math.trunc((s.services-70)/4)+Math.trunc((paid.industry-20)/5)
     -Math.floor(damage/3)-(r.pending?20:0)-administration.activityLoss-(macro?.demandLoss??0);
   s.activity=clamp(s.potential+fiscalEffect,30,160);
