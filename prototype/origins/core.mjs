@@ -1,13 +1,17 @@
+import {knowledge} from './knowledge.mjs';
 export const adjacent=i=>[i-7,i+7,...(i%7?[i-1]:[]),...(i%7<6?[i+1]:[])].filter(x=>x>=0&&x<35);
 export const skills=['Herramientas de piedra','Dominio del fuego','Conservación de alimentos','División del trabajo'];
 export const terrain=i=>['Bosque','Pradera','Sierra','Ribera'][(i*13+Math.floor(i/7)*2)%4];
-export function origins(file,tribe=0){
+export function origins(file,tribe=0,seed=42){
   const log=file===undefined?undefined:JSON.parse(file);
   if(file!==undefined){
-    if(![1,2].includes(log?.version)||!Array.isArray(log.actions)||log.actions.length>50000)throw Error('Guardado incompatible');
+    if(![1,2,3].includes(log?.version)||!Array.isArray(log.actions)||log.actions.length>50000)throw Error('Guardado incompatible');
     tribe=log.version===1?0:log.tribe;
   }
   if(![0,1,2,3].includes(tribe))throw Error('Tribu desconocida');
+  const version=log?.version??3;
+  if(version===3&&log)seed=log.seed;
+  if(!Number.isSafeInteger(seed)||seed<0||seed>4294967295)throw Error('Semilla inválida');
   const order=[0,1,2,3];
   [order[0],order[tribe]]=[tribe,0];
   const starts=order.map(k=>[17,14,20,3][k]);
@@ -16,7 +20,12 @@ export function origins(file,tribe=0){
   const village=(id,n,food)=>({id,n,food,wood:0,space:n+5,job:0});
   const groups=starts.map(id=>({towns:[village(id,50,60)],trip:null,learned:[],study:0,progress:0}));
   const home=groups[0];
+  const science=version===3?knowledge(groups,order,seed):null;
+  const losses=groups.map(()=>false);
+  if(science)for(const g of groups)g.study=null;
+  const scoutCost=()=>home.learned.includes(8)?3:5;
   let season=0,news='Explora los alrededores mientras aprendes a tallar piedra.';
+  if(science)news='Los habitantes aprenden con la práctica. Pasa una estación para observar sus primeras ideas.';
   const owner=i=>groups.findIndex(g=>g.towns.some(t=>t.id===i));
   const touch=(g,i)=>g.towns.find(t=>adjacent(i).includes(t.id));
   const open=i=>owner(i)<0&&!groups.some(g=>g.trip?.id===i);
@@ -33,15 +42,16 @@ export function origins(file,tribe=0){
     from.n-=15;from.food-=30;from.wood-=10;
     g.trip={id:i,from:from.id,n:15,food:30,wood:10};
   }
-  function harvest(g,t){
+  function harvest(g,t,at=season){
     const tools=g.learned.includes(0), labor=g.learned.includes(3);
     const workers=Math.floor(t.n*(labor?[20,10,35][t.job]:20)/100);
     return {
       wood:Math.floor(workers*(tools?2:1)/2)+(terrain(t.id)==='Bosque'?2:0),
       food:Math.floor((t.n-workers)*(g.learned.includes(1)?18:15)/10)+(terrain(t.id)==='Pradera'?3:0)
+        +(g.learned.includes(5)?3:0)+(g.learned.includes(6)&&at%4===2?5:0)+(g.learned.includes(7)?3:0)
     };
   }
-  const lossRate=g=>g===home&&smoke.done?1:g.learned.includes(2)?2:10;
+  const lossRate=g=>(g===home&&smoke.done)||g.learned.includes(4)?1:g.learned.includes(2)?2:10;
   function missing(){
     const t=home.towns[0],needs=[];
     if(!smoke.idea)needs.push('observar pérdidas de comida');
@@ -52,6 +62,7 @@ export function origins(file,tribe=0){
     return needs;
   }
   function advance(g,k){
+    losses[k]=false;
     if(g.trip){
       const {id,n,food}=g.trip;
       g.towns.push(village(id,n,food-n));
@@ -64,7 +75,8 @@ export function origins(file,tribe=0){
       t.food+=yieldNow.food-t.n;
       const loss=Math.floor(t.food*lossRate(g)/100);
       t.food-=loss;
-      if(!k&&loss)smoke.idea=true;
+      if(loss)losses[k]=true;
+      if(!science&&!k&&loss)smoke.idea=true;
       if(t.food>=t.n/2)t.n=Math.min(t.space,t.n+2);
       if(k&&t.n+2>=t.space&&t.wood>=8&&g.learned.includes(0)){
         t.wood-=8;t.space+=15;
@@ -84,6 +96,7 @@ export function origins(file,tribe=0){
     season++;
     news='Las aldeas han recogido bayas y madera.';
     groups.forEach(advance);
+    if(science)news+=' '+science.tick(season,losses,pacts);
     if(smoke.remaining&&!--smoke.remaining){
       smoke.done=true;
       news+=' Ahumado probado. Desde la próxima estación la merma baja al 1 %.';
@@ -98,18 +111,19 @@ export function origins(file,tribe=0){
   }
   function possible(){
     const choices=['next'];
-    if(!smoke.done&&!smoke.remaining&&!missing().length)choices.push('smoke');
+    if(science)choices.push(...science.choices(season,contacts,pacts));
+    else if(!smoke.done&&!smoke.remaining&&!missing().length)choices.push('smoke');
     for(let i=0;i<35;i++){
-      if(!known.has(i)&&adjacent(i).some(n=>known.has(n)&&(owner(n)<=0||pacts.has(owner(n))))&&home.towns[0].food>=5)choices.push('explore:'+i);
+      if(!known.has(i)&&adjacent(i).some(n=>known.has(n)&&(owner(n)<=0||pacts.has(owner(n))))&&home.towns[0].food>=scoutCost())choices.push('explore:'+i);
       if(known.has(i)&&open(i)&&!home.trip&&source(home,i))choices.push('settle:'+i);
     }
     for(const t of home.towns){
       if(t.wood>=8&&home.learned.includes(0))choices.push('build:'+t.id);
-      if(!t.city&&t.n>=90&&t.wood>=40&&home.learned.length===4)choices.push('city:'+t.id);
+      if(!t.city&&t.n>=90&&t.wood>=40&&[0,1,2,3].every(id=>home.learned.includes(id)))choices.push('city:'+t.id);
       if(home.learned.includes(3))choices.push('job:'+t.id);
     }
     for(const k of contacts)if(!pacts.has(k))choices.push('pact:'+k);
-    if(home.progress===0)for(let j=0;j<4;j++){
+    if(!science&&home.progress===0)for(let j=0;j<4;j++){
       if(!home.learned.includes(j)&&j!==home.study&&(j<2||home.learned.includes(j===2?1:0)))choices.push('study:'+j);
     }
     return choices;
@@ -119,12 +133,14 @@ export function origins(file,tribe=0){
     if(turn!==actions.length||!possible().includes(action))throw Error('Orden no disponible');
     const [verb,arg]=action.split(':'),i=Number(arg),t=home.towns.find(x=>x.id===i);
     switch(verb){
+      case 'focus':case 'school':case 'trade':case 'teach':case 'spy':
+        news=science.apply(verb,i,season);break;
       case 'smoke':
         home.towns[0].food-=12;home.towns[0].wood-=8;
         smoke.remaining=2;news='Ensayo de ahumado iniciado en la aldea de origen.';break;
       case 'next':next();break;
       case 'explore':
-        home.towns[0].food-=5;observe(i);
+        home.towns[0].food-=scoutCost();observe(i);
         news=owner(i)>0?'Contacto con otra comunidad. Ya podéis negociar.':'Terreno reconocido. La exploración no otorga control.';break;
       case 'build':t.wood-=8;t.space+=15;news='Cabañas terminadas. Hay 15 plazas nuevas.';break;
       case 'settle':depart(home,i);news='15 personas en camino. Llegarán la próxima estación.';break;
@@ -136,11 +152,11 @@ export function origins(file,tribe=0){
     actions.push(action);
   }
   log?.actions.forEach((action,i)=>run(i,action));
-  return {run,save:()=>JSON.stringify({version:2,tribe,actions}),view:()=>structuredClone({
-    ...home,tribe,order,smoke:{...smoke,missing:missing()},loss:lossRate(home),season,news,turn:actions.length,choices:possible(),contacts:[...contacts],pacts:[...pacts],
+  return {run,save:()=>JSON.stringify({version,tribe,actions,...(science?{seed}:{})}),view:()=>structuredClone({
+    ...home,tribe,order,seed,science:science?.view(),scoutCost:scoutCost(),smoke:{...smoke,missing:missing()},loss:lossRate(home),season,news,turn:actions.length,choices:possible(),contacts:[...contacts],pacts:[...pacts],
     incoming:groups.slice(1).flatMap(g=>g.trip&&known.has(g.trip.id)?[g.trip.id]:[]),
     people:home.towns.reduce((a,t)=>a+t.n,home.trip?.n??0),
-    towns:home.towns.map(t=>({...t,yield:harvest(home,t)})),
+    towns:home.towns.map(t=>({...t,yield:harvest(home,t,season+1)})),
     cells:Array.from({length:35},(_,i)=>known.has(i)?owner(i):null)
   })};
 }

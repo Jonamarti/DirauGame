@@ -57,8 +57,10 @@ export async function buildPreview({output,unit,browser,sha,directory}) {
     .replace('<!-- cabinet-link -->','<button id="open-network">Ver la red de influencia y las propuestas</button>')
     .replace('<!-- cabinet-module -->',()=>'<script type="module">\n'+engine+'\n'+medieval+'\n'+balance+'\n'+frontiers+'\n'+adapter+
       '\nactivate(document.getElementById("cabinet-tab"));\n</script>');
-  const [entry,core,ui]=await Promise.all(['entry.html','core.mjs','ui.js'].map(name=>
+  const [entry,sourceCore,ui,ideas]=await Promise.all(['entry.html','core.mjs','ui.js','knowledge.mjs'].map(name=>
     readFile(new URL('../prototype/origins/'+name,import.meta.url),'utf8')));
+  const core=sourceCore.replace("import {knowledge} from './knowledge.mjs';",()=>ideas);
+  if(!core.includes(ideas))throw Error('Missing knowledge module');
   if(/<\/script/i.test(core+ui))throw Error('Unsafe origins module');
   const start=entry+'<script type="module">\n'+core+'\n'+ui+'\n</script>';
   const dir=join(output,'preview'); await mkdir(dir,{recursive:true});
