@@ -723,6 +723,15 @@ test('Orígenes starts in one village, discovers Nara, sends settlers and keeps 
     await tap('next');
     assert.equal(await p.locator('#count b').textContent(),'2');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+    await p.locator('#choose-clan').selectOption('1');
+    assert.match(await p.locator('#camp').textContent(),/Ardan.*Ocaso/);
+    await tap('next');
+    assert.match(await p.locator('#learning').textContent(),/Idea tras perder comida/);
+    assert.equal(await p.locator('[data-order="smoke"]').count(),0);
+    for(let i=0;i<3;i++)await tap('next');
+    await tap('smoke');await tap('next');await tap('next');
+    assert.match(await p.locator('#learning').textContent(),/merma del 1 %/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });

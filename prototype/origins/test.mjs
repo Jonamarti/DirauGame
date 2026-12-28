@@ -70,3 +70,37 @@ test('a rival expedition is visible only on explored land and does not confer ow
   assert.deepEqual(g.view().contacts,[3]);
   assert.equal(g.view().cells[10],3);
 });
+test('four homelands and a legacy save keep their respective positions after replay',()=>{
+  for(const [tribe,id] of [17,14,20,3].entries()){
+    const g=origins(undefined,tribe);
+    assert.equal(g.view().towns[0].id,id);
+    assert.equal(g.view().people,50);
+    for(const i of [[3],[16,17],[18,17],[17]][tribe])act(g,"explore:"+i);
+    for(let i=0;i<8;i++)act(g,'next');
+    assert.ok(g.view().contacts.length);
+    assert.deepEqual(origins(g.save()).view(),g.view());
+  }
+  assert.equal(origins('{"version":1,"actions":["next"]}').view().tribe,0);
+  assert.throws(()=>origins(undefined,4));
+});
+test('spoilage suggests smoking before prerequisites, two routes, costs once, replay',()=>{
+  for(const path of [['next','next','next','next'],['study:1','next','next','study:2','next','next']]){
+    const g=origins();
+    assert.equal(g.view().smoke.idea,false);
+    act(g,...path.slice(0,-1));
+    assert.ok(g.view().smoke.idea);
+    assert.throws(()=>act(g,'smoke'));
+    act(g,'next');
+    const before=g.view().towns[0];
+    act(g,'smoke');
+    assert.equal(g.view().towns[0].wood,before.wood-8);
+    assert.equal(g.view().towns[0].food,before.food-12);
+    assert.throws(()=>act(g,'smoke'));
+    act(g,'next');
+    assert.equal(g.view().smoke.done,false);
+    const r=origins(g.save());
+    act(g,'next');act(r,'next');
+    assert.equal(g.view().smoke.done,true);
+    assert.deepEqual(r.view(),g.view());
+  }
+});

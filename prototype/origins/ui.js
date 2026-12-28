@@ -1,11 +1,11 @@
 const el=id=>document.getElementById(id);
-const names=['Dirau','Ardan','Lume','Nara'],colors=['#438457','#b66935','#80649a','#b28c33'];
+const clans=['Dirau','Ardan','Lume','Nara'],colors=['#438457','#b66935','#80649a','#b28c33'];
 const sites='Abedules Peña Hoces Nevero Cumbre Alto Pinar Fuente Prado Paso Manantial Encinas Bruma Lago Ocaso Brezal Sauce Alba Vado Loma Aurora Junco Robles Huerta Vega Cerro Miel Zarzas Jara Linde Colina Soto Fresno Cauce Estero'.split(' ');
 const descriptions=['Permite construir cabañas y cortar más madera.','Mejora el aprovechamiento de la comida.','Reduce las pérdidas de alimentos del 10 % al 2 %.','Permite priorizar bayas o madera en cada aldea.'];
 const label=i=>String.fromCharCode(65+i%7)+(1+Math.floor(i/7));
 const order=(id,title)=>'<button data-order="'+id+'">'+title+'</button>';
 const pick=(i,title)=>'<button class="soft" data-pick="'+i+'">'+title+'</button>';
-let game=origins(),selected=17,revision=0;
+let names=clans,game=origins(),selected=17,revision=0;
 function point(x,y){
   return [x*100+(x===0||x===7?0:Math.round(20*Math.sin(x*11+y*7))),y*96+(y===0||y===5?0:Math.round(18*Math.cos(y*13+x*8)))];
 }
@@ -52,10 +52,27 @@ function draw(s){
   const river='M270 -10Q290 39 252 92T269 189Q294 225 343 249T390 334Q386 365 453 394T492 500';
   el('origin-map').innerHTML='<svg viewBox="0 0 700 480" aria-label="Territorios del valle">'+defs+ground+'<g pointer-events="none"><path d="'+river+'" stroke="#233d3d" stroke-width="10" fill="none"/><path d="'+river+'" stroke="#86bcbc" stroke-width="6" fill="none"/><rect width="700" height="480" filter="url(#grain)" opacity=".24"/>'+marks+'<path d="'+paths[selected]+'" stroke="#ffd079" fill="none" stroke-width="4"/></g></svg>';
   const swatch=(color,title)=>'<span><i style="background:'+color+'"></i>'+title+'</span>';
-  el('key').innerHTML=swatch(colors[0],'Dirau')+swatch('#b9b9a8','Libre')+swatch('#394947','Sin explorar')+s.contacts.map(k=>swatch(colors[k],names[k])).join('');
+  el('key').innerHTML=swatch(colors[0],names[0])+swatch('#b9b9a8','Libre')+swatch('#394947','Sin explorar')+s.contacts.map(k=>swatch(colors[k],names[k])).join('');
+}
+function network(s){
+  const graph='<svg viewBox="0 0 310 158" role="img" aria-label="Herramientas permite división del trabajo. Fuego permite conservación. Ahumado requiere fuego y además herramientas o conservación.">'+
+    '<path d="M75 26V79M235 26V79M75 26L155 135L235 26M235 79L155 135" fill="none" stroke="#718a76" stroke-width="2"/>'+
+    ['Herramientas','Fuego','Conservación','Oficios','Ahumado'].map((name,i)=>{
+      const [x,y]=[[75,26],[235,26],[235,79],[75,79],[155,135]][i];
+      const done=i===4?s.smoke.done:s.learned.includes(i);
+      const idea=i===4?s.smoke.idea:s.study===i;
+      return '<g transform="translate('+x+' '+y+')"><rect x="-61" y="-16" width="122" height="32" rx="8" fill="'+(done?'#235443':idea?'#f4c778':'#d0d7ca')+'"/><text text-anchor="middle" y="5" font-size="14" fill="'+(done?'white':'#1c362b')+'">'+name+'</text></g>';
+    }).join('')+'</svg>';
+  const h=s.smoke;
+  const status=h.done?'Aprendido · merma del 1 %':h.remaining?'Prueba en curso · faltan '+h.remaining+' estaciones':!h.idea?'Aún sin idea':'Idea tras perder comida';
+  return graph+'<small>Verde · aprendido. Oro · idea o estudio en curso.</small><div class="ledger"><strong>Ahumado · '+status+'</strong>'+
+    (h.done||h.remaining?'':'<p>Fuego y una de dos vías, herramientas o conservación. La prueba consume 8 haces y 12 raciones en '+sites[s.towns[0].id]+' durante dos estaciones.</p>'+
+    (h.missing.length?'<small>Falta '+h.missing.join(', ')+'.</small>':order('smoke','Probar el ahumado')))+'</div>';
 }
 function render(){
   const s=game.view(),can=id=>s.choices.includes(id),i=selected,k=s.cells[i];
+  names=s.order.map(k=>clans[k]);
+  el('choose-clan').value=String(s.tribe);
   const season=['Primavera','Verano','Otoño','Invierno'][s.season%4];
   el('when').innerHTML='<b>'+season+'</b><br>Año '+(1+Math.floor(s.season/4));
   el('origin-population').innerHTML='<b>'+s.people+'</b><br>Habitantes';
@@ -63,21 +80,21 @@ function render(){
   el('origin-news').textContent=s.news;
   draw(s);
   let detail='';
-  if(k===null)detail=can('explore:'+i)?order('explore:'+i,'Explorar · 5 raciones de Alba'):'Explora primero un lugar vecino marcado con ? o acuerda el paso con otra tribu.';
+  if(k===null)detail=can('explore:'+i)?order('explore:'+i,'Explorar · 5 raciones de '+sites[s.towns[0].id]):'Explora primero un lugar vecino marcado con ? o acuerda el paso con otra tribu.';
   else if(k===0)detail='Tu territorio. Selecciona una tierra gris para fundar otra aldea o un signo de interrogación para explorar.';
   else if(k>0)detail='Territorio de '+names[k]+'. '+(s.pacts.includes(k)?'Paso acordado.':'Puedes negociar el paso en Diplomacia.');
   else if(s.incoming.includes(i))detail='Otra expedición va hacia este lugar. Al llegar se establecerá el contacto.';
   else if(s.trip)detail='Expedición en camino a '+sites[s.trip.id]+'.';
   else detail='<p>Necesitas una aldea contigua con 60 habitantes, 30 raciones y 10 haces. Salen 15 personas y llegan la próxima estación.</p>'+(can('settle:'+i)?order('settle:'+i,'Enviar 15 habitantes'):'Amplía las cabañas y deja crecer la población junto a esta parcela.');
   el('place').innerHTML='<div class="stamp">'+label(i)+' · '+(k===null?'Sin explorar':terrain(i))+'</div><h2>'+(k===null?'Territorio desconocido':sites[i])+'</h2>'+detail;
-  el('camp').innerHTML='<div class="stamp">Tu tribu · Dirau</div>'+s.towns.map(t=>
+  el('camp').innerHTML='<div class="stamp">Tu tribu · '+names[0]+'</div>'+s.towns.map(t=>
     '<div class="ledger"><div class="row"><h2>'+sites[t.id]+'</h2>'+pick(t.id,'Ver mapa')+'</div><small>'+(t.city?'Ciudad':t.n>=60?'Pueblo':'Aldea')+' · '+t.n+' de '+t.space+' plazas</small>'+
-    '<p class="supply">'+t.food+' raciones · '+t.wood+' haces de madera</p><small>Por estación · +'+t.yield.food+' de bayas, −'+t.n+' de consumo y −'+(s.learned.includes(2)?2:10)+' % de merma. +'+t.yield.wood+' de madera.</small>'+
+    '<p class="supply">'+t.food+' raciones · '+t.wood+' haces de madera</p><small>Por estación · +'+t.yield.food+' de bayas, −'+t.n+' de consumo y −'+s.loss+' % de merma. +'+t.yield.wood+' de madera.</small>'+
     '<p>'+(can('build:'+t.id)?order('build:'+t.id,'Cabañas +15 · 8 haces'):'Cabañas · necesitas herramientas y 8 haces.')+'</p>'+
     (can('job:'+t.id)?order('job:'+t.id,'Trabajo · '+['Mixto','Bayas','Madera'][t.job]):'')+
     (can('city:'+t.id)?order('city:'+t.id,'Fundar ciudad · 40 haces'):!t.city&&t.n>=60?'<small>Ciudad · 90 personas, 40 haces y los cuatro saberes.</small>':'')+'</div>').join('')+
     (s.trip?'<p>En viaje a '+sites[s.trip.id]+' · 15 personas, 30 raciones y 10 haces.</p>':'');
-  el('learning').innerHTML='<h2>Descubrimientos</h2>'+skills.map((name,j)=>{
+  el('learning').innerHTML='<h2>Descubrimientos</h2>'+network(s)+skills.map((name,j)=>{
     const learned=s.learned.includes(j),active=s.study===j;
     return '<div class="ledger"><strong>'+(learned?'✓ ':active?'◆ ':'')+name+'</strong><small>'+descriptions[j]+'</small>'+
       (active?'<b>En curso · '+s.progress+'/2 estaciones</b>':can('study:'+j)?order('study:'+j,'Aprender primero'):'')+'</div>';
@@ -107,9 +124,16 @@ function tint(){
   render();
 }
 el('dye').onchange=tint;
+function restart(tribe){
+  game=origins(undefined,tribe);revision++;selected=game.view().towns[0].id;render();
+}
+el('choose-clan').onchange=e=>{
+  if(!game.view().turn||confirm('¿Iniciar una partida nueva con otra tribu? Se perderán los cambios sin guardar.'))restart(Number(e.target.value));
+  else render();
+};
 el('reset-tribe').onclick=()=>{
   if(confirm('¿Reiniciar Orígenes y perder los cambios sin guardar?')){
-    game=origins();revision++;selected=17;render();
+    restart(game.view().tribe);
   }
 };
 el('export-tribe').onclick=()=>{
@@ -129,7 +153,7 @@ el('origin-file').onchange=async e=>{
     const candidate=origins(text),color=JSON.parse(text).color??'0';
     if(!['0','1','2'].includes(color))throw Error();
     if(game.view().turn&&!confirm('¿Sustituir la partida de Orígenes?'))return;
-    game=candidate;selected=17;el('dye').value=color;tint();
+    game=candidate;selected=game.view().towns[0].id;el('dye').value=color;tint();
   }catch{if(token===revision)el('origin-news').textContent='Archivo de Orígenes no válido. Se conserva tu partida.';}
 };
 function lab(active){
