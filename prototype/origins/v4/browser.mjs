@@ -115,6 +115,11 @@ test('v4 · Chromium, fundación y abastecimiento reales en el paquete a 320 px'
   const paused=await p.locator('#date').innerText();
   await p.waitForTimeout(250);
   assert.equal(await p.locator('#date').innerText(),paused);
+  // Linux runners can use wider system glyphs than the local browser.
+  const font=await p.addStyleTag({content:'body{font-family:"DejaVu Sans",sans-serif}'});
+  await p.locator('#day').evaluate(el=>{el.textContent='E500 · D30'});
+  assert.ok(await p.locator('#clock').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await font.evaluate(el=>el.remove());
   await tap('Velocidad normal');
   assert.equal(await p.locator('[data-rate="1"]').getAttribute('aria-pressed'),'true');
   await tap('Pausa');

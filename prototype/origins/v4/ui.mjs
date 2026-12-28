@@ -105,7 +105,8 @@ function relations(c){
 function render(){
   state=campaign.view();
   const h=state.clock.now;
-  $('date').textContent='E'+(1+Math.floor(h/720))+' · D'+(1+Math.floor(h%720/24))+' · '+String(h%24).padStart(2,'0')+':00';
+  $('day').textContent='E'+(1+Math.floor(h/720))+' · D'+(1+Math.floor(h%720/24));
+  $('hour').textContent=String(h%24).padStart(2,'0')+':00';
   $('total').textContent=state.balance.people+' personas';
   $('workspace').dataset.view=tab;
   for(const b of tabs){

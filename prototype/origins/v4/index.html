@@ -68,7 +68,12 @@ h2{font-size:23px}.inside,article,form,#relations,#detail article{gap:9px}
 #workspace[data-view=travel] #left,#workspace[data-view=contact] #left{display:none}
 #trips{max-height:none}#detail button{font-size:14px}#tree-panel{padding:10px}
 }
-@media(max-width:370px){#date{font-size:11px}#clock button{padding:3px 4px;min-width:24px}#tree button{font-size:11px}}
+@media(max-width:400px){
+#date{display:grid;font-size:11px;line-height:1.2;text-align:center}
+#day{font-size:10px;font-weight:500}#hour{font-size:13px}
+#clock button{padding:3px 2px;min-width:25px}#clock select{width:53px;padding:3px 1px}
+#tree button{font-size:11px}
+}
 </style>
 <main>
 <header>
@@ -82,7 +87,7 @@ h2{font-size:23px}.inside,article,form,#relations,#detail article{gap:9px}
 <a href="../index.html">Orígenes v1–v3 y laboratorio</a></div></details>
 </header>
 <div id="clock" role="group" aria-label="Tiempo de juego">
-<span id="date" title="Estación · Día · Hora"></span>
+<span id="date" title="Estación · Día · Hora"><span id="day"></span> <span id="hour"></span></span>
 <div class="controls">
 <button data-rate="0" aria-label="Pausa" title="Pausa">0×</button>
 <button data-rate="1" aria-label="Velocidad normal" title="Una hora por segundo">1×</button>
