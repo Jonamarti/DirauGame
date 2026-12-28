@@ -39,6 +39,37 @@ test('v4 · Chromium, fundación y abastecimiento reales en el paquete a 320 px'
   assert.equal(await p.locator('#map').isVisible(),true);
   assert.equal(await p.locator('#route').isVisible(),false);
   assert.equal(await p.locator('#tree').isVisible(),false);
+  await p.locator('#zoom').tap();
+  assert.equal(await p.locator('[data-region]').count(),25);
+  assert.ok(await p.locator('[data-region]').evaluateAll(regions=>regions.every(r=>{
+    const rect=r.getBoundingClientRect();
+    return document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===r;
+  })));
+  assert.equal(await p.locator('#map [data-place]').count(),0);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+  await p.locator('[data-region="24"]').tap();
+  assert.equal(await p.locator('#area-name').innerText(),'Sur');
+  assert.equal(await p.locator('[data-place="99"]').count(),0);
+  await tap('Fundar en Delta');
+  assert.equal(await p.inputValue('#arrival'),'24');
+  assert.match(await p.locator('#capacity').innerText(),/32 h/);
+  await send();
+  await tab('Región');
+  await p.locator('#zoom').tap();
+  assert.equal(await p.locator('#journeys polyline').count(),1);
+  await tap('+1 día');
+  await tap('Próximo evento');
+  assert.equal(await p.locator('#markers circle').count(),2);
+  assert.match(await p.locator('#survey').innerText(),/Delta/);
+  await p.locator('#browse').selectOption('0');
+  await tap('Acercar a Valle');
+  await p.locator('#zoom').tap();
+  await p.locator('[data-region="24"]').press('Enter');
+  assert.equal(await p.locator('[data-place="99"]').count(),1);
+  await p.locator('#home').tap();
+  assert.match(await p.locator('#towns').innerText(),/Alba/);
+  p.once('dialog',d=>d.accept());
+  await file('Reiniciar');
   await tab('Tecnología');
   assert.equal(await p.locator('#tree [data-node]').count(),10);
   assert.ok(await p.locator('#tree-panel').evaluate(panel=>{

@@ -1,12 +1,7 @@
 import {schedule} from './clock.mjs';
 import {can,free,give,hold,release,take,town} from './stock.mjs';
 
-const places=[
-  {name:'Alba',terrain:'meadow',distance:0},
-  {name:'Pinar',terrain:'forest',distance:12},
-  {name:'Vega',terrain:'meadow',distance:18},
-  {name:'Nevero',terrain:'meadow',distance:24}
-];
+import {sites as places,duration as distance} from './world.mjs';
 const hoursPerWood=6;
 const woodPerSettler=4;
 const carrying=8;
@@ -15,7 +10,7 @@ const campPhases=['arrived','recognition','camp','building'];
 const activeSupply=['reserved','outbound','returning','waiting'];
 const quantity=n=>Number.isSafeInteger(n)&&n>=0;
 const location=(s,id)=>s.towns.find(t=>t.id===id);
-const distance=(from,to)=>Math.abs(places[to].distance-places[from].distance);
+
 const outward=t=>({people:t.people,food:t.food,wood:t.wood,tools:t.tools});
 const returning=(people,wood)=>({people,food:0,wood,tools:0});
 
@@ -45,6 +40,8 @@ function verifyRoute(s,t){
 export function plan(s,{from,to,people,food=0,wood=0,tools=0,backWood=0,repeat=false}){
   if(!Number.isInteger(from)||!Number.isInteger(to)||!places[from]||!places[to]||from===to)
     throw Error('Ruta a pie inválida');
+  if((!s.locals&&(from>=4||to>=4))||places[to].independent||places[from].independent)
+    throw Error('Ruta a pie inválida');
   if((from===3||to===3)&&location(s,3)?.owner!=='home')throw Error('Ruta a pie inválida');
   source(s,from);
   if(![people,food,wood,tools,backWood].every(quantity)||people<1||typeof repeat!=='boolean'||
@@ -54,7 +51,7 @@ export function plan(s,{from,to,people,food=0,wood=0,tools=0,backWood=0,repeat=f
 
   const target=location(s,to);
   const kind=target?'supply':'foundation';
-  if(target?(target.owner!=='home'||target.abandoned):(![1,2].includes(to)||repeat||backWood))
+  if(target?(target.owner!=='home'||target.abandoned):(to===0||to===3||repeat||backWood))
     throw Error('Destino inválido para este viaje');
   if(!Number.isSafeInteger(s.nextTrip+1))throw Error('No hay identificadores disponibles');
 
