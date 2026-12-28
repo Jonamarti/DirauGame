@@ -6,3 +6,5 @@ Copias literales, sólo para pruebas, de `prototype/origins/core.mjs`:
 - v2: [6b37b0115909f83538f80f1f28e6dc36b10fe2fe](https://github.com/Jonamarti/DirauGame/blob/6b37b0115909f83538f80f1f28e6dc36b10fe2fe/prototype/origins/core.mjs), blob `ed62bfd84231306ea4812a0bb5afd727cb5d22d2`.
 
 No se importan en el motor ni se empaquetan en la preview. No actualizar estas copias al cambiar el motor. Los tests ejecutan las referencias originales y comparan estados y opciones completos después de cada orden; únicamente se eliminan campos añadidos para presentar las versiones antiguas. v1 no tiene ahumado manual ni campo de tribu en el guardado. La referencia v2 se usa con archivos v2, no para reinterpretar v1.
+
+v3.json conserva el archivo y la huella SHA-256 de JSON.stringify(view()) tras cada orden, obtenidos con Node del árbol original 4170d3eaf2453d8b010b27d8c46165c489b937fe. Se extrajeron con git show los módulos core.mjs (blob 0fe95fcd2a00f69c01c2bdc6cbf963d90cb3597b) y knowledge.mjs (f6187624107ad6e30387a5e062d23b395346189c) en un directorio temporal independiente del candidato. No regenerar desde el motor bajo prueba.
