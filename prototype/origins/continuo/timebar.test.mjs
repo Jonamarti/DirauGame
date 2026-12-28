@@ -111,6 +111,52 @@ test('el avance manual pausa y se detiene al completar la investigación', () =>
   assert.equal(h.current().turn, 9);
 });
 
+function progressProjects(game) {
+  const progress = (job) => job?.remaining > 1 ? { ...job, remaining: job.remaining - 1 } : null;
+  return {
+    ...game,
+    turn: game.turn + 1,
+    camps: game.camps.map((camp) => ({ ...camp, construction: progress(camp.construction) })),
+    study: progress(game.study),
+  };
+}
+
+test('el salto elige el hito más cercano entre obras de varios campamentos y el estudio', () => {
+  const h = timebar({
+    ...campaign({ remaining: 4 }),
+    camps: [{ shortage: 0, construction: { remaining: 5 } }, { shortage: 0, construction: { remaining: 2 } }],
+  }, progressProjects);
+  const milestone = h.control('next-milestone');
+  assert.equal(milestone.textContent, '▷|');
+  assert.match(milestone.getAttribute('aria-label'), /próxima obra/);
+  milestone.trigger();
+  assert.equal(h.current().turn, 3);
+  assert.equal(h.current().camps[1].construction, null);
+  assert.equal(h.current().camps[0].construction.remaining, 3);
+  assert.match(milestone.getAttribute('aria-label'), /investigación/);
+  milestone.trigger();
+  assert.equal(h.current().turn, 5);
+  assert.equal(h.current().study, null);
+  assert.match(milestone.getAttribute('aria-label'), /próxima obra/);
+  milestone.trigger();
+  assert.equal(h.current().turn, 6);
+  assert.equal(h.current().camps[0].construction, null);
+  assert.equal(milestone.textContent, '+5');
+});
+
+test('el salto informa de ambos hitos que coinciden en el mismo turno', () => {
+  const h = timebar({
+    ...campaign({ remaining: 2 }),
+    camps: [{ shortage: 0 }, { shortage: 0, construction: { remaining: 2 } }],
+  }, progressProjects);
+  const milestone = h.control('next-milestone');
+  assert.match(milestone.getAttribute('aria-label'), /obra y una investigación/);
+  milestone.trigger();
+  assert.equal(h.current().turn, 3);
+  assert.equal(h.current().study, null);
+  assert.equal(h.current().camps[1].construction, null);
+});
+
 test('la escasez interrumpe el avance por lotes y el error pausa un turno programado', () => {
   const scarcity = timebar(campaign(), (game) => ({
     ...game, turn: game.turn + 1, camps: [{ shortage: game.turn >= 2 ? 3 : 0 }],

@@ -96,6 +96,7 @@ function renderTerritory(contacts) {
   info.hidden = !zone;
   info.dataset.zone = String(zone);
   info.textContent = zone ? (zone === 2 ? 'Control de ' : 'Influencia de ') + source.name : '';
+  if (coverage.reinforced[selectedId]) info.textContent += ' · Refuerzo entre asentamientos';
   map.update(world, game.camps, selectedId, game.routes, contacts,
     element('show-zones').checked ? coverage : null);
 }
@@ -225,6 +226,13 @@ function defaultSite() {
   return game.camps[0]?.id ?? recommendedSite(game, world);
 }
 
+function workStatus(camp) {
+  const work = camp?.construction;
+  if (!work) return '';
+  const time = work.remaining === 1 ? '1 turno' : work.remaining + ' turnos';
+  return `<p class="forecast"><strong>En obra</strong> · ${escape(work.name)} · ${time}</p>`;
+}
+
 function renderSite() {
   const cell = world.cells[selectedId];
   if (!cell) return;
@@ -253,6 +261,7 @@ function renderSite() {
     ${water || other ? '' : `<p class="forecast"><strong>Alimento por turno</strong> · Produce ${forecast.food}, consume ${need} · Saldo <strong class="${balance < 0 ? 'negative' : ''}">${signedBalance}</strong></p>`}
     ${other ? `<div class="notice"><strong>${escape(other.name)} · ${escape(other.status)}</strong><a href="#relations">Ver relaciones y acciones ↓</a></div>` : ''}
     ${!camp && !other && !water ? `<p class="forecast">${escape(proposal.reason || proposal.cost)}</p>` : ''}
+    ${workStatus(camp)}
     ${camp ? '<a class="camp-link" href="#economy">Ver campamento y suministros →</a>' : ''}`;
   element('potential').innerHTML = `
     <dl class="metrics" aria-label="Recursos estimados sobre 100">${metrics}</dl>
@@ -279,7 +288,7 @@ function renderCamps() {
     const stock = Object.entries(GOODS).map(([key, label]) => `${label} ${camp.stock[key]}`).join(' · ');
     const output = `Produce ${produces.food} alimento, ${produces.wood} madera y ${produces.copper} cobre · Consume ${campFoodNeed(camp)} alimento`;
     const shortage = camp.shortage ? `<p class="shortage">Faltaron ${camp.shortage} de alimento en el último turno. La extracción de cobre baja este turno.</p>` : '';
-    return `<li class="row-card camp-row"><div><button type="button" class="quiet" data-camp-id="${camp.id}">${escape(camp.name)}</button><span class="camp-coordinates">(${cell.x + 1}, ${cell.y + 1})</span><p>${camp.population} habitantes · ${camp.capacity} plazas</p><p>${output}</p><p><strong>Existencias</strong> · ${stock}</p>${shortage}</div></li>`;
+    return `<li class="row-card camp-row"><div><button type="button" class="quiet" data-camp-id="${camp.id}">${escape(camp.name)}</button><span class="camp-coordinates">(${cell.x + 1}, ${cell.y + 1})</span><p>${camp.population} habitantes · ${camp.capacity} plazas</p><p>${output}</p><p><strong>Existencias</strong> · ${stock}</p>${shortage}${workStatus(camp)}</div></li>`;
   });
   element('camps').innerHTML = camps.length
     ? `<ul class="list">${camps.join('')}</ul>`
@@ -476,9 +485,11 @@ function renderCampaign() {
   const reserves = Object.keys(GOODS).map(key =>
     `<span><strong>${game.camps.reduce((sum,c) => sum + c.stock[key], 0)}</strong> ${GOODS[key].toLowerCase()}</span>`);
   const contacts = neighbors(game,world);
+  const works = game.camps.filter(camp => camp.construction);
   const wars = contacts.filter(n => n.status === 'En guerra').length;
   element('overview').innerHTML = [
     ...(people ? [`<span>${people} habitantes</span>`, ...reserves] : ['Selecciona tierra firme para fundar.']),
+    ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
     ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} turnos</a>`] : []),
     ...(wars ? [`<a href="#relations" class="negative">En guerra · ${wars}</a>`] : []),
   ].join('');

@@ -28,8 +28,10 @@ test('control e influencia siguen el presupuesto, cruzan regiones y no cambian l
   const result = territory(session, world);
   assert.ok(result.zones instanceof Uint8Array);
   assert.ok(result.owners instanceof Int32Array);
+  assert.ok(result.reinforced instanceof Uint8Array);
   assert.deepEqual([...result.zones], [...Array(9).fill(2), ...Array(9).fill(1), ...Array(10).fill(0)]);
   assert.deepEqual([...result.owners], [...Array(18).fill(0), ...Array(10).fill(-1)]);
+  assert.ok(result.reinforced.every(value => value === 0));
   assert.deepEqual({ world, session }, original);
 });
 
@@ -69,4 +71,59 @@ test('el control supera la influencia y los empates son independientes del orden
   assert.equal(overlap.owners[5], 0);
   assert.equal(overlap.owners[6], 10);
   assert.deepEqual(territory(game([...camps].reverse()), world), overlap);
+});
+
+test('la proyección permite diagonales y conserva cerradas las esquinas', () => {
+  const world = grid(5, 5);
+  const diagonal = territory(game([camp(0, 4)]), world);
+  assert.equal(diagonal.zones[12], 2);
+  assert.equal(diagonal.zones[18], 1);
+  const narrow = grid(2, 2, { 2: { biome: 'Mar', region: -1 } });
+  assert.equal(territory(game([camp(0)]), narrow, [{ id: 1 }]).zones[3], 0);
+});
+
+test('el esfuerzo cambia con la dirección de la pendiente y con el bosque', () => {
+  const width = 17;
+  const slopes = Object.fromEntries(Array.from({ length: width }, (_, id) => [id, { elevation: id * 2 }]));
+  const world = grid(width, 1, slopes);
+  const uphill = territory(game([camp(0)]), world);
+  const downhill = territory(game([camp(16)]), world);
+  assert.equal(uphill.zones[7], 1);
+  assert.equal(downhill.zones[9], 2);
+  const woods = Object.fromEntries(Array.from({ length: width }, (_, id) => [id, { biome: 'Bosque' }]));
+  assert.equal(territory(game([camp(0)]), grid(width, 1, woods)).zones[6], 1);
+  assert.equal(territory(game([camp(0)]), grid(width)).zones[6], 2);
+});
+
+test('dos centros cercanos refuerzan el tramo intermedio dentro de su huella existente', () => {
+  const world = grid(42, 3);
+  const ids = [45, 63];
+  const [a, b] = ids.map(id => territory(game([camp(id)]), world));
+  const pair = territory(game(ids.map(id => camp(id))), world);
+  assert.equal(a.zones[54], 1);
+  assert.equal(b.zones[54], 1);
+  assert.equal(pair.zones[54], 2);
+  assert.equal(pair.reinforced[54], 1);
+  assert.equal(pair.owners[54], 45);
+  for (const [id, zone] of pair.zones.entries()) {
+    assert.equal(zone > 0, Boolean(a.zones[id] || b.zones[id]));
+    if (pair.reinforced[id]) {
+      assert.equal(a.zones[id], 1);
+      assert.equal(b.zones[id], 1);
+      assert.ok(world.cells[id].x > 3 && world.cells[id].x < 21);
+    }
+  }
+  assert.deepEqual(territory(game(ids.toReversed().map(id => camp(id))), world), pair);
+});
+
+test('la distancia y las barreras impiden refuerzos', () => {
+  const distant = territory(game([camp(0), camp(22)]), grid(24));
+  assert.equal(distant.zones[11], 1);
+  assert.ok(distant.reinforced.every(value => value === 0));
+  const walled = territory(game([camp(0), camp(18)]), grid(20), [{ id: 9 }]);
+  assert.equal(walled.zones[9], 0);
+  assert.ok(walled.reinforced.every(value => value === 0));
+  const rough = grid(20, 1, { 9: { elevation: 70, biome: 'Montaña' } });
+  const inaccessible = territory(game([camp(0), camp(18)]), rough);
+  assert.ok(inaccessible.reinforced.every(value => value === 0));
 });

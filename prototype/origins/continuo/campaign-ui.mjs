@@ -3,6 +3,7 @@ import { build, campFoodNeed, campProduction, developmentOptions, research } fro
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
+const remainingTime = (turns) => turns === 1 ? 'Queda 1 turno' : `Quedan ${turns} turnos`;
 
 const panels = {
   construction: { title: 'Construcción', command: build, verb: 'Construir' },
@@ -42,15 +43,19 @@ export function mountDevelopment(root, dispatch) {
     const { verb } = panels[id];
     return `<ul class="list development-actions">${options.map(({ key, name, description, cost, reason }) => {
       const completed = completedKeys.includes(key);
-      const note = completed ? (id === 'science' ? 'Conocida' : 'Construido') : reason;
+      const activeConstruction = id === 'construction' && camp.construction?.key === key;
+      const inactiveAction = completed || activeConstruction;
+      let note = reason;
+      if (completed) note = id === 'science' ? 'Conocida' : 'Construido';
+      if (activeConstruction) note = 'En obra';
       return `<li class="row-card route-row development-action">
         <div>
           <strong>${escape(name)}</strong>
           <p>${escape(description)}</p>
-          ${completed || !cost ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(cost)}</p>`}
+          ${inactiveAction || !cost ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(cost)}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
-        ${completed ? '' : `<button class="quiet" type="button" data-development-action="${id}"
+        ${inactiveAction ? '' : `<button class="quiet" type="button" data-development-action="${id}"
           data-option="${escape(key)}" aria-label="${verb} ${escape(name)} en ${escape(camp.name)}"${reason ? ' disabled' : ''}>${verb}</button>`}
       </li>`;
     }).join('')}</ul>`;
@@ -64,6 +69,14 @@ export function mountDevelopment(root, dispatch) {
       return;
     }
     const { food, wood, copper } = campProduction(game, world, camp);
+    const construction = camp.construction;
+    const elapsed = construction ? construction.total - construction.remaining : 0;
+    const inProgress = construction ? `
+      <div class="notice development-state" data-construction-progress>
+        <strong>En obra · ${escape(construction.name)}</strong>
+        <div>${remainingTime(construction.remaining)} · ${elapsed} de ${construction.total} completados</div>
+        <progress value="${elapsed}" max="${construction.total}" aria-label="Progreso de obra"></progress>
+      </div>` : '';
     section.options = developmentOptions(game, world, camp.id).buildings;
     section.content.innerHTML = `
       <div class="row-card camp-row development-summary">
@@ -73,6 +86,7 @@ export function mountDevelopment(root, dispatch) {
           <p><b>Existencias</b> · Alimento ${camp.stock.food} · Madera ${camp.stock.wood} · Cobre ${camp.stock.copper}</p>
         </div>
       </div>
+      ${inProgress}
       ${optionCards('construction', camp, section.options, camp.buildings)}`;
   }
 
@@ -85,11 +99,10 @@ export function mountDevelopment(root, dispatch) {
     }
     const study = game.study;
     const location = study && game.camps.find(({ id }) => id === study.campId);
-    const time = study?.remaining === 1 ? 'Queda 1 turno' : `Quedan ${study?.remaining} turnos`;
     const inProgress = study ? `
       <div class="notice development-state">
         <strong>En estudio · ${escape(study.name)}</strong>
-        ${time}${location ? ` · ${escape(location.name)}` : ''}
+        ${remainingTime(study.remaining)}${location ? ` · ${escape(location.name)}` : ''}
       </div>` : '';
     section.options = developmentOptions(game, world, camp.id).technologies;
     section.content.innerHTML = `${inProgress}${optionCards('science', camp, section.options, game.tech)}`;
@@ -111,7 +124,7 @@ export function mountDevelopment(root, dispatch) {
     const { campId, options } = sections[id];
     const option = options.find(({ key }) => key === button.dataset.option);
     if (!option) return;
-    const message = id === 'construction' ? `Completaste la construcción de ${option.name}.` : `Iniciaste el estudio de ${option.name}.`;
+    const message = id === 'construction' ? `Iniciaste la construcción de ${option.name}.` : `Iniciaste el estudio de ${option.name}.`;
     dispatch(() => panels[id].command(game, world, campId, option.key), message);
   });
 

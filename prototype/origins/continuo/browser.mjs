@@ -125,6 +125,26 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     })
   }
 
+  await t.test('dos asentamientos refuerzan el corredor de Valle', async t => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    t.after(() => page.close())
+    page.setDefaultTimeout(8000)
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`)
+    const visit = async (x, y) => {
+      await page.fill('#coord-x', String(x))
+      await page.fill('#coord-y', String(y))
+      await page.click('#coordinates-form button')
+    }
+    await visit(88, 63)
+    await page.click('#found-camp')
+    await visit(82, 66)
+    assert.match(await page.innerText('#zone-info'), /Influencia de/)
+    await visit(81, 72)
+    await page.click('#found-camp')
+    await visit(82, 66)
+    assert.match(await page.innerText('#zone-info'), /Control de .*Refuerzo entre asentamientos/)
+  })
+
   await t.test('campaña · investigación, vivienda, comercio, guerra, paz y archivo', async t => {
     const page = await browser.newPage({ viewport: { width: 390, height: 830 }, hasTouch: true })
     t.after(() => page.close())
@@ -149,6 +169,20 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.deepEqual((await snapshot()).tech, ['tools'])
     await click('#tab-construction')
     await click('[data-option="housing"]')
+    const started = (await snapshot()).camps[0]
+    assert.equal(started.construction.remaining, 2)
+    assert.equal(started.capacity, 24)
+    await click('#turn')
+    await page.reload()
+    const unfinished = (await snapshot()).camps[0]
+    assert.equal(unfinished.construction.remaining, 1)
+    assert.equal(unfinished.capacity, 24)
+    assert.equal(unfinished.population, 24)
+    await click('#next-milestone')
+    const finished = (await snapshot()).camps[0]
+    assert.equal(finished.capacity, 40)
+    assert.ok(finished.buildings.includes('housing'))
+    assert.equal(finished.population, 24)
     await click('#turn')
     assert.equal((await snapshot()).camps[0].population, 28)
     await click('#tab-relations')

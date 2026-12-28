@@ -6,6 +6,20 @@ const speeds = [
 ];
 const hasShortage = (game) => game.camps.some(({ shortage }) => shortage > 0);
 
+function nextMilestone(game) {
+  const study = game?.study?.remaining ?? Infinity;
+  const construction = (game?.camps ?? []).reduce(
+    (earliest, camp) => Math.min(earliest, camp.construction?.remaining ?? Infinity),
+    Infinity,
+  );
+  const turns = Math.min(study, construction);
+  if (!Number.isFinite(turns)) return { turns: 5, label: '+5', hint: 'Avanzar cinco turnos' };
+  let event = 'el próximo hito de investigación';
+  if (construction < study) event = 'la finalización de la próxima obra';
+  if (construction === study) event = 'la finalización de una obra y una investigación';
+  return { turns, label: '▷|', hint: `Avanzar hasta ${event}` };
+}
+
 export function mountTimebar(root, step) {
   const page = root.ownerDocument;
   const time = page.defaultView;
@@ -58,8 +72,8 @@ export function mountTimebar(root, step) {
     label.textContent = `Turno ${game.turn}`;
     const occupied = game.camps.length > 0;
     for (const control of [playButton, pace, turnButton, milestone]) control.disabled = !occupied;
-    const hint = game.study ? 'Avanzar hasta el próximo hito de investigación' : 'Avanzar cinco turnos';
-    milestone.textContent = game.study ? '▷|' : '+5';
+    const { hint, label: milestoneLabel } = nextMilestone(game);
+    milestone.textContent = milestoneLabel;
     milestone.title = hint;
     milestone.setAttribute('aria-label', hint);
     if (speed && (!occupied || hasShortage(game))) pause();
@@ -101,7 +115,7 @@ export function mountTimebar(root, step) {
   playButton.addEventListener('click', () => setSpeed(1));
   pace.addEventListener('change', () => setSpeed(Number(pace.value)));
   turnButton.addEventListener('click', () => manual(1));
-  milestone.addEventListener('click', () => manual(game?.study?.remaining ?? 5));
+  milestone.addEventListener('click', () => manual(nextMilestone(game).turns));
   page.addEventListener('visibilitychange', () => {
     if (page.hidden) pause();
   });

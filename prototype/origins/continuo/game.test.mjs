@@ -26,7 +26,7 @@ test('la fundación acepta tierra pobre y rechaza el mar, el cauce y la ocupaci�
   assert.deepEqual(start.camps, []);
   assert.deepEqual(game.camps, [{
     id: 0, name: 'Paso Alto', stock: { food: 12, wood: 8, copper: 0 }, shortage: 0,
-    population: 24, capacity: 24, buildings: [],
+    population: 24, capacity: 24, buildings: [], construction: null,
   }]);
   assert.throws(() => foundCamp(game, world, 0), /Ya hay/);
   assert.throws(() => foundCamp(game, world, 1), /fuera del cauce/);
@@ -145,9 +145,21 @@ test('la vivienda limita el crecimiento y las expediciones se pagan con existenc
   game = advanceTurn(game, world);
   assert.equal(game.camps[0].population, 24);
   game = build(game, world, 0, 'housing');
-  assert.equal(game.camps[0].capacity, 40);
+  assert.equal(game.camps[0].capacity, 24);
   assert.equal(game.camps[0].stock.wood, 5);
+  assert.deepEqual(game.camps[0].construction, { key: 'housing', name: 'Cabañas', remaining: 2, total: 2 });
+  assert.throws(() => build(game, world, 0, 'housing'), /obra en curso/);
+  assert.throws(() => build(game, world, 0, 'woodshed'), /obra en curso/);
+  game = advanceTurn(game, world);
+  assert.equal(game.camps[0].construction.remaining, 1);
+  assert.equal(game.camps[0].capacity, 24);
+  game = restoreGame(saveGame(game), world);
+  game = advanceTurn(game, world);
+  assert.equal(game.camps[0].capacity, 40);
+  assert.equal(game.camps[0].population, 24);
+  assert.equal(game.camps[0].construction, null);
   assert.throws(() => build(game, world, 0, 'housing'), /Ya está construido/);
+  assert.match(game.events.join(' '), /terminó la obra: Cabañas/);
   game = advanceTurn(game, world);
   assert.equal(game.camps[0].population, 28);
   assert.equal(campFoodNeed(game.camps[0]), 7);
@@ -215,4 +227,49 @@ test('la recomendación favorece la región de origen y excluye celdas ocupadas 
   assert.equal(recommendedSite(game, fixture), 3);
   game = foundCamp(foundCamp(game, fixture, 3), fixture, 2);
   assert.equal(recommendedSite(game, fixture), null);
+});
+
+test('las obras de producción avanzan por campamento y aplican sus bonificaciones al completarse', () => {
+  const world = smallWorld(2, [
+    { food: 100, water: 100, wood: 100, copper: 100 },
+    { food: 100, water: 100, wood: 100, copper: 100 },
+  ]);
+  let game = foundCamp(foundCamp(createGame(world.seed), world, 0), world, 1);
+  game = { ...game, tech: ['tools', 'sowing', 'copperwork'] };
+  game = advanceTurn(game, world);
+  const options = Object.fromEntries(developmentOptions(game, world, 0).buildings.map(({ key, cost }) => [key, cost]));
+  assert.match(options.woodshed, /2 turnos/);
+  assert.match(options.field, /3 turnos/);
+  assert.match(options.workshop, /4 turnos/);
+  const original = campProduction(game, world, game.camps[0]);
+  game = build(game, world, 0, 'field');
+  game = build(game, world, 1, 'workshop');
+  assert.equal(game.camps[0].stock.food, 15);
+  assert.equal(game.camps[1].stock.copper, 2);
+  assert.deepEqual(campProduction(game, world, game.camps[0]), original);
+  game = advanceTurn(advanceTurn(game, world), world);
+  assert.equal(game.camps[0].construction.remaining, 1);
+  assert.equal(game.camps[1].construction.remaining, 2);
+  assert.deepEqual(campProduction(game, world, game.camps[0]), original);
+
+  const saved = JSON.parse(saveGame(game));
+  saved.camps[0].construction.total = 4;
+  assert.throws(() => restoreGame(JSON.stringify(saved), world), /obra no válida/);
+
+  game = advanceTurn(game, world);
+  assert.equal(campProduction(game, world, game.camps[0]).food, original.food + 3);
+  assert.equal(campProduction(game, world, game.camps[1]).copper, original.copper);
+  game = advanceTurn(game, world);
+  assert.equal(campProduction(game, world, game.camps[1]).copper, original.copper + 2);
+});
+
+test('los guardados v1 y v2 anteriores a las obras se normalizan', () => {
+  const world = smallWorld(1, [{}]);
+  const game = foundCamp(createGame(world.seed), world, 0);
+  const saved = JSON.parse(saveGame(game));
+  delete saved.camps[0].construction;
+  assert.equal(restoreGame(JSON.stringify(saved), world).camps[0].construction, null);
+  const { id, name, stock, shortage } = saved.camps[0];
+  const v1 = { ...saved, version: 1, camps: [{ id, name, stock, shortage }] };
+  assert.deepEqual(restoreGame(JSON.stringify(v1), world).camps, game.camps);
 });

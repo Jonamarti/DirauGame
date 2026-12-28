@@ -127,7 +127,7 @@ export function foundCamp(game, world, id, label = '') {
     ...game,
     camps: [...camps, {
       id, name, stock: { ...START_STOCK }, shortage: 0,
-      population: INITIAL_POPULATION, capacity: INITIAL_POPULATION, buildings: [],
+      population: INITIAL_POPULATION, capacity: INITIAL_POPULATION, buildings: [], construction: null,
     }],
     events: [
       `Se fundó ${name} en (${cell.x + 1}, ${cell.y + 1})${source ? ` con suministros de ${source.name}` : ''}.`,
