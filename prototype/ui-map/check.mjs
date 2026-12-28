@@ -161,7 +161,7 @@ test('Pages package exercises every registered version and resets retired links'
     const p=await b.newPage({viewport:{width:320,height:780}});
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     assert.equal(await p.locator('#version option').count(),entries.length);
     await p.locator('#lab-tab').click();
     const compare=p.locator('#simulate-pair');
@@ -250,7 +250,7 @@ test('cabinet in Pages: proposals, purchase, atlas, budget, save, autonomy and d
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
     p.on('dialog',d=>d.accept());
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     const tab=id=>p.locator('.desks [data-desk="'+id+'"]').click();
     assert.equal(await p.locator('#circuit [data-node]').count(),9);
     for(const id of ['money','capital','foreign','ledger','files','society']){
@@ -320,7 +320,7 @@ test('economic shocks in Pages: forecast, intervention, comparison and isolation
     p.setDefaultTimeout(5000);
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     // Keep the original crisis control in rules 3 with exact macro forecasts.
     await p.locator('.desks [data-desk=files]').click();
     await p.locator('#game-rules').selectOption('3');
@@ -382,7 +382,7 @@ test('election campaign: education pledge, delivery, campaign focus and five ret
     p.setDefaultTimeout(5000);
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     await p.locator('#try-politics').click();
     await p.locator('#shock').selectOption('none');
     await p.locator('#restart').click();
@@ -416,7 +416,7 @@ test('cabinet receipt survives double click, linked gauges, ministers, map and p
     p.setDefaultTimeout(5000);
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     const desk=id=>p.locator('.desks [data-desk="'+id+'"]').click();
     await p.locator('#expand-nav').click();
     assert.equal(await p.locator('#expand-nav').getAttribute('aria-expanded'),'true');
@@ -461,7 +461,7 @@ test('market, copper bottleneck, household purchases and census at 320px',async 
     p.setDefaultTimeout(5000);
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     await p.locator('#population-lines button').first().click();
     assert.match(await p.locator('#resident-legend').textContent(),/Francia.*Marruecos.*Alemania/);
@@ -502,7 +502,7 @@ test('medieval port, jobs and crisis controls at 320px',async t=>{
     p.setDefaultTimeout(5000);
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     await p.locator('#economic-tab').click();
     await p.locator('#port-open').click();
@@ -603,7 +603,7 @@ test('cabinet file selection owns only its latest pending read',async t=>{
             return create.call(this,b);
           };
         });
-        await p.goto(packaged);await p.locator('#cabinet-tab').click();await p.locator('[data-desk="files"]').click();
+        await p.goto(packaged);await p.locator('#open-old').click();await p.locator('#cabinet-tab').click();await p.locator('[data-desk="files"]').click();
         const select=async(label,key,queued=true)=>{
           const filename=(queued?'queued-':'direct-')+label+'.json';
           await p.locator('#load-game').setInputFiles({name:filename,mimeType:'application/json',buffer:Buffer.from(files[key])});
@@ -656,7 +656,7 @@ test('Los nueve pasos: district census, alliance, campaign, ceasefire and reload
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e)));
     p.on('dialog',d=>d.accept());
-    await p.goto(packaged);
+    await p.goto(packaged);await p.locator('#open-old').click();
     const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     const desk=id=>p.locator('.desks [data-desk="'+id+'"]').tap();
     const propose=name=>p.locator('#proposals').getByRole('button',{name}).tap();
@@ -685,6 +685,44 @@ test('Los nueve pasos: district census, alliance, campaign, ceasefire and reload
     await p.locator('#frontier-summary [data-envoy=east]').filter({hasText:'2/3'}).tap();
     await propose('Acordar paz');
     assert.match(await p.locator('#bilateral').textContent(),/Tregua/);
+    assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+});
+
+test('Orígenes starts in one village, discovers Nara, sends settlers and keeps a separate lab',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'origins-'));
+  t.after(()=>rm(output,{recursive:true,force:true}));
+  await buildPreview({output,unit:'success',browser:'success',sha:'e'.repeat(40)});
+  const packaged=pathToFileURL(join(output,'preview/index.html')).href;
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage({viewport:{width:320,height:780},hasTouch:true});
+    p.setDefaultTimeout(4500);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    p.on('dialog',d=>d.accept());
+    await p.goto(packaged);
+    const tap=id=>p.locator('[data-order="'+id+'"]').tap();
+    assert.equal(await p.locator('#origin-population b').textContent(),'50');
+    assert.ok(await p.locator('#talks').isHidden());
+    assert.ok(await p.locator('#cabinet-tab').isHidden());
+    await p.locator('#origin-map [data-pick="3"]').press('Enter');
+    await tap('explore:3');await tap('pact:3');
+    await tap('next');await tap('next');await tap('build:17');
+    await tap('next');await tap('next');await tap('next');
+    await p.locator('#origin-map [data-pick="24"]').tap();
+    await tap('settle:24');
+    const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#export-tribe').tap()]);
+    await tap('next');
+    assert.equal(await p.locator('#count b').textContent(),'2');
+    await p.locator('#origin-file').setInputFiles(await download.path());
+    await p.locator('#camp').getByText(/En viaje a Vega/).waitFor();
+    await p.locator('#open-old').tap();
+    assert.ok(await p.locator('#start-tribes').isVisible());
+    await p.locator('#back-home').tap();
+    await tap('next');
+    assert.equal(await p.locator('#count b').textContent(),'2');
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 });

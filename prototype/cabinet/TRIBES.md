@@ -1,6 +1,6 @@
 # Los nueve pasos
 
-En Gobierno, pulsa **Jugar con tribus** para iniciar una campaña con semilla 42 sin crisis. Guarda antes si quieres conservar tu partida actual. Para variar la semilla o la crisis, elige **Partida → Los nueve pasos** con reglas 7. El escenario es experimental y opcional.
+En Laboratorio → Gobierno, pulsa **Jugar con tribus** para iniciar una campaña con semilla 42 sin crisis. Guarda antes si quieres conservar tu partida actual. Para variar la semilla o la crisis, elige **Partida → Los nueve pasos** con reglas 7. El escenario es experimental y opcional.
 
 ## Primeros dos meses
 

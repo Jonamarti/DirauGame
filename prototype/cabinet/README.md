@@ -1,6 +1,6 @@
 # Gabinete · simulación experimental 7
 
-[Los nueve pasos](TRIBES.md) añade una campaña opcional de diplomacia y guerra tribal en Gobierno con reglas 7.
+[Los nueve pasos](TRIBES.md) añade un experimento opcional de diplomacia y guerra tribal en Laboratorio → Gobierno con reglas 7.
 
 Prototipo jugable en la PR #93, aislado de los contratos de producto de #89. Refs #1, #39, #41–#49, #56 y #62. El alcance solicitado anticipa diplomacia, instrumentos financieros y autonomía para contrastarlos con la misma caja. No aprueba puertas ni cambia las reglas del motor de producción.
 
