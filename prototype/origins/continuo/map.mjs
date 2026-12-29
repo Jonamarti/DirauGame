@@ -392,6 +392,15 @@ export function createMap(canvas, onSelect) {
     ctx.strokeStyle = '#594c3b9c';
     ctx.lineWidth = 0.85 / scale;
     ctx.stroke(terrain.border);
+    if (scale >= 30) {
+      ctx.lineWidth = .7 / scale;
+      ctx.strokeStyle = '#28352933';
+      ctx.beginPath();
+      for (let i=0; i<=world.width; i++) { ctx.moveTo(i,0); ctx.lineTo(i,world.height); }
+      for (let j=0; j<=world.height; j++) { ctx.moveTo(0,j); ctx.lineTo(world.width,j); }
+      ctx.stroke();
+    }
+    if (scale >= 6) drawBuildings(scale);
     for (const road of roads) {
       ctx.strokeStyle = '#58432ed9';
       ctx.lineWidth = 3.2 / scale;
@@ -435,7 +444,7 @@ export function createMap(canvas, onSelect) {
         linked = true;
       }
       ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = '#fff1be';
+      ctx.strokeStyle = mission.key === 'attack' ? '#9a3928' : '#fff1be';
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -445,7 +454,7 @@ export function createMap(canvas, onSelect) {
       ctx.lineTo(px, py + 7);
       ctx.lineTo(px - 7, py);
       ctx.closePath();
-      ctx.fillStyle = mission.kind === 'foundation' ? '#f5cb70' : '#9dd2e7';
+      ctx.fillStyle = mission.key === 'attack' ? '#bb4331' : mission.kind === 'foundation' ? '#f5cb70' : '#9dd2e7';
       ctx.fill();
       ctx.strokeStyle = '#382b21';
       ctx.lineWidth = 1.5;
@@ -544,6 +553,72 @@ export function createMap(canvas, onSelect) {
     return !visibility || visibility[id] > 0;
   }
 
+  function drawBuildings(scale) {
+    ctx.save();
+    ctx.lineWidth = 0.8 / scale;
+    const slots = new Map();
+    function lot(cell) {
+      if (scale < 30) return [cell.x + .5, cell.y + .5, 1];
+      const index = slots.get(cell.id) ?? 0;
+      if (!index) {
+        ctx.fillStyle = '#e6cc974d';
+        ctx.fillRect(cell.x+.025, cell.y+.025,.95,.95);
+        ctx.strokeStyle = '#443d31a8';
+        ctx.strokeRect(cell.x+.025, cell.y+.025,.95,.95);
+      }
+      slots.set(cell.id,index+1);
+      // Keep the central band clear for transport and campaign markers.
+      const offset = [0.11,0.30,0.50,0.70,0.89][index%5];
+      return [cell.x+offset,cell.y+(index<5 ? .21 : .79),.25];
+    }
+    for (const camp of camps) {
+      for (const [index, cellId] of (camp.buildingCells ?? []).entries()) {
+        const cell = terrain.cellById.get(cellId);
+        if (!cell || !known(cellId)) continue;
+        const key = camp.buildings[index];
+        const [cx,cy,size] = lot(cell);
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.scale(size,size);
+        ctx.lineWidth = .8 / (scale * size);
+        const x = 0, y = 0;
+        if (key === 'field') {
+          ctx.fillStyle = '#826527';
+          ctx.fillRect(x - 0.33, y - 0.32, 0.66, 0.64);
+          ctx.fillStyle = '#dfc16d';
+          for (const row of [-0.23, -0.07, 0.09, 0.25]) {
+            ctx.fillRect(x - 0.27, y + row, 0.54, 0.06);
+          }
+          ctx.restore();
+          continue;
+        }
+        ctx.fillStyle = '#fff0bd';
+        ctx.fillRect(x - 0.24, y - 0.08, 0.48, 0.35);
+        ctx.beginPath();
+        ctx.moveTo(x - 0.34, y - 0.03);
+        ctx.lineTo(x, y - 0.34);
+        ctx.lineTo(x + 0.34, y - 0.03);
+        ctx.closePath();
+        ctx.fillStyle = key === 'workshop' ? '#b7653d' : key === 'woodshed' ? '#6d5734' : '#954b36';
+        ctx.fill();
+        ctx.strokeStyle = '#392d25';
+        ctx.stroke();
+        if (key === 'workshop') ctx.fillRect(x + 0.13, y - 0.35, 0.10, 0.20);
+        ctx.restore();
+      }
+      const reserved = terrain.cellById.get(camp.construction?.cellId);
+      if (!reserved || !known(reserved.id)) continue;
+      const [x,y,size] = lot(reserved);
+      ctx.fillStyle = '#574026a6';
+      ctx.fillRect(x - size*.34, y - size*.34, size*.68, size*.68);
+      ctx.setLineDash([1.7 / scale, 1.3 / scale]);
+      ctx.strokeStyle = '#ffdb84';
+      ctx.strokeRect(x - size*.34, y - size*.34, size*.68, size*.68);
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
   function drawTerritory(scale) {
     const { fills, borders } = territoryPaths;
     const color = territory.color ?? tribeColors[0];
@@ -595,7 +670,7 @@ export function createMap(canvas, onSelect) {
   function zoomAt(factor, x, y) {
     if (!world || !Number.isFinite(factor) || factor <= 0) return;
     const previous = view().scale;
-    camera.zoom = clamp(camera.zoom * factor, 0.9, 12);
+    camera.zoom = clamp(camera.zoom * factor, 0.9, 48);
     const next = view().scale;
     camera.x += (x - width / 2) * (1 / previous - 1 / next);
     camera.y += (y - height / 2) * (1 / previous - 1 / next);
@@ -774,6 +849,20 @@ export function createMap(canvas, onSelect) {
     focus(regionId) {
       const region = world?.regions.find(({ id }) => id === regionId);
       if (region) center(region, 2.15);
+    },
+    focusMission(mission) {
+      const t = clamp((hour-mission.start)/(mission.due-mission.start),0,1);
+      const step = (mission.stage === 'return' ? 1-t : t) * (mission.path.length-1);
+      const a = world.cells[mission.path[Math.floor(step)]], b = world.cells[mission.path[Math.ceil(step)]];
+      measure();
+      camera.zoom = clamp(40/fit,4,48);
+      center({x:mix(a.x,b.x,step%1),y:mix(a.y,b.y,step%1)},4);
+    },
+    focusDistrict(id) {
+      const cell = terrain?.cellById.get(id);
+      if (!cell) return;
+      measure();
+      center(cell, Math.min(48, 72 / fit));
     },
     focusCell(id, opening = false) {
       const cell = terrain?.cellById.get(id);

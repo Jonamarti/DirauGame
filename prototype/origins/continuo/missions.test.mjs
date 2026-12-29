@@ -82,3 +82,42 @@ test('si cambia el estado de la comunidad, la misión vuelve sin repetir la acci
   assert.equal(returned.camps[0].stock.food, known.camps[0].stock.food + mission.cargo.food);
   assert.equal(returned.camps[0].population, stocked.camps[0].population);
 });
+
+test('una incursión parte sin cobre ni declaración y abre la guerra al llegar', () => {
+  const starting = { ...founded, camps: founded.camps.map(camp => ({ ...camp, stock: { food: 12, wood: 8, copper: 0 } })) };
+  const target = neighbors(starting, world, site).find(entry => !contactQuote(starting, world, site, entry.id, 'attack').reason);
+  assert.ok(target);
+  const quote = contactQuote(starting, world, site, target.id, 'attack');
+  assert.deepEqual(quote.requirements, { people: 4, remaining: 4, food: quote.requirements.travelFood + 2,
+    wood: 2, copper: 0, travelFood: quote.requirements.travelFood, operationFood: 2 });
+  assert.deepEqual(quote.missing, { people: 0, food: 0, wood: 0, copper: 0 });
+  const depleted = { ...starting, camps: [{ ...starting.camps[0], population: 6, stock: { food: 0, wood: 1, copper: 0 } }] };
+  const shortage = contactQuote(depleted, world, site, target.id, 'attack');
+  assert.deepEqual(shortage.missing, { people: 2, food: quote.requirements.food, wood: 1, copper: 0 });
+  assert.match(shortage.reason, /2 residentes disponibles.*alimento.*1 madera/);
+  const queued = planContact(starting, world, site, target.id, 'attack');
+  const [expedition] = queued.missions;
+  assert.equal(queued.camps[0].population, 20);
+  assert.deepEqual(queued.camps[0].stock, { food: 12 - quote.requirements.food, wood: 6, copper: 0 });
+  assert.equal(queued.politics[target.id], undefined);
+  assert.equal(tick(queued, expedition.due - 1).politics[target.id], undefined);
+  const arrived = tick(queued, expedition.due);
+  assert.equal(arrived.politics[target.id].stance, 'war');
+  assert.equal(arrived.missions[0].stage, 'return');
+  assert.deepEqual(arrived.camps[0].stock, queued.camps[0].stock);
+  assert.deepEqual(restoreMissions(arrived.missions, arrived, world), arrived.missions);
+  const finished = tick(arrived, expedition.complete);
+  assert.equal(finished.camps[0].population, 24);
+  assert.equal(finished.camps[0].stock.wood, 6);
+  assert.equal(finished.camps[0].stock.copper, 0);
+});
+
+test('una obra o edificio urbano reserva la celda para la fundación', () => {
+  const occupied = world.cells.find(({ id, region, river }) => Math.abs(id - site) < 10 && id !== site && region >= 0 && !river
+    && !foundationQuote(stocked, world, id).reason).id;
+  for (const urban of [{ buildingCells: [occupied] }, { construction: { cellId: occupied } }]) {
+    const game = { ...stocked, camps: [{ ...stocked.camps[0], ...urban }] };
+    assert.match(foundationQuote(game, world, occupied).reason, /edificio o una obra/);
+    assert.throws(() => planFoundation(game, world, occupied), /edificio o una obra/);
+  }
+});

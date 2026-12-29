@@ -53,6 +53,9 @@ function campPower(game, camp) {
     + preparation - Math.min(4, camp.shortage ?? 0);
 }
 
+export const raidPeople = 4;
+const raidSupplies = { food: 2, wood: 2 };
+
 function tradeTerms(community, relation) {
   const sold = community.exports === 'food' ? 'wood' : 'food';
   return {
@@ -77,7 +80,7 @@ function dispatches(game, world, camp, community, relation) {
   const trade = tradeTerms(community, relation);
   const supplies = {
     explore: {food:1}, pact:{food:3}, leave:{}, trade:{[trade.sold]:trade.paid},
-    declare:{food:4,wood:2}, attack:{food:4,wood:2,copper:1}, defend:{wood:3}, peace:{food:3},
+    declare:{food:4,wood:2}, attack:raidSupplies, defend:{wood:3}, peace:{food:3},
   };
   const action = (key, name, cost, reason) => ({key, name, cost, supplies:supplies[key], reason:access || reason});
   return [
@@ -90,8 +93,12 @@ function dispatches(game, world, camp, community, relation) {
         ? 'Faltan existencias en el campamento.' : relation.stock[community.exports] < trade.received ? 'La comunidad necesita reponer sus reservas.' : '')),
     action('declare', 'Declarar la guerra', '4 alimento, 2 madera · rompe el comercio', known ||
       (relation?.stance !== 'neutral' ? 'Solo se puede declarar desde una relación neutral.' : !enough(4, 2, 0) ? 'Faltan suministros.' : campPower(game, camp) < 5 ? 'Falta capacidad en el campamento.' : '')),
-    action('attack', 'Movilizar una incursión', '4 alimento, 2 madera, 1 cobre · arriesga reservas', war || used ||
-      (!enough(4, 2, 1) ? 'Faltan suministros.' : campPower(game, camp) < 5 ? 'Falta capacidad en el campamento.' : '')),
+    {
+      ...action('attack', 'Movilizar una incursión', '2 alimento y 2 madera, más raciones de viaje',
+        used || (relation?.stance === 'allied' ? 'Retira la alianza antes de enviar una incursión.'
+          : relation?.stance === 'truce' ? 'La tregua impide una incursión.' : '')),
+      needs: { people: raidPeople, remaining: 4 },
+    },
     action('defend', 'Reforzar las defensas', '3 madera · reduce pérdidas en este frente', war || used ||
       (camp?.id !== relation?.target ? 'Refuerza desde el campamento expuesto.' : relation.defenses >= 3 ? 'Las defensas de este frente ya están completas.' : !enough(0, 3, 0) ? 'Falta madera.' : '')),
     action('peace', 'Firmar la paz', '3 alimento · tregua de tres días', war || (!enough(3, 0, 0) ? 'Falta alimento para el acuerdo.' : '')),
@@ -124,7 +131,7 @@ function politicalEvent(game, message) {
   return [message, ...game.events].slice(0, 24);
 }
 
-export function interact(game, world, campId, neighborId, key) {
+export function interact(game, world, campId, neighborId, key, expeditionPeople) {
   const camp = game.camps.find(entry => entry.id === campId);
   const community = atlas(world).find(entry => entry.id === neighborId);
   if (!camp || !community || game.camps.some(entry => entry.id === neighborId)) throw new Error('Elige un campamento y una comunidad vecina.');
@@ -132,6 +139,14 @@ export function interact(game, world, campId, neighborId, key) {
   const action = dispatches(game, world, camp, community, current).find(entry => entry.key === key);
   if (!action) throw new Error('Acción política desconocida.');
   if (action.reason) throw new Error(action.reason);
+  if (key === 'attack') {
+    if (expeditionPeople === undefined && (camp.population ?? 24) < action.needs.people + action.needs.remaining) {
+      throw new Error('Faltan residentes disponibles para una incursión.');
+    }
+    if (camp.stock.food < raidSupplies.food || camp.stock.wood < raidSupplies.wood) {
+      throw new Error('Faltan los suministros operativos de la incursión.');
+    }
+  }
 
   const relation = current ? { ...current, stock: { ...current.stock } } : initialRelation(community);
   const stock = { ...camp.stock };
@@ -170,11 +185,14 @@ export function interact(game, world, campId, neighborId, key) {
       event = `${camp.name} declaró la guerra a ${community.name}. Se suspendieron los intercambios.`;
       break;
     case 'attack': {
-      stock.food -= 4;
-      stock.wood -= 2;
-      stock.copper--;
+      stock.food -= raidSupplies.food;
+      stock.wood -= raidSupplies.wood;
+      const newWar = relation.stance !== 'war';
+      if (newWar) Object.assign(relation, { stance: 'war', trust: 0, target: campId, defenses: 0, warStart: game.turn });
+      const power = expeditionPeople === undefined ? campPower(game, camp)
+        : 1 + expeditionPeople * 2 + Number(game.tech?.includes('tools') ?? false) + 2 * Number(game.tech?.includes('copperwork') ?? false);
       relation.acted = game.turn;
-      if (campPower(game, camp) >= relation.guard + 3) {
+      if (power >= relation.guard + 3) {
         const seized = Math.min(4, relation.stock.food);
         relation.stock.food -= seized;
         stock.food += seized;
@@ -182,11 +200,11 @@ export function interact(game, world, campId, neighborId, key) {
         relation.strain = Math.min(6, relation.strain + 2);
         event = `${camp.name} venció en la incursión contra ${community.name}. Capturó ${seized} de alimento.`;
       } else {
-        const loss = Math.min(3, stock.food);
-        stock.food -= loss;
         relation.guard = Math.max(0, relation.guard - 1);
-        event = `${community.name} resistió la incursión de ${camp.name}. La retirada costó ${loss} de alimento.`;
+        event = `${community.name} resistió la incursión de ${camp.name}. Se agotaron los suministros operativos.`;
       }
+      if (newWar) event = `La incursión de ${camp.name} inició una guerra. ${event}`;
+      relation.lastRaid = { turn:game.turn, message:event };
       break;
     }
     case 'defend':
@@ -261,6 +279,8 @@ export function restorePolitics(raw, world, camps, turn) {
       || !within(relation.defenses, 3) || !within(relation.strain, 6) || !within(relation.acted, latestTurn)
       || !within(relation.warStart, latestTurn) || !within(relation.truceUntil, latestTurn + 3)
       || !Object.keys(stockNames).every(good => within(relation.stock?.[good], 8_000_100))
+      || (relation.lastRaid !== undefined && (!within(relation.lastRaid?.turn, latestTurn)
+        || typeof relation.lastRaid.message !== 'string' || relation.lastRaid.message.length > 300))
       || campIds?.has(community.id)
       || (relation.stance === 'war' ? !within(relation.target, world.cells.length - 1) || (campIds && !campIds.has(relation.target))
         || relation.warStart === 0 : relation.target !== null || relation.warStart !== 0)

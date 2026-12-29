@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accessEffort, territory } from './territory.mjs';
+import { accessEffort, territory, territoryReach } from './territory.mjs';
+import { visibility } from './visibility.mjs';
 
 function grid(width, height = 1, overrides = {}) {
   const cells = Array.from({ length: width * height }, (_, id) => ({
@@ -41,11 +42,45 @@ test('el déficit encoge el alcance y caminos amplía el presupuesto', () => {
   const roads = territory(game([camp(0)], ['roads']), world);
   assert.equal(short.zones[5], 2);
   assert.equal(short.zones[6], 1);
-  assert.equal(short.zones[12], 0);
-  assert.equal(roads.zones[10], 2);
-  assert.equal(roads.zones[22], 1);
-  assert.equal(roads.zones[23], 0);
+  assert.equal(short.zones[12], 1);
+  assert.equal(short.zones[13], 0);
+  assert.equal(roads.zones[9], 2);
+  assert.equal(roads.zones[19], 1);
+  assert.equal(roads.zones[20], 0);
   assert.ok(territory(game([camp(0, 0)]), world).owners.every(id => id === -1));
+});
+
+test('el alcance crece con rendimientos decrecientes y caminos conserva los topes', () => {
+  const baseline = territoryReach(24);
+  const doubled = territoryReach(48);
+  assert(doubled.local > baseline.local && doubled.local < baseline.local * 2);
+  assert(doubled.exterior > baseline.exterior && doubled.exterior < baseline.exterior * 2);
+  assert.deepEqual(territoryReach(24, true), { local: 9, exterior: 19 });
+  assert.deepEqual(territoryReach(10_000), { local: 16, exterior: 30 });
+  assert.deepEqual(territoryReach(10_000, true), { local: 16, exterior: 30 });
+});
+
+test('un vecino y un campamento con igual población proyectan el mismo alcance', () => {
+  const world = grid(82);
+  const result = territory(game([camp(0, 40)]), world, [{ id: 81, population: 40 }]);
+  for (let distance = 0; distance <= 30; distance++) {
+    assert.equal(result.zones[distance], result.zones[81 - distance]);
+    if (result.zones[distance]) {
+      assert.equal(result.owners[distance], 0);
+      assert.equal(result.foreign[81 - distance], 81);
+    }
+  }
+});
+
+test('la población y los caminos amplían la vista hasta un radio de 16 celdas', () => {
+  const world = grid(100, 4);
+  const id = 121;
+  const ordinary = visibility(game([camp(id)]), world);
+  const large = visibility(game([camp(id, 10_000)], ['roads']), world);
+  assert.equal(ordinary[id + 13], 2);
+  assert.notEqual(ordinary[id + 14], 2);
+  assert.equal(large[id + 16], 2);
+  assert.notEqual(large[id + 17], 2);
 });
 
 test('un camino puede rodear la altura, pero no atraviesa mar ni comunidades', () => {

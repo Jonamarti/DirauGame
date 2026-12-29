@@ -41,6 +41,7 @@ export function mountTimebar(root, step) {
       <select id="pace" aria-label="Otras velocidades">
         <option value="" disabled>Más</option>
         ${speeds.map(([value, name]) => `<option value="${value}">${name}</option>`).join('')}
+        <option value="skip-days">Avanzar 30 días</option>
       </select>
     </div>
     <div class="timebar-controls">
@@ -120,7 +121,10 @@ export function mountTimebar(root, step) {
 
   stopButton.addEventListener('click', pause);
   playButton.addEventListener('click', () => setSpeed(1));
-  pace.addEventListener('change', () => setSpeed(Number(pace.value)));
+  pace.addEventListener('change', () => {
+    if (pace.value === 'skip-days') manual(30 * 24);
+    else setSpeed(Number(pace.value));
+  });
   turnButton.addEventListener('click', () => manual(24));
   milestone.addEventListener('click', () => manual(nextMilestone(game).hours));
   page.addEventListener('visibilitychange', () => {

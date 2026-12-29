@@ -1,7 +1,12 @@
+import { isNeighborCell, neighbors } from './politics.mjs';
+import { territory } from './territory.mjs';
+
+import {campFoodNeed, growCamp} from './demography.mjs';
+export {campFoodNeed};
 export const INITIAL_POPULATION = 24;
 const HOUSING_PLACES = 16;
 const PLOTS_BY_BIOME = {
-  Montaña: 4, Costa: 4, Bosque: 5, Estepa: 5, Llanura: 6, 'Valle fluvial': 7,
+  Montaña: 4, Costa: 4, Bosque: 5, Estepa: 6, Llanura: 8, 'Valle fluvial': 7,
 };
 
 const TECHNOLOGIES = {
@@ -23,7 +28,7 @@ const TECHNOLOGIES = {
   },
   roads: {
     name: 'Cargas y caminos', cost: { wood: 12, food: 5 }, turns: 3, requires: 'tools',
-    description: 'Cada bloque de transporte admite 12 unidades de carga y 32 puntos de esfuerzo.',
+    description: 'Permite 12 unidades por 32 puntos de esfuerzo y añade dos parcelas en llanuras y valles, una en el resto. Añade 2 parcelas por celda en llanuras y valles y 1 en otros terrenos edificables.',
   },
   copperwork: {
     name: 'Cobre trabajado', cost: { wood: 8, copper: 4 }, turns: 3, requires: 'tools',
@@ -53,32 +58,108 @@ const BUILDINGS = {
 const RESOURCE_NAMES = { food: 'alimento', wood: 'madera', copper: 'cobre' };
 const validNatural = (value) => Number.isSafeInteger(value) && value >= 0;
 
-export function campFoodNeed(camp) {
-  return Math.ceil(camp.population / 4);
-}
+
 
 const countBuilt = (buildings, key) => buildings.reduce((count, item) => count + Number(item === key), 0);
 
-function plotsOn(cell) {
+function plotsOn(cell, tech = []) {
   if (!cell || cell.river || cell.region === -1 || cell.biome === 'Mar') return 0;
-  return PLOTS_BY_BIOME[cell.biome] ?? 6;
+  const density = tech.includes('roads') ? ['Llanura', 'Valle fluvial'].includes(cell.biome) ? 2 : 1 : 0;
+  return (PLOTS_BY_BIOME[cell.biome] ?? 6) + density;
 }
 
-function typeLimit(cell, key) {
-  const total = plotsOn(cell);
+function typeLimit(cell, key, tech) {
+  const total = plotsOn(cell, tech);
   if (!total) return 0;
   if (key === 'housing') return total;
   const [resource, minimum] = BUILDINGS[key].terrain;
   return Math.max(0, Math.min(3, 1 + Math.floor(((cell[resource] ?? 0) - minimum) / 25)));
 }
 
-export function plotSummary(cell, camp) {
-  const total = plotsOn(cell);
+const sitesOf = (camp) => camp.buildingCells ?? (camp.buildings ?? []).map(() => camp.id);
+const projectSite = (camp) => camp.construction ? camp.construction.cellId ?? camp.id : null;
+
+export function urbanOwner(game, cellId) {
+  return game.camps.find((camp) => camp.id === cellId || sitesOf(camp).includes(cellId) || projectSite(camp) === cellId);
+}
+
+function touching(world, id) {
+  const width = world.width ?? world.cells.length;
+  const east = id % width < width - 1 ? id + 1 : -1;
+  const west = id % width > 0 ? id - 1 : -1;
+  return [id - width, west, east, id + width].filter((next) => next >= 0 && next < world.cells.length);
+}
+
+function localBuildings(camp, id) {
+  const sites = sitesOf(camp);
+  return camp.buildings.filter((_, index) => sites[index] === id);
+}
+
+function landAvailable(game, world, camp, id) {
+  const owner = urbanOwner(game, id);
+  return plotsOn(world.cells[id]) && (!owner || owner.id === camp.id)
+    && (id === camp.id || !isNeighborCell(world, id))
+    && !(game.missions ?? []).some((mission) => mission.kind === 'foundation' && mission.to === id);
+}
+
+const coverageCache = new WeakMap();
+function controlsCell(game, world, camp, id) {
+  // Synthetic one-cell development fixtures lack cartography.
+  if (!world.regions?.length) return true;
+  let coverage = coverageCache.get(game);
+  if (coverage?.world !== world) {
+    coverage = { world, ...territory(game, world, neighbors(game, world)) };
+    coverageCache.set(game, coverage);
+  }
+  return coverage.zones[id] === 2 && coverage.owners[id] === camp.id;
+}
+
+function siteFor(game, world, camp, key, canExpand) {
+  if (!camp || !Object.hasOwn(BUILDINGS, key)) return null;
+  const footprint = new Set([camp.id, ...sitesOf(camp)]);
+  const perimeter = [...footprint].flatMap((id) => touching(world, id)).filter((id) => !footprint.has(id));
+  const candidates = new Set([...footprint, ...perimeter]);
+  let usable = false;
+  for (const id of candidates) {
+    if (!landAvailable(game, world, camp, id)) continue;
+    if (id !== camp.id && !(canExpand ? canExpand(id, camp) : controlsCell(game, world, camp, id))) continue;
+    const cell = world.cells[id];
+    const current = localBuildings(camp, id);
+    const limit = typeLimit(cell, key, game.tech);
+    if (!limit) continue;
+    usable = true;
+    if (current.length < plotsOn(cell, game.tech) && countBuilt(current, key) < limit) {
+      return { id, cell, used: countBuilt(current, key), limit, expands: !footprint.has(id) };
+    }
+  }
+  return { id: null, reason: usable
+    ? 'No quedan parcelas para este tipo en la localidad ni en sus celdas contiguas libres bajo control propio.'
+    : 'Ninguna celda disponible de la localidad o de su borde cumple los requisitos del terreno.' };
+}
+
+export function urbanFootprint(game, world, camp) {
+  const sites = new Set([camp.id, ...sitesOf(camp)]);
+  if (camp.construction) sites.add(projectSite(camp));
+  const parcels = [...sites].map(id => ({
+    id, capacity:plotsOn(world.cells[id],game.tech), used:localBuildings(camp,id).length,
+    reserved:projectSite(camp) === id
+  }));
+  return { parcels, total: parcels.reduce((sum,cell) => sum + cell.capacity,0) };
+}
+
+export function plotSummary(cell, camp, game, world) {
+  const id = cell?.id ?? camp?.id;
+  const owner = camp ?? (game && id != null ? urbanOwner(game, id) : undefined);
+  const total = plotsOn(cell, game?.tech);
   if (!total) return 'El terreno no admite parcelas de obra.';
-  const active = Number(Boolean(camp?.construction));
-  const free = total - (camp?.buildings?.length ?? 0) - active;
+  const active = Number(Boolean(owner && projectSite(owner) === id));
+  const buildings = owner ? localBuildings(owner, id) : [];
+  const free = total - buildings.length - active;
   const terrain = cell.biome ? ` · ${cell.biome}` : '';
-  return `Parcelas de obra: ${free} de ${total} libres${active ? ' · 1 reservada por la obra en curso' : ''}${terrain}.`;
+  const coordinates = world && Number.isInteger(cell.x) ? ` en (${cell.x + 1}, ${cell.y + 1})` : '';
+  const productive = [['field', 'cultivo'], ['woodshed', 'forestal'], ['workshop', 'cobre']]
+    .map(([key, name]) => `${name} ${countBuilt(buildings, key)}/${typeLimit(cell, key, game?.tech)}`).join(' · ');
+  return `Parcelas de obra${coordinates} · ${free} de ${total} libres${active ? ' · 1 reservada por la obra en curso' : ''}${terrain}. Uso y límite en la celda · ${productive}.`;
 }
 
 export function campHousing(buildings) {
@@ -115,18 +196,18 @@ export function researchPhase(study) {
   return study.remaining === 1 ? 'Difusión' : 'Experimentación';
 }
 
-function prerequisite(item, tech, cell) {
+function prerequisite(item, tech, cell, checkTerrain = true) {
   if (item.requires && !tech.includes(item.requires)) {
     return `Requiere ${TECHNOLOGIES[item.requires].name}.`;
   }
-  if (item.terrain) {
+  if (checkTerrain && item.terrain) {
     const [resource, minimum] = item.terrain;
     if ((cell[resource] ?? 0) < minimum) return `Requiere al menos ${minimum} de ${RESOURCE_NAMES[resource]} potencial.`;
   }
   return '';
 }
 
-function available(game, cell, camp, key, catalog, people = 1) {
+function available(game, camp, key, catalog, people = 1, site) {
   const item = Object.hasOwn(catalog, key) ? catalog[key] : null;
   if (!item) return 'Opción desconocida.';
   if (!camp) return 'Selecciona un campamento.';
@@ -137,13 +218,9 @@ function available(game, cell, camp, key, catalog, people = 1) {
     if (game.tech.includes(key)) return 'Ya se conoce.';
     if (game.study) return 'Hay una investigación en curso.';
   }
-  const requirement = prerequisite(item, game.tech, cell);
+  const requirement = prerequisite(item, game.tech, site?.cell, false);
   if (requirement) return requirement;
-  if (catalog === BUILDINGS) {
-    const limit = typeLimit(cell, key);
-    if (camp.buildings.length >= plotsOn(cell)) return 'Ya no quedan parcelas de obra libres en este terreno.';
-    if (countBuilt(camp.buildings, key) >= limit) return `El terreno admite como máximo ${limit} de este tipo.`;
-  }
+  if (catalog === BUILDINGS && site.id === null) return site.reason;
   if (!Number.isInteger(people) || people < 1 || people > 2 || people > availableWorkers(game, camp)) {
     return 'No hay suficientes personas libres para este equipo.';
   }
@@ -153,24 +230,32 @@ function available(game, cell, camp, key, catalog, people = 1) {
   return '';
 }
 
-export function developmentOptions(game, world, id) {
+export function developmentOptions(game, world, id, canExpand) {
   const camp = game.camps.find((entry) => entry.id === id);
-  const cell = world.cells[id];
   const options = (catalog) => Object.entries(catalog)
     .filter(([, item]) => catalog !== BUILDINGS || !item.requires || game.tech.includes(item.requires))
-    .map(([key, item]) => ({
-    key, name: item.name, description: item.description, requires: item.requires ?? null,
-    materials: plannedCost(item), cost: `${plannedCost(item)} · ${item.turns} días`,
-    days: item.turns, fastDays: projectDays(item, 2, catalog === TECHNOLOGIES),
-    reason: available(game, cell, camp, key, catalog),
-    ...(catalog === BUILDINGS ? {
-      used: countBuilt(camp?.buildings ?? [], key),
-      limit: typeLimit(cell, key),
-      limitReason: item.terrain
-        ? `El terreno tiene ${cell?.[item.terrain[0]] ?? 0} de ${RESOURCE_NAMES[item.terrain[0]]} potencial. Admite una parcela a partir de ${item.terrain[1]} y otra por cada 25 puntos adicionales, hasta tres.`
-        : 'Cada conjunto ocupa una parcela. Las viviendas comparten el espacio disponible con las demás obras.',
-    } : {}),
-  }));
+    .map(([key, item]) => {
+      const construction = catalog === BUILDINGS;
+      const site = construction ? siteFor(game, world, camp, key, canExpand) : null;
+      const cell = site?.cell;
+      return {
+        key, name: item.name, description: item.description, requires: item.requires ?? null,
+        materials: plannedCost(item), cost: `${plannedCost(item)} · ${item.turns} días`,
+        days: item.turns, fastDays: projectDays(item, 2, !construction),
+        reason: available(game, camp, key, catalog, 1, site),
+        ...(construction ? {
+          used: countBuilt(camp?.buildings ?? [], key),
+          site: site?.id ?? null,
+          cellUsed: site?.used ?? null,
+          limit: site?.limit ?? null,
+          expands: site?.expands ?? false,
+          coordinates: cell && Number.isInteger(cell.x) && Number.isInteger(cell.y) ? `(${cell.x + 1}, ${cell.y + 1})` : '',
+          limitReason: item.terrain
+            ? `Requiere ${item.terrain[1]} de ${RESOURCE_NAMES[item.terrain[0]]} potencial para la primera parcela. Cada 25 puntos adicionales permiten otra, hasta tres por celda.`
+            : 'Cada conjunto ocupa una parcela de la celda. Cargas y caminos añade dos parcelas por celda en llanuras y valles, y una en los demás terrenos.',
+        } : {}),
+      };
+    });
   return { buildings: options(BUILDINGS), technologies: options(TECHNOLOGIES), freeWorkers: availableWorkers(game, camp) };
 }
 
@@ -180,14 +265,15 @@ function spend(camp, cost) {
   return { ...camp, stock };
 }
 
-export function build(game, world, id, key, people = 1) {
+export function build(game, world, id, key, people = 1, canExpand) {
   const camp = game.camps.find((entry) => entry.id === id);
-  const reason = available(game, world.cells[id], camp, key, BUILDINGS, people);
+  const site = siteFor(game, world, camp, key, canExpand);
+  const reason = available(game, camp, key, BUILDINGS, people, site);
   if (reason) throw new Error(reason);
   const item = BUILDINGS[key];
   const { name, cost } = item;
   const days = projectDays(item, people);
-  const construction = { key, name, remaining: days, total: days, ...(people > 1 ? { people } : {}) };
+  const construction = { key, name, cellId: site.id, remaining: days, total: days, ...(people > 1 ? { people } : {}) };
   const started = { ...spend(camp, cost), construction };
   return {
     ...game,
@@ -198,7 +284,7 @@ export function build(game, world, id, key, people = 1) {
 
 export function research(game, world, id, key, people = 1) {
   const camp = game.camps.find((entry) => entry.id === id);
-  const reason = available(game, world.cells[id], camp, key, TECHNOLOGIES, people);
+  const reason = available(game, camp, key, TECHNOLOGIES, people);
   if (reason) throw new Error(reason);
   const item = TECHNOLOGIES[key];
   const { name, cost } = item;
@@ -210,15 +296,7 @@ export function research(game, world, id, key, people = 1) {
   };
 }
 
-function growCamp(camp, events, reservedHousing) {
-  const ceiling = camp.capacity - reservedHousing;
-  if (camp.population === 0 || camp.population >= ceiling || camp.shortage || camp.stock.food < campFoodNeed(camp) * 2) {
-    return camp;
-  }
-  const population = Math.min(ceiling, camp.population + 4);
-  events.push(`${camp.name} creció de ${camp.population} a ${population} habitantes.`);
-  return { ...camp, population };
-}
+
 
 function advanceConstruction(camp, events) {
   if (!camp.construction) return camp;
@@ -227,7 +305,8 @@ function advanceConstruction(camp, events) {
 
   const buildings = [...camp.buildings, construction.key];
   events.push(`${camp.name} terminó la obra: ${construction.name}.`);
-  return { ...camp, buildings, capacity: campHousing(buildings), construction: null };
+  const buildingCells = [...sitesOf(camp), construction.cellId ?? camp.id];
+  return { ...camp, buildings, buildingCells, capacity: campHousing(buildings), construction: null };
 }
 
 export function advanceDevelopment(game, events) {
@@ -251,30 +330,58 @@ export function restoreDevelopment(saved, camps, world) {
     return !item || tech.indexOf(key) !== index || (item.requires && !tech.slice(0, index).includes(item.requires));
   })) throw new Error('El guardado contiene conocimientos no válidos.');
 
+  const claimed = new Map(camps.map(({ id }) => [id, id]));
+  const reservations = new Set((Array.isArray(saved.missions) ? saved.missions : [])
+    .filter((mission) => mission?.kind === 'foundation').map(({ to }) => to));
   const restoredCamps = camps.map((camp) => {
     if (saved.version === 1) {
       return { ...camp, population: INITIAL_POPULATION, capacity: INITIAL_POPULATION, buildings: [], construction: null };
     }
     const { buildings, population, capacity } = camp;
-    const cell = world.cells[camp.id];
-    const validBuildings = Array.isArray(buildings) && buildings.length <= plotsOn(cell) && buildings.every((key) => {
+    if (!Array.isArray(buildings) || capacity !== campHousing(buildings) || !validNatural(population)
+      || population > capacity || camp.shortage > Math.ceil(capacity / 4)) {
+      throw new Error('El guardado contiene población o edificios no válidos.');
+    }
+    const buildingCells = camp.buildingCells === undefined ? buildings.map(() => camp.id) : camp.buildingCells;
+    if (!Array.isArray(buildingCells) || buildingCells.length !== buildings.length) {
+      throw new Error('El guardado contiene edificios sin celda válida.');
+    }
+
+    const layout = new Map([[camp.id, []]]);
+    function place(key, id) {
       const item = Object.hasOwn(BUILDINGS, key) ? BUILDINGS[key] : null;
-      return item && countBuilt(buildings, key) <= typeLimit(cell, key) && !prerequisite(item, tech, cell);
-    });
-    if (!validBuildings || capacity !== campHousing(buildings) || !validNatural(population) || population > capacity
-      || camp.shortage > Math.ceil(capacity / 4)) throw new Error('El guardado contiene población o edificios no válidos.');
-    const construction = Object.hasOwn(camp, 'construction') ? camp.construction : null;
+      const cell = Number.isInteger(id) ? world.cells[id] : undefined;
+      const holder = claimed.get(id);
+      const local = layout.get(id) ?? [];
+      if (!item || local.length >= plotsOn(cell, tech) || prerequisite(item, tech, cell)
+        || countBuilt(local, key) >= typeLimit(cell, key, tech)
+        || (holder !== undefined && holder !== camp.id)
+        || (id !== camp.id && (reservations.has(id) || isNeighborCell(world, id)))
+        || (!layout.has(id) && !touching(world, id).some((neighbor) => layout.has(neighbor)))) return false;
+      local.push(key);
+      layout.set(id, local);
+      claimed.set(id, camp.id);
+      return true;
+    }
+
+    if (!buildings.every((key, index) => place(key, buildingCells[index]))) {
+      throw new Error('El guardado contiene edificios no válidos o fuera de su localidad.');
+    }
+    const construction = camp.construction === undefined || camp.construction === null ? null : {
+      ...camp.construction, cellId: Object.hasOwn(camp.construction, 'cellId') ? camp.construction.cellId : camp.id,
+    };
     if (construction !== null) {
-      const item = construction && Object.hasOwn(BUILDINGS, construction.key) ? BUILDINGS[construction.key] : null;
-      const people = construction?.people ?? 1;
-      if (!item || buildings.length >= plotsOn(cell) || countBuilt(buildings, construction.key) >= typeLimit(cell, construction.key)
-        || prerequisite(item, tech, cell)
+      const item = Object.hasOwn(BUILDINGS, construction.key) ? BUILDINGS[construction.key] : null;
+      const people = construction.people ?? 1;
+      if (!item || !place(construction.key, construction.cellId)
         || ![1, 2].includes(people) || construction.name !== item.name || construction.total !== projectDays(item, people)
         || !Number.isInteger(construction.remaining) || construction.remaining < 1 || construction.remaining > construction.total) {
         throw new Error('El guardado contiene una obra no válida.');
       }
     }
-    return { ...camp, construction };
+    return {
+      ...camp, ...(buildingCells.length || camp.buildingCells !== undefined ? { buildingCells } : {}), construction,
+    };
   });
   const study = saved.version === 1 ? null : saved.study;
   if (study !== null) {

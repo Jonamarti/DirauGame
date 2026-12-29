@@ -1,4 +1,5 @@
 import { isNeighborCell } from './politics.mjs';
+import { fedPopulation, territoryReach } from './territory.mjs';
 
 const originCache = new WeakMap();
 const homes = ['Valle', 'Ocaso', 'Albor', 'Nival'];
@@ -77,11 +78,14 @@ export function visibility(game, world) {
   const origin = tribalOrigin(game, world);
   const originOccupied = !game.camps.length && !(game.missions ?? []).some(mission => mission.from === null);
   if (origin !== null) reveal(world, result, origin, 10, originOccupied ? 2 : 1);
-  const roads = game.tech?.includes('roads') ? 32 / 24 : 1;
+  const roads = game.tech?.includes('roads') ?? false;
   for (const camp of game.camps) {
     if (camp.population <= 0) continue;
-    const radius = Math.max(13, Math.ceil((5 + Math.floor(camp.population / 2)) * roads));
+    const { exterior } = territoryReach(fedPopulation(camp), roads);
+    const radius = Math.min(16, 5 + Math.floor(exterior / 2));
     reveal(world, result, camp.id, radius, 2);
+    for (const id of camp.buildingCells ?? []) result[id] = 2;
+    if (camp.construction?.cellId != null) result[camp.construction.cellId] = 2;
   }
   for (const id of Object.keys(game.politics ?? {})) reveal(world, result, Number(id), 3, 1);
   for (const trip of journeys(game)) {

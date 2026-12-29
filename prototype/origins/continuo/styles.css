@@ -193,7 +193,7 @@ body > aside strong { margin-right:.75rem }
 .masthead { border-bottom:none; background:transparent }
 .masthead #manage { min-height:2rem; padding:.35rem .7rem; font-size:.85rem }
 #clock { margin-bottom:.4rem }
-#tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.22rem; padding:.22rem; background:#e9e5d7; border-radius:.5rem }
+#tabs { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.22rem; padding:.22rem; background:#e9e5d7; border-radius:.5rem }
 #tabs button { background:transparent; border:0; color:var(--ink); font-size:.88rem; padding:.4rem .1rem; min-height:2.25rem }
 #tabs button:hover { background:#fff8 }
 #tabs button[aria-selected=true] { color:#fff; background:var(--dark); box-shadow:0 2px 6px #19372920 }
@@ -329,4 +329,24 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
   #welcome button { min-height:1.7rem; padding:.18rem .45rem }
   #fitness-key { padding:.22rem .5rem; font-size:.68rem; gap:.3rem; flex-wrap:wrap }
   #fitness-key i { width:3.3rem }
+}
+.births { margin-top:.5rem; border-top:1px solid var(--line); padding-top:.35rem }
+.births progress { width:100%; height:.6rem; accent-color:var(--dark) }
+.births label { display:flex; align-items:center; gap:.4rem; margin:.6rem 0 .2rem; cursor:pointer }
+.births input { width:1rem; height:1rem; min-height:0; margin:0; accent-color:var(--dark) }
+#fronts { display:flex; flex-wrap:wrap; gap:.5rem; padding-bottom:0; font-size:.85rem }
+.readiness { font-size:.86rem; line-height:1.5; margin:.6rem 0 }
+#war [data-action="attack"]:enabled { background:#853e31; color:#fff }
+@media(max-width:800px) {
+  #tabs { grid-template-columns:repeat(12,minmax(0,1fr)) }
+  #tabs button { grid-column:span 3 }
+  #tabs button:nth-child(n+5) { grid-column:span 4 }
+}
+@media(max-width:400px) {
+  #tabs button { font-size:.69rem; letter-spacing:-.02em }
+}
+.districts { display:flex; flex-wrap:wrap; gap:.3rem; max-height:8rem; overflow:auto; margin-block:.45rem }
+.development-action .parcel-link {
+  display:inline; min-height:0; border:none; background:none; color:var(--dark);
+  text-decoration:underline; padding:.1rem; font-size:inherit; font-weight:700
 }

@@ -68,7 +68,8 @@ test('guerra, defensas y paz cambian las reservas y dejan recuperar a la comunid
   assert.equal(current(war).status, 'En guerra');
   assert.match(reason(war, 'trade'), /pacífica/);
   const attack = apply(war, 'attack');
-  assert.equal(attack.camps[0].stock.copper, war.camps[0].stock.copper - 1);
+  assert.equal(attack.camps[0].stock.copper, war.camps[0].stock.copper);
+  assert.equal(attack.camps[0].stock.wood, war.camps[0].stock.wood - 2);
   assert.ok(state(attack).guard < state(war).guard);
   assert.ok(state(attack).strain > 0);
   const defending = apply(tick(attack), 'defend');

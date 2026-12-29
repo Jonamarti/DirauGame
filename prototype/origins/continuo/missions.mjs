@@ -1,8 +1,8 @@
 import { tribalOrigin, rememberExploration } from './visibility.mjs';
 import { transportPath } from './game.mjs';
-import { INITIAL_POPULATION } from './development.mjs';
+import { INITIAL_POPULATION, urbanOwner } from './development.mjs';
 import { addMovement, appendLedger, recordChanges } from './ledger.mjs';
-import { interact, isNeighborCell, neighbors } from './politics.mjs';
+import { interact, isNeighborCell, neighbors, raidPeople } from './politics.mjs';
 
 const goods = ['food', 'wood', 'copper'];
 const cargo = (food = 0, wood = 0, copper = 0) => ({ food, wood, copper });
@@ -19,6 +19,7 @@ const talksHours = 48;
 const externalKit = cargo(12, 10);
 const tripHours = (game, effort) => 2 + Math.ceil(effort / (game.tech?.includes('roads') ? 8 : 6));
 const pathCache = new WeakMap();
+const raidMission = mission => mission?.kind === 'contact' && mission.key === 'attack' && mission.people === raidPeople;
 
 function journeyBetween(world, from, to) {
   if (!pathCache.has(world)) pathCache.set(world, new Map());
@@ -44,6 +45,9 @@ function siteReason(game, world, id) {
   const cell = world.cells[id];
   if (!cell || cell.region < 0 || cell.river) return 'Elige tierra firme fuera del cauce.';
   if (game.camps.some(camp => camp.id === id)) return 'Ya hay un campamento aquí.';
+  if (urbanOwner(game, id)) {
+    return 'El emplazamiento está ocupado por un edificio o una obra.';
+  }
   if (isNeighborCell(world, id)) return 'Aquí vive una comunidad vecina.';
   return '';
 }
@@ -113,37 +117,53 @@ function contactPlan(game, world, campId, neighborId, key) {
   const neighbor = neighbors(game, world, campId).find(entry => entry.id === neighborId);
   const action = neighbor?.actions.find(entry => entry.key === key);
   if (!camp || !action) throw new Error('Elige un campamento y una acción de la comunidad vecina.');
-  if (action.reason) throw new Error(action.reason);
+  if (action.reason && key !== 'attack') throw new Error(action.reason);
   if (pending(game).some(mission => mission.kind === 'contact' && mission.to === neighborId)) throw new Error('Ya hay una misión pendiente con esta comunidad.');
   const journey = journeyBetween(world, campId, neighborId);
   if (!journey) throw new Error('La comunidad no tiene acceso terrestre desde ese campamento.');
   const travel = tripHours(game, journey.effort);
   const actionCargo = stockWith(cargo(), action.supplies ?? {});
-  const rations = Math.ceil((travel * 2 + talksHours) / 24);
-  if (key === 'attack') actionCargo.food += Math.min(3, Math.max(0, camp.stock.food - actionCargo.food - rations));
+  const negotiation = key === 'attack' ? 0 : talksHours;
+  const duration = travel * 2 + negotiation;
+  const rations = Math.ceil(duration / 24);
   const payment = stockWith(actionCargo, { food: rations });
-  if (camp.population < 4 || !has(camp, payment)) throw new Error(`La misión requiere 2 residentes y ${payment.food} alimento, ${payment.wood} madera y ${payment.copper} cobre.`);
-  return { action, neighbor, journey, travel, actionCargo, payment };
+  const people = action.needs?.people ?? 2;
+  const remaining = action.needs?.remaining ?? 2;
+  const builders = camp.construction ? camp.construction.people ?? 1 : 0;
+  const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
+  const requiredPopulation = people + Math.max(remaining, builders + researchers);
+  const missing = { people: Math.max(0, requiredPopulation - camp.population) };
+  for (const good of goods) missing[good] = Math.max(0, payment[good] - camp.stock[good]);
+  const labels = { people: 'residentes disponibles', food: 'alimento', wood: 'madera', copper: 'cobre' };
+  const shortages = Object.entries(missing).filter(([, amount]) => amount > 0).map(([field, amount]) => `${amount} ${labels[field]}`);
+  const reason = [action.reason, shortages.length ? `Faltan ${shortages.join(', ')}.` : ''].filter(Boolean).join(' ');
+  const requirements = { people, remaining, ...payment, travelFood: rations, operationFood: actionCargo.food };
+  const itinerary = key === 'attack' ? `${travel} h de ida y ${travel} h de regreso` : `${duration} h, incluidas 48 h de negociación`;
+  const cost = key === 'attack'
+    ? `${people} residentes salen y al menos ${remaining} permanecen · ${payment.food} alimento (${rations} de viaje y ${actionCargo.food} operativos), ${payment.wood} madera y ${payment.copper} cobre · ${itinerary}.`
+    : `${people} residentes · ${payment.food} alimento, ${payment.wood} madera y ${payment.copper} cobre · ${itinerary}.`;
+  return { action, neighbor, journey, travel, duration, people, actionCargo, payment, requirements, missing, reason, cost };
 }
 
 export function contactQuote(game, world, campId, neighborId, key) {
   try {
-    const { travel, payment } = contactPlan(game, world, campId, neighborId, key);
-    const duration = travel * 2 + talksHours;
-    return { cost: `2 residentes · ${payment.food} alimento, ${payment.wood} madera y ${payment.copper} cobre · ${duration} h, incluidas 48 h de negociación.`, reason: '' };
+    const { cost, reason, requirements, missing, travel, duration } = contactPlan(game, world, campId, neighborId, key);
+    return { cost, reason, requirements, missing, travel, duration };
   } catch (error) {
     return { cost: '', reason: error.message };
   }
 }
 
 export function planContact(game, world, campId, neighborId, key) {
-  const { action, neighbor, journey, travel, actionCargo, payment } = contactPlan(game, world, campId, neighborId, key);
+  const { action, neighbor, journey, travel, duration, people, actionCargo, payment, reason } = contactPlan(game, world, campId, neighborId, key);
+  if (reason) throw new Error(reason);
   const start = now(game);
   const due = start + travel;
   const title = `${action.name} · ${neighbor.name}`;
-  const mission = { kind: 'contact', stage: 'travel', to: neighborId, from: campId, people: 2, key, title,
-    path: [...journey.path], travel, start, due, complete: due + talksHours + travel, cargo: actionCargo };
-  return dispatch(game, world, mission, payment, `${title}: partida en marcha. Se espera respuesta tras ${travel + talksHours} h.`);
+  const mission = { kind: 'contact', stage: 'travel', to: neighborId, from: campId, people, key, title,
+    path: [...journey.path], travel, start, due, complete: start + duration, cargo: actionCargo };
+  const message = key === 'attack' ? `La incursión llegará en ${travel} h.` : `Se espera respuesta tras ${travel + talksHours} h.`;
+  return dispatch(game, world, mission, payment, `${title}: partida en marcha. ${message}`);
 }
 
 function scoutPlan(game, world, id) {
@@ -208,7 +228,7 @@ function respond(game, world, mission) {
   const expedition = { ...original, population: original.population + mission.people, stock: { ...mission.cargo } };
   const probe = { ...game, camps: game.camps.map(camp => camp.id === original.id ? expedition : camp) };
   try {
-    const resolved = interact(probe, world, mission.from, mission.to, mission.key);
+    const resolved = interact(probe, world, mission.from, mission.to, mission.key, raidMission(mission) ? mission.people : undefined);
     const outcome = resolved.camps.find(camp => camp.id === original.id).stock;
     let response = { ...game, politics: resolved.politics, events: resolved.events };
     if (mission.key === 'trade') {
@@ -222,7 +242,7 @@ function respond(game, world, mission) {
       response = appendLedger(response, entries);
     }
     return nextStage(response, { ...mission, traded: mission.key === 'trade' }, 'return', mission.travel,
-      'respuesta recibida. Regresa la delegación.', outcome);
+      raidMission(mission) ? 'se resolvió la incursión. Regresa el grupo.' : 'respuesta recibida. Regresa la delegación.', outcome);
   } catch (error) {
     return nextStage(game, mission, 'return', mission.travel, `la acción no pudo completarse. ${error.message} Regresa la delegación.`);
   }
@@ -239,6 +259,7 @@ export function resolveMissions(game, world) {
       case 'travel':
         if (mission.kind === 'foundation') state = nextStage(state, mission, 'survey', surveyHours, 'llegó la expedición. Empieza el reconocimiento.');
         else if (mission.kind === 'scout') state = nextStage(state, mission, 'return', mission.travel, 'exploración realizada. La partida regresa.');
+        else if (raidMission(mission)) state = respond(state, world, mission);
         else state = nextStage(state, mission, 'talks', talksHours, 'llegó la delegación. La comunidad responderá en 48 h.');
         break;
       case 'survey':
@@ -272,11 +293,12 @@ export function restoreMissions(raw, game, world) {
     const camp = game.camps.find(entry => entry.id === mission?.from);
     const duration = mission?.stage === 'survey' ? surveyHours : mission?.stage === 'work' ? workHours
       : mission?.stage === 'talks' ? talksHours : mission?.travel;
-    const future = mission?.stage === 'travel' ? mission.kind === 'contact' ? talksHours + mission.travel : mission.kind === 'scout' ? mission.travel : surveyHours + workHours
+    const future = mission?.stage === 'travel' ? mission.kind === 'contact' && !raidMission(mission) ? talksHours + mission.travel
+      : mission.kind === 'scout' || raidMission(mission) ? mission.travel : surveyHours + workHours
       : mission?.stage === 'survey' ? workHours : mission?.stage === 'talks' ? mission.travel : 0;
     if (!mission || !Object.hasOwn(stages, mission.kind) || !stages[mission.kind].includes(mission.stage)
       || !land(mission.to) || (absent ? mission.kind !== 'foundation' || mission.stage === 'return' : !camp)
-      || mission.people !== (mission.kind !== 'foundation' ? 2 : absent ? INITIAL_POPULATION : expansionPeople)
+      || (raidMission(mission) ? mission.stage === 'talks' : mission.people !== (mission.kind !== 'foundation' ? 2 : absent ? INITIAL_POPULATION : expansionPeople))
       || !valid(mission.travel, 2, 1_000_000) || !valid(mission.start, 0, now(game))
       || mission.due !== mission.start + duration || mission.due <= now(game)
       || !valid(mission.complete, 0, 1_000_000_000)

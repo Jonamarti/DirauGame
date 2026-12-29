@@ -1,6 +1,7 @@
+import {validateDemography} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
 import {
-  INITIAL_POPULATION, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
+  INITIAL_POPULATION, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
   build as startBuilding, research as startResearch,
 } from './development.mjs';
 import { advancePolitics, isNeighborCell, restorePolitics } from './politics.mjs';
@@ -97,7 +98,7 @@ export function foundationOptions(game, world, id) {
     : 'Expedición: 12 alimento y 10 madera desde un campamento.';
   let reason = '';
   if (!onLand(cell) || cell.river) reason = 'Elige tierra firme fuera del cauce.';
-  else if (game.camps.some((camp) => camp.id === id)) reason = 'Ya hay un campamento aquí.';
+  else if (urbanOwner(game,id)) reason = 'Ya hay un campamento aquí.';
   else if (isNeighborCell(world, id)) reason = 'Aquí vive una comunidad vecina.';
   if (reason || opening) return { cost, reason, source: null };
 
@@ -371,6 +372,9 @@ export function advanceTurn(game, world) {
   }
   const daily = { ...game, turn: game.turn + 1, camps, ...(civilClock ? { shipments } : {}) };
   const next = advanceDevelopment(daily, events);
+  for (const [index, camp] of next.camps.entries()) {
+    movement(camp.id, 'food', camp.stock.food - camps[index].stock.food, 'consumption', 'Ayuda a la natalidad');
+  }
   next.events = [
     `Día ${next.turn} · ${events.length ? 'actividad de los campamentos' : 'sin incidencias'}`,
     ...events, ...game.events,
@@ -400,6 +404,7 @@ export function restoreGame(snapshot, world) {
       || !validNatural(camp.shortage) || (saved.version === 1 && camp.shortage > FOOD_NEED)) {
       throw new Error('El guardado contiene un campamento no válido.');
     }
+    validateDemography(camp);
     seen.add(camp.id);
   }
 

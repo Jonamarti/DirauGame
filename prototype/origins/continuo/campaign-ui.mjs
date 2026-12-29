@@ -1,4 +1,4 @@
-import { plotSummary } from './development.mjs';
+import { urbanFootprint } from './development.mjs';
 import { build, campFoodNeed, campProduction, developmentOptions, research } from './game.mjs';
 import { researchPhase } from './development.mjs';
 
@@ -62,7 +62,7 @@ export function mountDevelopment(root, dispatch) {
 
   function optionCards(id, camp, options, completedKeys) {
     const { verb } = panels[id];
-    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason, used, limit, limitReason }) => {
+    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason, used, limit, limitReason, coordinates, expands, cellUsed, site }) => {
       const completed = id === 'science' && completedKeys.includes(key);
       const activeConstruction = id === 'construction' && camp.construction?.key === key;
       const inactiveAction = completed || activeConstruction;
@@ -73,7 +73,9 @@ export function mountDevelopment(root, dispatch) {
         <div>
           <strong>${escape(name)}</strong>
           <p>${escape(description)}</p>
-          ${id === 'construction' ? `<p>${used} de ${limit} construidos de este tipo</p><p>${escape(limitReason)}</p>` : ''}
+          ${id === 'construction' ? `<p><b>${escape(name)}</b> · ${used} en todo el asentamiento.</p>
+            ${limit === null || camp.construction ? '' : `<p>${expands ? 'Ampliar a' : 'Construir en'} <button type="button" class="parcel-link" data-district="${site}">${escape(coordinates)}</button> · ${escape(name)} en esa celda · ${cellUsed} de ${limit}.</p>`}
+            <p>${escape(limitReason)}</p>` : ''}
           ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${duration(sections[id].people === 2 ? fastDays : days)}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
@@ -92,13 +94,19 @@ export function mountDevelopment(root, dispatch) {
     }
     const { food, wood, copper } = campProduction(game, world, camp);
     const construction = camp.construction;
+    const workCell = world.cells[construction?.cellId ?? camp.id];
     const elapsed = construction ? construction.total - construction.remaining : 0;
     const inProgress = construction ? `
       <div class="notice development-state" data-construction-progress>
-        <strong>En obra · ${escape(construction.name)}</strong>
+        <strong>En obra · ${escape(construction.name)} en (${workCell.x + 1}, ${workCell.y + 1})</strong>
         <div>${remainingTime(construction.remaining)} · ${elapsed} de ${construction.total} días completados · ${teamSize(construction.people ?? 1)}</div>
         <progress value="${elapsed}" max="${construction.total}" aria-label="Progreso de obra"></progress>
       </div>` : '';
+    const {parcels,total} = urbanFootprint(game,world,camp);
+    const plots = parcels.map(({id,used,capacity,reserved}) => {
+      const cell = world.cells[id];
+      return `<button type="button" data-district="${id}" class="quiet small">${id === camp.id ? 'Centro' : 'Barrio'} (${cell.x+1}, ${cell.y+1}) · ${used}/${capacity}${reserved ? ' + 1 en obra' : ''}</button>`;
+    }).join('');
     const { buildings, freeWorkers } = developmentOptions(game, world, camp.id);
     section.options = buildings;
     section.content.innerHTML = `
@@ -106,7 +114,9 @@ export function mountDevelopment(root, dispatch) {
         <div>
           <strong>Población ${camp.population} de ${camp.capacity}</strong>
           <p><b>Por día</b> · Produce ${food} alimento, ${wood} madera y ${copper} cobre · Consume ${campFoodNeed(camp)} alimento</p>
-          <p>${escape(plotSummary(world.cells[camp.id], camp))}</p>
+          <p><b>Suelo compartido</b> · ${camp.buildings.length} obras terminadas · ${total - camp.buildings.length - Number(Boolean(construction))} de ${total} parcelas libres.</p>
+          <div class="districts">${plots}</div>
+          <p>Todos los edificios comparten el suelo. Cultivos, cobertizos y talleres tienen cupos independientes en cada celda. Si se agota uno, se busca una celda contigua bajo control del asentamiento.</p>
           <p><b>Existencias</b> · Alimento ${camp.stock.food} · Madera ${camp.stock.wood} · Cobre ${camp.stock.copper}</p>
         </div>
       </div>

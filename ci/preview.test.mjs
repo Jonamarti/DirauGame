@@ -27,7 +27,7 @@ test('static preview packaging after a red outcome preserves the warning and rel
    assert.match(await readFile(join(output,'preview','index.html'),'utf8'),/href=".\/continuo\/index\.html"/);
    const continuous=join(output,'preview','continuo');
    assert.match(await readFile(join(continuous,'index.html'),'utf8'),/PRUEBAS FALLIDAS/);
-   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css','calendar.mjs','civil.mjs','visibility.mjs','missions.mjs','ledger.mjs','economy-ui.mjs','economy.css','graph.css']){
+   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css','calendar.mjs','civil.mjs','demography.mjs','visibility.mjs','missions.mjs','ledger.mjs','economy-ui.mjs','economy.css','graph.css']){
      const [actual,source]=await Promise.all([
        readFile(join(continuous,name)),
        readFile(new URL('../prototype/origins/continuo/'+name,import.meta.url)),
@@ -96,4 +96,5 @@ import '../prototype/origins/continuo/calendar.test.mjs';
 import '../prototype/origins/continuo/development.test.mjs';
 import '../prototype/origins/continuo/missions.test.mjs';
 import '../prototype/origins/continuo/visibility.test.mjs';
+import '../prototype/origins/continuo/demography.test.mjs';
 import '../prototype/origins/continuo/ledger.test.mjs';

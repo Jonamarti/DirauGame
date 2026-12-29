@@ -184,3 +184,13 @@ test('sin campamentos la barra no programa turnos', () => {
   h.control('play-turns').trigger();
   assert.equal(h.timers.size, 0);
 });
+
+test('el salto de 30 días mantiene la hora y pausa el reloj', () => {
+  const h = timebar({...campaign(), hour:7});
+  h.control('play-turns').trigger();
+  h.control('pace').value = 'skip-days';
+  h.control('pace').trigger('change');
+  assert.equal(h.current().hour,727);
+  assert.equal(h.timers.size,0);
+  assert.equal(h.control('pace').value,'');
+});

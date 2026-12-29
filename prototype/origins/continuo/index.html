@@ -26,6 +26,7 @@
       <button role="tab" aria-controls="construction">Construcción</button>
       <button role="tab" aria-controls="science">Tecnología</button>
       <button role="tab" aria-controls="relations">Diplomacia</button>
+      <button role="tab" aria-controls="war">Guerra</button>
       <button role="tab" aria-controls="journal">Registro</button>
     </nav>
     <div class="summary-row">
@@ -130,8 +131,8 @@
       </div>
     <div id="development"></div>
       <section id="relations" class="panel" hidden>
-        <header class="section-head"><div><p class="eyebrow">FRONTERAS</p><h2>Diplomacia y guerra</h2></div></header>
-        <div class="panel-content">
+        <header class="section-head"><div><p class="eyebrow">FRONTERAS</p><h2>Diplomacia</h2></div></header>
+        <div id="foreign-actions" class="panel-content">
           <div class="contact-tools">
             <label>Desde <select id="envoy"></select></label>
             <label>Comunidad <select id="neighbor"></select></label>
@@ -139,6 +140,10 @@
           </div>
           <div id="contact"></div>
         </div>
+      </section>
+      <section id="war" class="panel" hidden>
+        <header class="section-head"><h2>Guerra</h2><a href="#relations">Diplomacia</a></header>
+        <div id="fronts" class="panel-content"></div>
       </section>
       <section id="journal" class="panel log-panel" hidden aria-labelledby="log-title">
         <header class="section-head">

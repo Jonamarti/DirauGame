@@ -147,7 +147,7 @@ test('la vivienda limita el crecimiento y las expediciones se pagan con existenc
   game = build(game, world, 0, 'housing');
   assert.equal(game.camps[0].capacity, 24);
   assert.equal(game.camps[0].stock.wood, 5);
-  assert.deepEqual(game.camps[0].construction, { key: 'housing', name: 'Cabañas', remaining: 2, total: 2 });
+  assert.deepEqual(game.camps[0].construction, { key: 'housing', name: 'Cabañas', remaining: 2, total: 2, cellId: 0 });
   assert.throws(() => build(game, world, 0, 'housing'), /obra en curso/);
   assert.throws(() => build(game, world, 0, 'woodshed'), /obra en curso/);
   game = advanceTurn(game, world);
@@ -161,8 +161,9 @@ test('la vivienda limita el crecimiento y las expediciones se pagan con existenc
   assert.equal(developmentOptions(game, world, 0).buildings.find(({ key }) => key === 'housing').reason, '');
   assert.match(game.events.join(' '), /terminó la obra: Cabañas/);
   game = advanceTurn(game, world);
-  assert.equal(game.camps[0].population, 28);
-  assert.equal(campFoodNeed(game.camps[0]), 7);
+  assert.equal(game.camps[0].population, 24);
+  assert.equal(game.camps[0].birthProgress, 960);
+  assert.equal(campFoodNeed(game.camps[0]), 6);
   assert.match(foundationOptions(game, world, 2).cost, /desde Vega/);
   const before = game.camps[0].stock;
   game = foundCamp(game, world, 2, 'Paso');

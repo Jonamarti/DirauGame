@@ -1,4 +1,4 @@
-import { campFoodNeed } from './development.mjs';
+import { campFoodNeed } from './demography.mjs';
 
 // Esfuerzo entero por cada paso cardinal. También lo utilizan las rutas.
 export function accessEffort(here, next) {
@@ -11,6 +11,20 @@ export function accessEffort(here, next) {
 
 const unit = 10;
 const support = 3 * unit;
+
+export function territoryReach(population, roads = false) {
+  const growth = Math.max(0, Math.sqrt(population) - 1);
+  const factor = roads ? 1.15 : 1;
+  return {
+    local: Math.min(16, Math.floor((2 + Math.floor(growth * 1.55)) * factor)),
+    exterior: Math.min(30, Math.floor((5 + Math.floor(growth * 3.1)) * factor)),
+  };
+}
+
+export function fedPopulation(camp) {
+  const need = campFoodNeed(camp);
+  return need > 0 ? Math.floor(camp.population * Math.max(0, need - (camp.shortage ?? 0)) / need) : 0;
+}
 
 function territoryEffort(here, next, diagonal) {
   const rise = next.elevation - here.elevation;
@@ -60,16 +74,17 @@ function between(cell, a, b) {
 
 /**
  * La población disponible se reduce en la proporción del último déficit alimentario.
- * Sobre esta base, el presupuesto local es 2 + ⌊población disponible / 4⌋
- * y el exterior es 5 + ⌊población disponible / 2⌋. Cargas y caminos amplía
- * ambos presupuestos por el factor 32/24 que aplica al transporte.
+ * Los presupuestos crecen con la raíz de la población disponible y tienen
+ * topes de 16 para el control y 30 para la influencia. Cargas y caminos
+ * amplía ambos un 15 % antes del tope, sin afectar a los vecinos.
  * La proyección cobra décimos de esfuerzo y permite diagonales sin cortar esquinas.
  * El refuerzo requiere acceso mutuo a los centros dentro de ambos radios exteriores
  * más 3 y como máximo la suma de radios locales más 3. Solo asciende la influencia doble
  * entre ambos centros, hasta 3 sobre cada presupuesto local y a no más de 2 de
  * desvío respecto a la conexión entre campamentos. Nunca crea influencia exterior.
  * Una celda recibe la mayor zona, luego el menor esfuerzo y el menor id.
- * Las comunidades vecinas proyectan control hasta 6 e influencia hasta 13.
+ * Las comunidades vecinas usan la misma fórmula y se estiman en 24
+ * habitantes si no hay un censo.
  * Cada centro conserva su control local. Un solo bando gana cada celda:
  * owners identifica el campamento propio y foreign la comunidad vecina.
  * La consulta no modifica la partida ni define derechos sobre una región.
@@ -83,7 +98,7 @@ export function territory(game, world, neighbors = []) {
   const winningCost = new Int16Array(cells.length);
   const ownCenters = new Set(game.camps.filter(({ population }) => population > 0).map(({ id }) => id));
   const excluded = new Set(neighbors.map(({ id }) => id).filter((id) => !ownCenters.has(id)));
-  const roads = game.tech?.includes('roads') ? 32 / 24 : 1;
+  const roads = game.tech?.includes('roads') ?? false;
   const eligible = id => cells[id]?.region >= 0 && !excluded.has(id);
   const camps = [];
   function claim(id, owner, effort, zone, rival = false) {
@@ -100,10 +115,9 @@ export function territory(game, world, neighbors = []) {
 
   for (const camp of game.camps) {
     if (!eligible(camp.id) || camp.population <= 0) continue;
-    const need = campFoodNeed(camp);
-    const people = Math.floor(camp.population * Math.max(0, need - camp.shortage) / need);
-    const local = Math.floor((2 + Math.floor(people / 4)) * roads * unit);
-    const exterior = Math.floor((5 + Math.floor(people / 2)) * roads * unit);
+    const budgets = territoryReach(fedPopulation(camp), roads);
+    const local = budgets.local * unit;
+    const exterior = budgets.exterior * unit;
     const distances = reach(world, camp.id, exterior + support, eligible);
     camps.push({ id: camp.id, local, exterior, distances });
     for (const [id, effort] of distances) {
@@ -128,10 +142,11 @@ export function territory(game, world, neighbors = []) {
       }
     }
   }
-  for (const { id: origin } of neighbors) {
-    if (!(cells[origin]?.region >= 0) || ownCenters.has(origin)) continue;
-    const local = 6 * unit;
-    const exterior = 13 * unit;
+  for (const { id: origin, population = 24 } of neighbors) {
+    if (!(cells[origin]?.region >= 0) || ownCenters.has(origin) || population <= 0) continue;
+    const budgets = territoryReach(population);
+    const local = budgets.local * unit;
+    const exterior = budgets.exterior * unit;
     const open = id => cells[id]?.region >= 0 && !ownCenters.has(id) && (id === origin || !excluded.has(id));
     for (const [id, effort] of reach(world, origin, exterior, open)) {
       claim(id, origin, effort, effort <= local ? 2 : 1, true);
