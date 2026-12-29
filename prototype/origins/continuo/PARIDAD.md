@@ -18,7 +18,7 @@ Corte de la integración táctica experimental #115 y #160, sobre d972b2e. Revis
 | Aprendizaje | Capacidades de cada escenario | Diez saberes, experiencia, ensayo con materiales y difusión local | Parcial, seis tecnologías, estudio por fases y desbloqueos globales | Recuperar XP local y transmisión por viajeros antes de añadir pérdida y docentes |
 | Contacto | Relaciones exteriores de escenario | Gestos, intérpretes, memoria y propuestas de 48 h | Parcial, viaje, negociación, confianza y alianzas | Vincular informes a observación, lenguas e intereses propios |
 | Gobierno | Consejo, políticas, crisis, elecciones y promesas | Consejo local y unión negociada | Pendiente | Autoridad local, leyes y legitimidad antes de representación nacional |
-| Guerra | Personal militar agregado, bloqueo en ensayo medieval | Disputa y mediación civil | Parcial, milicia, órdenes por ronda, guardias, saqueo, paz y tregua | Equipamiento, fatiga, heridas persistentes, columnas rivales, asedio y ocupación requieren inventario y guarnición censada |
+| Guerra | Personal militar agregado, bloqueo en ensayo medieval | Disputa y mediación civil | Parcial, milicia, equipo de cobre consumible, órdenes por ronda, guardias, saqueo, paz y tregua | Fabricación y desgaste del equipo, fatiga, heridas persistentes, columnas rivales, asedio y ocupación requieren inventario y guarnición censada |
 
 ## Evidencia para mantener la matriz
 

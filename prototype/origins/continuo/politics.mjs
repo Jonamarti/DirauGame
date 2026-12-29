@@ -28,7 +28,7 @@ function atlas(world) {
       communities.push({
         id, name: `Comunidad de ${region.name}`, exports,
         output: { food: 2 + Math.floor(food / 20) * 2, wood: 1 + Math.floor(wood / 20), copper: Math.floor(copper / 24) },
-        guard: 6 + Math.floor(elevation / 15),
+        guard: Math.min(12, 8 + Math.floor(elevation / 15)),
       });
     }
     atlasCache.set(world, communities);
@@ -102,7 +102,7 @@ export function raidRound(battle) {
     enemyFallen: battle.enemyFallen + enemyFallen, enemyWounded: battle.enemyWounded + enemyWounded, margin, outcome };
 }
 
-export function beginRaid(game, world, campId, neighborId, approach) {
+export function beginRaid(game, world, campId, neighborId, approach, copperKit) {
   const camp = game.camps.find(entry => entry.id === campId);
   const community = atlas(world).find(entry => entry.id === neighborId);
   if (!camp || !community || game.camps.some(entry => entry.id === neighborId)) throw new Error('Elige un campamento y una comunidad vecina.');
@@ -114,7 +114,7 @@ export function beginRaid(game, world, campId, neighborId, approach) {
     Object.assign(relation, { stance: 'war', trust: 0, target: campId, defenses: 0, warStart: game.turn });
     game = { ...game, events: politicalEvent(game, `La incursión de ${camp.name} inició una guerra con ${community.name}.`) };
   }
-  const preparation = Number(game.tech?.includes('tools') ?? false) + 2 * Number(game.tech?.includes('copperwork') ?? false);
+  const preparation = Number(game.tech.includes('tools')) + copperKit;
   return {
     game: { ...game, politics: { ...game.politics, [neighborId]: relation } },
     battle: initialBattle(relation.guard, raidTerrain(world, neighborId, approach), preparation),

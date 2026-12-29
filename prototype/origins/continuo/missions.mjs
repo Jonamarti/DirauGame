@@ -118,7 +118,7 @@ export function planFoundation(game, world, id, name = '') {
 
 const foundationFood = (from, travel) => from === null ? 12 : Math.max(0, 12 - Math.ceil(travel / 24));
 
-function contactPlan(game, world, campId, neighborId, key) {
+function contactPlan(game, world, campId, neighborId, key, copperKit = false) {
   const camp = game.camps.find(entry => entry.id === campId);
   const neighbor = neighbors(game, world, campId).find(entry => entry.id === neighborId);
   const action = neighbor?.actions.find(entry => entry.key === key);
@@ -129,6 +129,10 @@ function contactPlan(game, world, campId, neighborId, key) {
   if (!journey) throw new Error('La comunidad no tiene acceso terrestre desde ese campamento.');
   const travel = tripHours(game, journey.effort);
   const actionCargo = stockWith(cargo(), action.supplies ?? {});
+  if (copperKit) {
+    if (key !== 'attack' || !game.tech.includes('copperwork')) throw new Error('El equipo requiere metalurgia y una incursión.');
+    actionCargo.copper = 1;
+  }
   const negotiation = key === 'attack' ? 0 : talksHours;
   const travelAndTalks = travel * 2 + negotiation;
   const duration = travelAndTalks + (key === 'attack' ? raidRounds * raidRoundHours : 0);
@@ -150,17 +154,17 @@ function contactPlan(game, world, campId, neighborId, key) {
   return { action, neighbor, journey, travel, duration, people, actionCargo, payment, requirements, missing, reason, cost };
 }
 
-export function contactQuote(game, world, campId, neighborId, key) {
+export function contactQuote(game, world, campId, neighborId, key, copperKit = false) {
   try {
-    const { cost, reason, requirements, missing, travel, duration } = contactPlan(game, world, campId, neighborId, key);
+    const { cost, reason, requirements, missing, travel, duration } = contactPlan(game, world, campId, neighborId, key, copperKit);
     return { cost, reason, requirements, missing, travel, duration };
   } catch (error) {
     return { cost: '', reason: error.message };
   }
 }
 
-export function planContact(game, world, campId, neighborId, key) {
-  const { action, neighbor, journey, travel, duration, people, actionCargo, payment, reason } = contactPlan(game, world, campId, neighborId, key);
+export function planContact(game, world, campId, neighborId, key, copperKit = false) {
+  const { action, neighbor, journey, travel, duration, people, actionCargo, payment, reason } = contactPlan(game, world, campId, neighborId, key, copperKit);
   if (reason) throw new Error(reason);
   const start = now(game);
   const due = start + travel;
@@ -255,7 +259,7 @@ function respond(game, world, mission) {
 
 function arriveRaid(game, world, mission) {
   try {
-    const contact = beginRaid(game, world, mission.from, mission.to, mission.path.at(-2));
+    const contact = beginRaid(game, world, mission.from, mission.to, mission.path.at(-2), mission.cargo.copper);
     return nextStage(contact.game, { ...mission, battle: contact.battle,
       complete: mission.due + raidRounds * raidRoundHours + mission.travel },
     'battle', raidRoundHours, 'la expedición entró en contacto. Empieza el encuentro.', cargo());
@@ -377,7 +381,8 @@ function validRaidSave(mission, game, world, valid) {
   const { battle, stage, people, cargo: carried } = mission;
   if (!raidMission(mission)) return battle === undefined;
   if (stage === 'travel' || battle === undefined) {
-    const fullKit = carried.food === 2 && carried.wood === 2 && carried.copper === 0;
+    const fullKit = carried.food === 2 && carried.wood === 2 &&
+      (carried.copper === 0 || (carried.copper === 1 && game.tech.includes('copperwork')));
     const formerReturn = stage === 'return' && valid(carried.food, 0, 4) && carried.wood === 0 && carried.copper === 0;
     return battle === undefined && people === raidPeople && (stage === 'travel' ? fullKit : fullKit || formerReturn)
       && stage !== 'battle';

@@ -723,10 +723,13 @@ function renderContact() {
   const report = game.politics[n.id]?.lastRaid;
   const keys = military ? ['attack','declare','defend','peace'] :
     n.status === 'Sin contacto' ? ['explore'] : ['pact','leave','trade','peace'];
-  const actions = keys.map(key => n.actions.find(a => a.key === key)).filter(Boolean).map(action => ({
-    ...action, ...contactQuote(game, world, Number(element('envoy').value), n.id, action.key)
+  const actions = keys.map(key => n.actions.find(a => a.key === key)).filter(Boolean)
+    .flatMap(a => a.key === 'attack' && game.tech.includes('copperwork')
+      ? [a, {...a, copperKit:true, name:'Incursión con equipo de cobre (+1 presión)'}] : [a])
+    .map(action => ({
+    ...action, ...contactQuote(game, world, Number(element('envoy').value), n.id, action.key, action.copperKit)
   })).map(action => `<div class="row-card">
-    <button class="quiet" type="button" data-action="${escape(action.key)}" ${action.reason ? 'disabled' : ''}>${escape(action.name)}</button>
+    <button class="quiet" type="button" data-action="${escape(action.key)}" ${action.copperKit ? 'data-copper-kit' : ''} ${action.reason ? 'disabled' : ''}>${escape(action.name)}</button>
     <span>${escape(action.cost)}</span>
     ${action.key === 'attack' && n.status !== 'En guerra' && !action.reason ? '<small>La incursión iniciará una guerra al llegar. No hace falta declararla antes.</small>' : ''}
     ${action.reason ? `<small>${escape(action.reason)}</small>` : ''}
@@ -786,8 +789,9 @@ element('contact').addEventListener('click', event => {
   const n = currentContact();
   const action = n.actions.find(a => a.key === button.dataset.action);
   const source = Number(element('envoy').value);
-  const quote = contactQuote(game, world, source, n.id, action.key);
-  const execute = () => apply(() => planContact(game, world, source, n.id, action.key), 'Misión enviada · ' + n.name);
+  const copperKit = button.hasAttribute('data-copper-kit');
+  const quote = contactQuote(game, world, source, n.id, action.key, copperKit);
+  const execute = () => apply(() => planContact(game, world, source, n.id, action.key, copperKit), 'Misión enviada · ' + n.name);
   const consequence = action.key === 'attack' && n.status !== 'En guerra' ? ' La incursión iniciará una guerra al llegar.' : '';
   if (['declare', 'attack'].includes(action.key)) confirmAction(action.name, n.name + ' · ' + quote.cost + consequence, execute);
   else execute();

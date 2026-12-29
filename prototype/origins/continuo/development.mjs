@@ -32,7 +32,7 @@ const TECHNOLOGIES = {
   },
   copperwork: {
     name: 'Cobre trabajado', cost: { wood: 8, copper: 4 }, turns: 3, requires: 'tools',
-    description: 'Habilita el taller de cobre en yacimientos con al menos 45 de cobre potencial.',
+    description: 'Permite equipar una incursión por 1 cobre (+1 de presión) y construir talleres en celdas con al menos 45 de cobre potencial.',
   },
 };
 

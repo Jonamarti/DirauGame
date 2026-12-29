@@ -361,6 +361,23 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.equal(await page.locator('[data-retreat]').count(), 0)
     await completeMission(page)
     assert.deepEqual((await snapshot()).politics[5557].lastRaid, withdrawn.politics[5557].lastRaid)
+    const equipped = structuredClone(neutral)
+    equipped.tech.push('copperwork')
+    equipped.camps[0].stock.copper = 1
+    await click('#manage')
+    await page.setInputFiles('#snapshot', {
+      name:'equipo.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(equipped)),
+    })
+    await click('#approve button[value="yes"]')
+    await click('#tab-war')
+    await page.selectOption('#neighbor', '5557')
+    await click('[data-copper-kit]')
+    assert.match(await page.innerText('#approve-info'), /1 cobre/)
+    await click('#approve button[value="yes"]')
+    assert.equal((await snapshot()).camps[0].stock.copper, 0)
+    assert.equal((await snapshot()).missions[0].cargo.copper, 1)
+    await click('#next-milestone')
+    assert.equal((await snapshot()).missions[0].battle.preparation, 2)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
     assert.deepEqual(errors, [])
   })

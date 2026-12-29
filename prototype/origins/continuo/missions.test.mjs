@@ -189,3 +189,23 @@ test('el asalto se ejecuta una sola vez en la ronda elegida y se reproduce al ca
   forged[0].battle.chargeRound = null;
   assert.throws(() => restoreMissions(forged, after, world));
 });
+
+test('el equipo de cobre requiere metalurgia y viaja con la milicia hasta consumirse', () => {
+  const id = neighbors(stocked, world, site).find(n => !contactQuote(stocked, world, site, n.id, 'attack').reason).id;
+  const equipped = {...stocked,tech:['tools','copperwork']};
+  const send = g => planContact(g,world,site,id,'attack',true);
+  assert.throws(()=>send(stocked), /metalurgia/);
+  assert.throws(()=>send({...equipped,camps:equipped.camps.map(c=>({...c,stock:{...c.stock,copper:0}}))}), /1 cobre/);
+  const deployed = send(equipped);
+  assert.equal(deployed.camps[0].stock.copper,7);
+  assert.equal(deployed.missions[0].cargo.copper,1);
+  assert.deepEqual(restoreMissions(deployed.missions,deployed,world),deployed.missions);
+  const arrived = tick(deployed,deployed.missions[0].due);
+  assert.equal(arrived.missions[0].battle.preparation,2);
+  assert.equal(arrived.missions[0].cargo.copper,0);
+  const back = tick(retreatRaid(arrived,world,id),deployed.missions[0].complete);
+  assert.equal(back.camps[0].stock.copper,7);
+  const plain = planContact(equipped,world,site,id,'attack');
+  assert.equal(plain.camps[0].stock.copper,8);
+  assert.equal(tick(plain,plain.missions[0].due).missions[0].battle.preparation,1);
+});
