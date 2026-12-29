@@ -67,10 +67,15 @@ export function laborPlan(camp, available, plan = camp.labor) {
   return apportion(weights.some(Boolean) ? weights : priorities.balanced, available);
 }
 
-export function laborProduction(base, { farmers, gatherers, loggers, miners }, farmBonus = 0) {
+export function laborRates(base, { farmers, gatherers, loggers, miners }, farmBonus = 0) {
   return {
-    food: Math.floor(base.food * ((farmers + gatherers) / 12) + farmBonus * (farmers / 6)),
-    wood: Math.floor(base.wood * (loggers / 6)),
-    copper: Math.floor(base.copper * (miners / 6)),
+    food: base.food * ((farmers + gatherers) / 12) + farmBonus * (farmers / 6),
+    wood: base.wood * (loggers / 6),
+    copper: base.copper * (miners / 6),
   };
+}
+
+export function laborProduction(...args) {
+  const { food, wood, copper } = laborRates(...args);
+  return { food: Math.floor(food), wood: Math.floor(wood), copper: Math.floor(copper) };
 }

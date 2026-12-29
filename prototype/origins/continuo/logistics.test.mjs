@@ -43,6 +43,11 @@ test('la entrega no libera a los ausentes hasta terminar el camino de vuelta', (
   assert.equal(delivered.camps[1].stock.food, 22);
   assert.deepEqual(delivered.returns[0].path, [1, 0]);
   assert.equal(tally(delivered).absent, 2);
+  assert.throws(() => reload({ ...delivered, returns: [{ ...delivered.returns[0], people: 1 }] }),
+    /regresos de porteadores/);
+  assert.throws(() => reload({ ...delivered, returns: [{ ...delivered.returns[0], quantity: undefined }] }),
+    /regresos de porteadores/);
+  assert.equal(delivered.returns[0].quantity, game.shipments[0].quantity);
   assert.throws(() => reload({ ...delivered, returns: [{ ...delivered.returns[0], due: 39 }] }));
   assert.throws(() => reload({ ...delivered, returns: delivered.returns.concat(delivered.returns) }));
   const away = elapse(reload(delivered), world, 6);

@@ -18,7 +18,7 @@ import { INITIAL_POPULATION, urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
   TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
-  campFoodNeed, campProduction, shipmentQuote, transportCost, saveGame,
+  campFoodNeed, campProduction, enableShifts, shipmentQuote, transportCost, saveGame,
 } from './game.mjs';
 
 const element = (id) => document.getElementById(id);
@@ -39,7 +39,8 @@ const renderResearchPlan = mountResearchPlan(element('research-plan'),apply);
 const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
   apply(() => setLabor(game, id, plan), 'Reparto de trabajo actualizado.'),
   (id, cancel) => apply(() => cancel ? cancelCraft(game, id) : startCraft(game, id),
-    cancel ? 'Madera devuelta.' : 'Encargo iniciado.'));
+    cancel ? 'Madera devuelta.' : 'Encargo iniciado.'),
+  id => apply(() => enableShifts(game, id), 'Jornadas por horas configuradas.'));
 let game = start(DEFAULT_SEED);
 let world;
 let selectedId;

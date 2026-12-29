@@ -6,6 +6,7 @@ import { census } from './census.mjs';
 import { civil } from './civil.mjs';
 import { validateLabor } from './labor.mjs';
 import { GOODS, LEDGER_DAYS, summarizeLedger } from './ledger.mjs';
+import { UNIT } from './shifts.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -15,6 +16,8 @@ const date = (turn) => {
   return `${day}/${month}/${year}`;
 };
 const amount = (quantity) => quantity < 0 ? `−${-quantity}` : String(quantity);
+const shiftGoods = { food: GOODS.food, wood: GOODS.wood, copper: GOODS.copper };
+const shiftAmount = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 const occupations = {
   farmers: 'Agricultura', gatherers: 'Recolección', loggers: 'Tala', miners: 'Minería',
@@ -32,7 +35,7 @@ const censusLabels = {
 const stats = (labels, values, attribute) => Object.entries(labels).map(([key, label]) =>
   `<div><dt>${label}</dt><dd data-${attribute}="${key}">${values[key]}</dd></div>`).join('');
 
-function mountLabor(root, onLabor, onCraft) {
+function mountLabor(root, onLabor, onCraft, onShifts) {
   root.innerHTML = `<summary>Censo y reparto de oficios</summary>
     <p id="economy-labor-empty" class="empty">Funda un campamento para repartir los oficios.</p>
     <form id="economy-labor-form" novalidate hidden>
@@ -51,6 +54,20 @@ function mountLabor(root, onLabor, onCraft) {
       <div id="economy-labor-preview"></div>
       <p id="economy-labor-status" role="status"></p>
       <button id="economy-labor-apply" type="submit" aria-describedby="economy-labor-status">Aplicar reparto</button>
+      <section id="economy-labor-shifts" aria-labelledby="economy-labor-shifts-title">
+        <h3 id="economy-labor-shifts-title">Jornadas por horas</h3>
+        <p id="economy-labor-shifts-status" role="status"></p>
+        <div id="economy-labor-shifts-progress" hidden>
+          <label for="economy-labor-shifts-meter">Horas de jornada transcurridas
+            <span id="economy-labor-shifts-hours"></span>
+          </label>
+          <progress id="economy-labor-shifts-meter" max="24" value="0"></progress>
+          <p>Producción acumulada con el remanente de la jornada anterior</p>
+          <dl id="economy-labor-shifts-goods" class="economy-stats" aria-label="Producción acumulada"></dl>
+          <p class="economy-note">La previsión al cierre conserva lo ya trabajado y estima las horas restantes con las condiciones actuales. Los cambios durante la jornada pueden modificar el resultado.</p>
+        </div>
+        <button id="economy-labor-shifts-activate" type="button" aria-describedby="economy-labor-shifts-status">Activar jornadas por horas</button>
+      </section>
       <h3>Taller y transporte</h3>
       <p id="economy-labor-output"></p>
       <button id="economy-labor-craft" type="button" aria-describedby="economy-labor-output"></button>
@@ -62,10 +79,31 @@ function mountLabor(root, onLabor, onCraft) {
   const preview = find('preview');
   const status = find('status');
   const apply = find('apply');
+  const shiftsStatus = find('shifts-status');
+  const shiftsActivate = find('shifts-activate');
   const inputs = Object.keys(occupations).map(key => [key, find(key)]);
   let game, world, camp, activePlan, available;
   let dirty = false;
   let campOptions;
+
+  function showShifts() {
+    const active = Boolean(camp.shift);
+    const pending = Boolean(camp.shiftsPending);
+    const elapsed = game.hour % 24;
+    const nextStatus = active
+      ? 'Jornadas activas en esta localidad. La producción se suma al almacén al cierre y las fracciones se conservan.'
+      : pending ? 'Activación programada para la próxima medianoche.'
+        : `La producción se acumulará cada hora. La activación es permanente para esta localidad y ${elapsed === 0 ? 'empieza ahora' : 'empieza a la próxima medianoche'}.`;
+    if (shiftsStatus.textContent !== nextStatus) shiftsStatus.textContent = nextStatus;
+    shiftsActivate.setAttribute('aria-disabled', String(active || pending));
+    shiftsActivate.textContent = active ? 'Jornadas activas' : pending ? 'Activación programada' : 'Activar jornadas por horas';
+    find('shifts-progress').hidden = !active;
+    if (!active) return;
+    find('shifts-hours').textContent = `${elapsed} de 24 h`;
+    find('shifts-meter').value = elapsed;
+    const accumulated = Object.fromEntries(Object.keys(shiftGoods).map(key => [key, shiftAmount.format(camp.shift[key] / UNIT)]));
+    find('shifts-goods').innerHTML = stats(shiftGoods, accumulated, 'shift-good');
+  }
 
   function showPreview() {
     if (!camp) return null;
@@ -102,7 +140,7 @@ function mountLabor(root, onLabor, onCraft) {
         `<div><dt>${label} producido</dt><dd>${current[key]} → <strong>${proposed[key]}</strong></dd></div>`).join('')}</dl>
       <p class="economy-note">Raciones necesarias: ${foodNeed}. Reserva de alimento sin movimientos de almacén: ${camp.stock.food}
         → ${Math.max(0, foodAfterRations)}.${foodAfterRations < 0 ? ` Faltarían ${-foodAfterRations} raciones.` : ''}</p>
-      ${proposed.food < foodNeed ? `<p class="economy-note">Faltan ${foodNeed - proposed.food} de alimento al día para cubrir el consumo local. Refuerza los oficios de alimentación, reduce la guardia o importa alimento por una ruta.</p>` : ''}`;
+      ${proposed.food < foodNeed ? `<p class="economy-note">Faltan ${foodNeed - proposed.food} de alimento para cubrir el próximo cierre. Refuerza los oficios de alimentación, reduce la guardia o importa alimento por una ruta.</p>` : ''}`;
     return unchanged ? null : plan;
   }
 
@@ -139,9 +177,13 @@ function mountLabor(root, onLabor, onCraft) {
       mode.value = activePlan.mode;
       for (const [key, input] of inputs) input.value = activePlan[key];
     }
+    showShifts();
     showPreview();
   }
 
+  shiftsActivate.addEventListener('click', () => {
+    if (camp && !camp.shift && !camp.shiftsPending) onShifts(camp.id);
+  });
   find('craft').addEventListener('click', () => {
     if (camp.craft || !craftQuote(game, camp.id).reason) onCraft(camp.id, Boolean(camp.craft));
   });
@@ -179,7 +221,7 @@ function mountLabor(root, onLabor, onCraft) {
   };
 }
 
-export function mountEconomy(root, onLabor, onCraft) {
+export function mountEconomy(root, onLabor, onCraft, onShifts) {
   root.classList.add('economy');
   root.innerHTML = `
     <details id="economy-labor"></details>
@@ -208,7 +250,7 @@ export function mountEconomy(root, onLabor, onCraft) {
   const dates = find('economy-dates');
   const rows = find('economy-rows');
   const details = find('economy-detail');
-  const renderLabor = mountLabor(find('economy-labor'), onLabor, onCraft);
+  const renderLabor = mountLabor(find('economy-labor'), onLabor, onCraft, onShifts);
   let game, world;
   let offset = 0;
   let selected = 'food';
@@ -269,7 +311,7 @@ export function mountEconomy(root, onLabor, onCraft) {
 
   return (next, atlas) => {
     if (world === atlas && game?.camps === next.camps && game?.ledger === next.ledger && game?.study === next.study && game?.tech === next.tech
-      && game?.shipments === next.shipments && game?.missions === next.missions && game?.turn === next.turn) return;
+      && game?.shipments === next.shipments && game?.missions === next.missions && game?.turn === next.turn && game?.hour === next.hour) return;
     if (game?.seed !== next.seed) {
       offset = 0;
       selected = 'food';

@@ -50,7 +50,7 @@ La ruta de Playwright corresponde al entorno de la sesión. En instalaciones con
 - El libro de continuo conserva entradas por localidad y bien como en los balances de Cabinet. La reserva de madera se descuenta por anticipado. La prueba comprueba cada hora el saldo inicial más los movimientos y la suma de presentes, ausentes e incapacitados. No se detectó una primera hora divergente.
 - El regreso usa el camino inverso y la duración de ida. La duración simétrica es provisional aunque la pendiente sea direccional. El transporte anterior a esta integración no reservaba adultos. Solo las cargas heredadas pueden llegar sin reservarlos. La rama de laboratorio sin reloj civil mantiene su liquidación diaria existente.
 - El producto mínimo sirve para comprobar transformación y suministro. Quedan pendientes el uso industrial de tablones, los vehículos y las cadenas completas. La recuperación de fundaciones antiguas pertenece a la PR #228. Los cambios aquí preservan tablones al modificar el inventario de misiones.
-- Próximo bloque de #229 pendiente de otra sesión. Calcular horas efectivas, productividad, herramientas, alimentación, terreno, estaciones, experiencia y fracciones. Después, aprendizaje y especialización.
+- Pendiente al cierre de la rama original, antes de la integración horaria. Calcular horas efectivas, productividad, herramientas, alimentación, terreno, estaciones, experiencia y fracciones. Después, aprendizaje y especialización.
 
 ## Resultados locales del código ebd8f1d
 
@@ -77,3 +77,11 @@ Medianas de tres pares alternados base → rama con la misma versión instrument
 Los escenarios comienzan con 1, 8 y 9 misiones. Al final de cada ejecución hay cero encargos, cero transportes y cero vencimientos pendientes de misión, porte o taller. El cierre diario se programa al avanzar. El banco histórico evalúa el coste de mantener estos sistemas en reposo. El escenario económico cubre un lote, un envío y un regreso, sin medir saturación logística.
 
 En una serie inicial, ocho localidades pasaron de 1106 a 1278 ms. Se eliminó una reconstrucción del stock y un segundo recorrido de encargos. Esa diferencia no se repitió. Para 24 localidades la mediana final sube un 6 % y la CPU un 1,8 %. Los tiempos por par fueron 1293/1295, 1041/946 y 1102/1168 ms. La diferencia cambia de signo entre pares. Conviene seguir observándola sin inferir una causa estable ni introducir umbrales.
+
+## Integración de #230 con jornadas horarias
+
+Sobre `55e2f88`, la activación por localidad conserva el modo diario de partidas anteriores. [Reglas, ejemplo y compatibilidad](README.md#jornadas-por-horas). La vuelta de un porteador se valida contra la cantidad entregada.
+
+- `shifts.test.mjs` comprueba el acumulador entero y los límites de guardado. `shifts-campaign.test.mjs` verifica el cambio de oficio a mediodía, una guardia parcial, el pronóstico de 30 días y el primer tramo productivo tras el regreso. Compara avance en bloque, por horas y tras restaurar.
+- `node prototype/origins/continuo/campaign-stress.mjs --shifts` activa todas las localidades durante dos años. Con Node 24.22.3 y otras pruebas concurrentes, 1, 8 y 24 localidades terminaron con 24, 192 y 576 habitantes. Se midieron 2 971, 4 375 y 4 058 ms de CPU, 114, 190 y 200 MiB de RSS del proceso y 60 518, 398 772 y 964 068 bytes de guardado. Son mediciones puntuales. Este escenario no satura rutas ni talleres.
+- La siguiente entrega debe limitar la producción por insumos, capacidad y recursos naturales, integrar estaciones y experiencia, y comprobar que la práctica local refleje el oficio ejercido. El aprendizaje y la adaptación siguen abiertos.

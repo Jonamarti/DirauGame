@@ -1,4 +1,4 @@
-import { campProduction } from './game.mjs';
+import { foodSchedule } from './game.mjs';
 import {
   adultPopulation, campFoodNeed, demographicOutlook, familyPolicyDelay, populationOutlook,
   reservedPlaces, setFamilyModeration, workOccupants,
@@ -22,12 +22,13 @@ export function mountPopulation(root, apply) {
     game = state;
     const reserved = reservedPlaces(state, camp);
     const outlook = demographicOutlook(camp, reserved);
-    const dailyFood = campProduction(state, world, camp).food;
+    const schedule = foodSchedule(state, world, camp, 30);
+    const dailyFood = schedule[0];
     const need = campFoodNeed(camp);
     const closedDays = Math.floor((state.hour ?? 0) / 24);
     const deliveries = (state.shipments ?? []).filter(load => load.to === camp.id && load.good === 'food')
       .map(load => ({ day: Math.ceil(load.due / 24) - closedDays, quantity: load.quantity, afterRations: load.due % 24 === 0 }));
-    const forecast = populationOutlook(camp, { reserved, dailyFood, deliveries });
+    const forecast = populationOutlook(camp, { reserved, dailyFood, deliveries, schedule });
     const children = camp.children?.length ?? 0;
     const adults = adultPopulation(camp);
     const assigned = workOccupants(state, camp);
@@ -40,7 +41,7 @@ export function mountPopulation(root, apply) {
     return `<div class="births">
       <p><strong>Población y sostenimiento</strong> · ${outlook.freeHousing} de ${camp.capacity} plazas libres${reserved ? ` · ${reserved} reservadas para regresos` : ''}</p>
       <p>${adults - assigned} adultos disponibles · ${assigned} en obras, investigación, guardia, taller o portes · ${children} menores${nextAdult}</p>
-      <p>${dailyFood} producidos y ${need} consumidos al día · saldo local ${signed(forecast.localBalance)} de alimento al día.</p>
+      <p>${dailyFood} producidos y ${need} consumidos al próximo cierre · saldo local ${signed(forecast.localBalance)} de alimento.</p>
       <p>Existencias ${camp.stock.food} de alimento · reserva mínima ${outlook.reserve} (dos días de raciones).</p>
       <p${forecast.deficit ? ' class="shortage"' : ''}>${risk}${deficit} Existencias previstas a ${days(forecast.horizon)} · ${forecast.foodAtHorizon} de alimento.</p>
       <p>Cálculo con la producción actual y ${forecast.arriving} de alimento confirmado en tránsito. Nuevos envíos y cambios de producción pueden variar el resultado.</p>

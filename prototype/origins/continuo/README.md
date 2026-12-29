@@ -47,8 +47,8 @@ Para reproducir el caso de Albor, completa los tres primeros pasos de la prueba 
 
 - El modo equilibrado conserva la rotación de generalistas y los rendimientos anteriores, multiplicados por adultos disponibles / 24. Las partidas sin `camp.labor` usan este modo.
 - Las prioridades automáticas y los cupos manuales se ajustan al censo con el método de Webster. El desempate sigue el orden de los oficios. Se guarda la proporción original para recuperar los puestos al regresar. Si todos los cupos eran cero, se usan pesos iguales.
-- En estos repartos, doce agricultores o recolectores producen el alimento base de la parcela. Seis agricultores aportan además la bonificación alimentaria completa. Seis leñadores o seis mineros obtienen el rendimiento de referencia de su recurso. La escasez del día anterior reduce el cobre. Se redondea hacia abajo al cierre, sin conservar fracciones.
-- La comparación previa muestra la reserva tras las raciones locales. Consulta el balance para los transportes. Siguen pendientes trabajo por horas, aprendizaje y límites de explotación. La práctica colectiva todavía se calcula por instalaciones y productores disponibles.
+- En estos repartos, doce agricultores o recolectores producen el alimento base de la parcela. Seis agricultores aportan además la bonificación alimentaria completa. Seis leñadores o seis mineros obtienen el rendimiento de referencia de su recurso. La escasez del día anterior reduce el cobre. El cálculo diario original redondea hacia abajo al cierre. Con jornadas activadas se conserva el resto.
+- La comparación previa muestra la reserva tras las raciones locales. Consulta el balance para los transportes. Siguen pendientes aprendizaje, estaciones y límites de explotación. La práctica colectiva todavía se calcula por instalaciones y productores disponibles.
 
 ### Taller y transporte
 
@@ -64,9 +64,19 @@ El personal de porte conserva residencia, plaza y ración en origen. El censo f�
 
 Los pesos, la receta y la capacidad son valores de prueba en `labor.mjs`, `craft.mjs` y `logistics.mjs`. No tienen valor histórico ni fijan el equilibrio final.
 
+### Jornadas por horas
+
+En **Economía → Censo y reparto de oficios**, selecciona una localidad y pulsa **Activar jornadas por horas**. La decisión es permanente para esa localidad. A las 00 h empieza de inmediato. Si el día está en curso, se conserva su cierre diario y el nuevo cálculo empieza a la medianoche siguiente. Las localidades sin activar mantienen las reglas anteriores.
+
+Prueba en Vega, con 24 adultos, antes de fundar Mina. A medianoche asigna los 24 a agricultura. Al mediodía ya han acumulado diez raciones. Cambia a 24 leñadores. El cierre conserva las diez raciones y añade ocho de madera antes de restar consumos. En modo equilibrado, movilizar cuatro adultos a mediodía da nueve raciones y deja un sexto para el día siguiente. La previsión usa el trabajo ya hecho y supone que el reparto actual continuará. Una llegada o una orden posterior puede cambiarla.
+
+La simulación integra el tiempo transcurrido entre eventos. Cada hora computa 1/24 del rendimiento diario de alimento, madera y cobre, con los trabajadores y las condiciones vigentes durante ese tramo. Es una distribución del rendimiento durante el día, sin turnos de descanso individuales. La tarifa diaria se redondea a 1/120 000 de bien y se multiplica por las horas en enteros. Cada 2 880 000 puntos producen una unidad al cierre. El resto queda en `camp.shift`, separado del almacén y del libro hasta que se completa una unidad. Guardar durante la jornada conserva el acumulado. El taller mantiene sus propios vencimientos.
+
+Los regresos de porteadores guardan la cantidad entregada para validar la dotación. Se mantienen los archivos de main anteriores a #230. Los archivos de prueba de esa rama con un regreso activo sin cantidad deben terminar el regreso en la versión de origen antes de importarse.
+
 ### Cuando faltan alimentos o vivienda
 
-Economía muestra las plazas disponibles después de reservar los regresos y proyecta 30 cierres. Mantiene fija la producción de hoy y suma únicamente las entregas ya en camino. Una entrega a medianoche se contabiliza después de las comidas de ese cierre. La previsión incluye nacimientos y ayudas, pero no anticipa futuras salidas, guerras ni cambios de empleo.
+Economía muestra las plazas disponibles después de reservar los regresos y proyecta 30 cierres. Mantiene fijos la dotación y los rendimientos actuales y suma únicamente las entregas ya en camino. Con jornadas, cada cierre proyectado arrastra sus fracciones. Una entrega a medianoche se contabiliza después de las comidas de ese cierre. La previsión incluye nacimientos y ayudas, pero no anticipa futuras salidas, guerras ni cambios de empleo.
 
 La moderación voluntaria sustituye a la ayuda y viceversa. Cada día de moderación programa una tasa de 30 por mil para 270 días después, frente a los 40 normales o 50 con ayuda. Cambiar de política respeta los días ya programados. El límite de vivienda y las reservas mínimas interrumpen la acumulación de nacimientos sin quitar habitantes. Una escasez inmediata requiere suministro o producción adicional, pues la moderación no reduce la demanda de quienes ya viven allí.
 

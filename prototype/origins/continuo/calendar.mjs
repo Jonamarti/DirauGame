@@ -1,7 +1,7 @@
 import { resolveCraft, validateCraft } from './craft.mjs';
 import { adultPopulation, workOccupants } from './demography.mjs';
 import {clock, schedule, advance} from '../v4/clock.mjs';
-import {advanceTurn, createGame, restoreGame, resolveShipments, restoreShipments, restoreReturns} from './game.mjs';
+import {workInterval, advanceTurn, createGame, restoreGame, resolveShipments, restoreShipments, restoreReturns} from './game.mjs';
 import {resolveMissions, restoreMissions} from './missions.mjs';
 import {civil} from './civil.mjs';
 import {rememberExploration, restoreSeen, restoreSightings} from './visibility.mjs';
@@ -42,7 +42,7 @@ export function elapse(game, world, hours) {
     const delta = due - agenda.now;
     schedule(agenda,delta,0,'boundary');
     advance(agenda,delta,() => {
-      const beforeEvents = rememberExploration({...next, hour:due}, world, next.hour);
+      const beforeEvents = rememberExploration({...workInterval(next, world, delta), hour:due}, world, next.hour);
       next = beforeEvents;
       if (due === midnight) next = advanceTurn(next, world);
       if (craftDue === due) next = resolveCraft(next);

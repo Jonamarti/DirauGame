@@ -73,7 +73,7 @@ export function demographicOutlook(camp, reserved = 0) {
 
 // Project only local production and confirmed food deliveries. Transit arriving
 // exactly at midnight enters stock after that day's production and consumption.
-export function populationOutlook(camp, { reserved = 0, dailyFood, deliveries = [] }) {
+export function populationOutlook(camp, { reserved = 0, dailyFood, deliveries = [], schedule }) {
   const horizon = 30;
   const localBalance = dailyFood - campFoodNeed(camp);
   const arrivals = new Map();
@@ -88,7 +88,7 @@ export function populationOutlook(camp, { reserved = 0, dailyFood, deliveries = 
   let arriving = 0;
   for (let day = 1; day <= horizon; day++) {
     const { before = 0, after = 0 } = arrivals.get(day) ?? {};
-    const foodAfterRations = projected.stock.food + before + dailyFood - campFoodNeed(projected);
+    const foodAfterRations = projected.stock.food + before + (schedule?.[day - 1] ?? dailyFood) - campFoodNeed(projected);
     projected = {
       ...projected, shortage: Math.max(0, -foodAfterRations),
       stock: { ...projected.stock, food: Math.max(0, foodAfterRations) },

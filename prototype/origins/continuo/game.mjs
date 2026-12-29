@@ -1,6 +1,7 @@
+import { accrue, settle, validateShift } from './shifts.mjs';
 import { PORTER_CAPACITY, travelHours, portersNeeded, returnLeg } from './logistics.mjs';
 import { dispatchWorkers, freeJobs, reservations } from './jobs.mjs';
-import { laborProduction, validateLabor } from './labor.mjs';
+import { laborRates, validateLabor } from './labor.mjs';
 import {validatePlan, previewPlan} from './research-plan.mjs';
 import {adultPopulation, workOccupants, validateDemography} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
@@ -91,7 +92,7 @@ export function setLabor(game, id, plan) {
     site === camp ? { ...camp, labor } : site) };
 }
 
-export function campProduction(game, world, camp, plan = camp.labor) {
+function productionRates(game, world, camp, plan = camp.labor) {
   const campCell = world.cells[camp.id];
   const base = production(campCell);
   const bonus = productionBonuses(game.tech, camp.buildings, base);
@@ -99,7 +100,7 @@ export function campProduction(game, world, camp, plan = camp.labor) {
   const need = campFoodNeed(camp);
   const fed = need === 0 ? 0 : Math.max(0, need - camp.shortage) / need;
   if (plan && plan.mode !== 'balanced') {
-    return laborProduction({
+    return laborRates({
       food: base.food, wood: base.wood + bonus.wood,
       copper: (campCell.copper * 0.055 + bonus.copper) * fed,
     }, freeJobs(game, camp, plan), bonus.food);
@@ -107,10 +108,47 @@ export function campProduction(game, world, camp, plan = camp.labor) {
   // Generalists rotate within the day, retaining the original campaign yields.
   const workers = available / INITIAL_POPULATION;
   return {
-    food: Math.floor((base.food + bonus.food) * workers),
-    wood: Math.floor((base.wood + bonus.wood) * workers),
-    copper: Math.floor((campCell.copper * 0.055 + bonus.copper) * workers * fed),
+    food: (base.food + bonus.food) * workers,
+    wood: (base.wood + bonus.wood) * workers,
+    copper: (campCell.copper * 0.055 + bonus.copper) * workers * fed,
   };
+}
+
+const emptyShift = () => ({ food: 0, wood: 0, copper: 0 });
+
+export function enableShifts(game, id) {
+  const site = game.camps.find(c => c.id === id);
+  if (!site || !Number.isSafeInteger(game.hour)) throw Error('Se requiere una localidad con reloj.');
+  if (site.shift || site.shiftsPending) throw Error('Jornadas ya activadas.');
+  const change = game.hour % 24 ? { shiftsPending: true } : { shift: emptyShift() };
+  return { ...game, camps: game.camps.map(c => c === site ? { ...c, ...change } : c) };
+}
+
+// Integrate the interval before any event changes its workforce or technology.
+export function workInterval(game, world, hours) {
+  if (!game.camps.some(c => c.shift)) return game;
+  return { ...game, camps: game.camps.map(c => c.shift ? {
+    ...c, shift: accrue(c.shift, productionRates(game, world, c), hours),
+  } : c) };
+}
+
+export function campProduction(game, world, camp, plan = camp.labor) {
+  const rates = productionRates(game, world, camp, plan);
+  if (camp.shift) return settle(accrue(camp.shift, rates, 24 - game.hour % 24)).goods;
+  return { food: Math.floor(rates.food), wood: Math.floor(rates.wood), copper: Math.floor(rates.copper) };
+}
+
+// Hold today's staffing constant, but carry forward fractions, not today's rounded yield.
+export function foodSchedule(game, world, camp, days) {
+  const rates = productionRates(game, world, camp);
+  let balance = camp.shift ?? emptyShift();
+  return Array.from({ length: days }, (_, index) => {
+    if (!camp.shift && (!camp.shiftsPending || index === 0)) return Math.floor(rates.food);
+    const hours = index === 0 ? 24 - game.hour % 24 : 24;
+    const { goods, remainder } = settle(accrue(balance, rates, hours));
+    balance = remainder;
+    return goods.food;
+  });
 }
 
 export function foundationOptions(game, world, id) {
@@ -376,10 +414,10 @@ export function restoreReturns(raw, game, world) {
   const sites = new Set(game.camps.map(({ id }) => id));
   const seen = new Set();
   return raw.map(leg => {
-    const { from, to, start, due, path, people, cargoGood } = leg ?? {};
+    const { from, to, start, due, path, people, cargoGood, quantity } = leg ?? {};
     const journey = sites.has(from) && sites.has(to) ? transportPath(world, from, to) : null;
-    if (!journey || !validGood(cargoGood) || !Number.isSafeInteger(people)
-      || people < 1 || people > portersNeeded(MAX_AMOUNT)) invalid();
+    if (!journey || !validGood(cargoGood) || !validQuantity(quantity)
+      || people !== portersNeeded(quantity)) invalid();
     const hours = travelHours(journey.effort);
     const id = `${from}-${to}-${cargoGood}-${start}`;
     if (!Number.isSafeInteger(start) || start < hours || (start - hours) % 24 !== 0
@@ -387,7 +425,7 @@ export function restoreReturns(raw, game, world) {
       || !Array.isArray(path) || path.length !== journey.path.length
       || !path.every((cell, index) => cell === journey.path.at(-1 - index)) || seen.has(id)) invalid();
     seen.add(id);
-    return { from, to, start, due, path, people, cargoGood };
+    return { from, to, start, due, path, people, cargoGood, quantity };
   });
 }
 
@@ -398,7 +436,8 @@ export function advanceTurn(game, world) {
   const movement = (site, good, delta, kind, label, peer) =>
     addMovement(entries, game.turn, site, good, delta, kind, label, peer);
   const camps = game.camps.map((camp) => {
-    const yieldThisTurn = campProduction(game, world, camp);
+    const closedShift = camp.shift && settle(camp.shift);
+    const yieldThisTurn = closedShift ? closedShift.goods : campProduction(game, world, camp);
     const foodNeed = campFoodNeed(camp);
     const stock = { ...camp.stock };
     for (const [good, quantity] of Object.entries(yieldThisTurn)) {
@@ -408,7 +447,13 @@ export function advanceTurn(game, world) {
     const shortage = Math.max(0, foodNeed - stock.food);
     movement(camp.id, 'food', -(foodNeed - shortage), 'consumption', 'Raciones consumidas');
     stock.food = Math.max(0, stock.food - foodNeed);
-    return { ...camp, stock, shortage };
+    const updated = { ...camp, stock, shortage };
+    if (closedShift) updated.shift = closedShift.remainder;
+    if (camp.shiftsPending) {
+      delete updated.shiftsPending;
+      updated.shift = emptyShift();
+    }
+    return updated;
   });
 
   const byId = new Map(camps.map((camp) => [camp.id, camp]));
@@ -494,6 +539,13 @@ export function restoreGame(snapshot, world) {
       throw new Error('El guardado contiene un campamento no válido.');
     }
     validateDemography(camp);
+    if (camp.shift !== undefined || camp.shiftsPending !== undefined) {
+      if (!validNatural(saved.hour) || (camp.shiftsPending !== undefined &&
+          (camp.shiftsPending !== true || camp.shift !== undefined || saved.hour % 24 === 0))) {
+        throw Error('Activación de jornadas no válida.');
+      }
+      validateShift(camp.shift, saved.hour);
+    }
     if (camp.labor !== undefined) camp.labor = validateLabor(camp.labor);
     seen.add(camp.id);
   }

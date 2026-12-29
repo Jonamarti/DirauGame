@@ -44,7 +44,21 @@
 #economy-labor-preview h3 { margin: .3rem 0 .45rem; }
 #economy-labor-preview .economy-stats + .economy-stats { margin-top: .45rem; }
 #economy-labor-status { margin: 0; font-size: .8rem; }
-#economy-labor-apply[aria-disabled="true"] { cursor: default; opacity: .7; }
+#economy-labor-form button[aria-disabled="true"] { cursor: default; opacity: .7; }
+#economy-labor-shifts {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  min-width: 0;
+  gap: .45rem;
+  padding: .6rem 0;
+  border-block: 1px solid var(--line);
+}
+#economy-labor-shifts h3, #economy-labor-shifts p { margin: 0; }
+#economy-labor-shifts-status, #economy-labor-shifts-progress > p { font-size: .8rem; }
+#economy-labor-shifts-progress { display: grid; width: 100%; gap: .4rem; }
+#economy-labor-shifts-progress label { grid-template-columns: minmax(0, 1fr) auto; }
+#economy-labor-shifts-meter { width: 100%; accent-color: var(--dark); }
 .economy-filters {
   display: flex;
   align-items: end;

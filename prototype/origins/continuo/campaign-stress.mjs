@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {generate} from './terrain.mjs';
 import {start, elapse, loadCampaign} from './calendar.mjs';
-import {foundCamp, saveGame} from './game.mjs';
+import {enableShifts, foundCamp, saveGame} from './game.mjs';
 import {isNeighborCell, neighbors} from './politics.mjs';
 import {planContact, contactQuote} from './missions.mjs';
 
@@ -26,6 +26,8 @@ for (const size of [1, 8, 24]) {
       && !contactQuote(game,world,c.id,target.id,'attack').reason);
     if (source) game = planContact(game,world,source.id,target.id,'attack');
   }
+  const shifts = process.argv.includes('--shifts');
+  if (shifts) for (const camp of game.camps) game = enableShifts(game, camp.id);
   const units = game.missions.length;
   assert.ok(units);
   const cpu = process.cpuUsage();
@@ -44,5 +46,5 @@ for (const size of [1, 8, 24]) {
   assert.ok(second.camps.every(c => Object.values(c.stock).every(v=>v>=0)));
   const population = second.camps.reduce((sum,c)=>sum+c.population,0);
   assert.ok(population <= size*24 && population >= size*24-units*4);
-  console.log({size,units,population,ms,cpuMs:(user+system)/1000,crafts,trips,deadlines,saveBytes:Buffer.byteLength(saveGame(second)),rssMiB:Math.round(process.memoryUsage().rss/1048576)});
+  console.log({size,shifts,units,population,ms,cpuMs:(user+system)/1000,crafts,trips,deadlines,saveBytes:Buffer.byteLength(saveGame(second)),rssMiB:Math.round(process.memoryUsage().rss/1048576)});
 }
