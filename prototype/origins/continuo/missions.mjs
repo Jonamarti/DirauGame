@@ -64,6 +64,26 @@ function openingJourney(game, world, id) {
   return origin === id ? { path: [id], effort: 0 } : journeyBetween(world, origin, id);
 }
 
+// Compatibility with the previously published civil.v1 opening expedition.
+// It departed from the nearest reachable coastal candidate, not the new
+// tribal origin. Validate that exact historical route and duration; do not
+// change any saved progress, debit, deadline or original path.
+function legacyOpeningMission(game, world, mission) {
+  const { x, y } = world.cells[mission.to];
+  const options = world.cells.filter(cell => cell.region >= 0 && !cell.river && cell.biome === 'Costa' && cell.id !== mission.to)
+    .map(cell => ({ id: cell.id, distance: Math.abs(cell.x - x) + Math.abs(cell.y - y) }))
+    .sort((a, b) => a.distance - b.distance || a.id - b.id);
+  let journey = null;
+  for (const cell of options.slice(0, 8)) {
+    journey = journeyBetween(world, cell.id, mission.to);
+    if (journey) break;
+  }
+  journey ??= { path: [mission.to], effort: 18 };
+  return mission.travel === tripHours(game, journey.effort) &&
+    mission.path.length === journey.path.length &&
+    mission.path.every((id, i) => id === journey.path[i]);
+}
+
 function foundationPlan(game, world, id) {
   const reason = siteReason(game, world, id);
   const cost = 'Expedición: 8 residentes, 12 alimento y 10 madera.';
@@ -373,7 +393,9 @@ export function restoreMissions(raw, game, world) {
       || (mission.traded !== undefined && (typeof mission.traded !== 'boolean' || mission.stage !== 'return' || mission.kind !== 'contact'))
       || !goods.every(good => valid(mission.cargo?.[good], 0, 30))
       || !Array.isArray(mission.path) || !mission.path.length || mission.path.length > world.cells.length
-      || mission.path.at(-1) !== mission.to || mission.path[0] !== (absent ? tribalOrigin(game, world) : mission.from)
+      || mission.path.at(-1) !== mission.to
+      || (absent ? mission.path[0] !== tribalOrigin(game, world) && !legacyOpeningMission(game, world, mission)
+        : mission.path[0] !== mission.from)
       || mission.path.some((id, i) => !land(id) || (i > 0 && Math.abs(world.cells[id].x - world.cells[mission.path[i - 1]].x)
         + Math.abs(world.cells[id].y - world.cells[mission.path[i - 1]].y) !== 1))
       || seen.has(`${mission.kind}:${mission.to}`)

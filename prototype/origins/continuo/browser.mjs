@@ -525,4 +525,33 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.equal(await readFile(await fallback.path(),'utf8'),oldExport);
   });
 
+  await t.test('recupera expedición anterior a la actualización desde el mismo guardado local', async t => {
+    const old = JSON.parse(await readFile(new URL('./legacy-foundation.fixture.json', import.meta.url), 'utf8')).snapshots[1];
+    const bytes=JSON.stringify(old);
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const page=await context.newPage();
+    await page.addInitScript(({key,bytes})=>{
+      if(localStorage.getItem(key)===null) localStorage.setItem(key,bytes);
+    },{key:SAVE_KEY,bytes});
+    const url=`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`;
+    await page.goto(url);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await page.locator('#save-status').getByText('Guardado en este navegador').waitFor({state:'attached'});
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),SAVE_KEY),bytes);
+    assert.equal(await page.locator('#turn-label').textContent(),dateLabel(old.hour));
+    assert.match(await page.innerText('#agenda'),/En camino/);
+    await page.click('#next-milestone');
+    const landed=await readState(page);
+    assert.equal(landed.missions[0].stage,'survey');
+    assert.deepEqual(landed.missions[0].path,old.missions[0].path);
+    await page.reload();
+    await page.locator('#save-status').getByText('Guardado en este navegador').waitFor({state:'attached'});
+    assert.deepEqual(await readState(page),landed);
+    await completeMission(page);
+    const finished=await readState(page);
+    assert.equal(finished.camps[0].id,old.missions[0].to);
+    assert.equal(finished.camps[0].population,24);
+  });
+
 })
