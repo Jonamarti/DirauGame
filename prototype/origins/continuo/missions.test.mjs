@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createGame, recommendedSite } from './game.mjs';
-import { contactQuote, foundationQuote, planContact, planFoundation, resolveMissions, restoreMissions } from './missions.mjs';
-import { interact, neighbors } from './politics.mjs';
+import { contactQuote, foundationQuote, planContact, planFoundation, resolveMissions, restoreMissions, retreatRaid } from './missions.mjs';
+import { interact, neighbors, raidRoundHours, raidRounds } from './politics.mjs';
 import { generate } from './terrain.mjs';
 
 const world = generate('dirau-115');
@@ -94,7 +94,7 @@ test('una incursión parte sin cobre ni declaración y abre la guerra al llegar'
   const depleted = { ...starting, camps: [{ ...starting.camps[0], population: 6, stock: { food: 0, wood: 1, copper: 0 } }] };
   const shortage = contactQuote(depleted, world, site, target.id, 'attack');
   assert.deepEqual(shortage.missing, { people: 2, food: quote.requirements.food, wood: 1, copper: 0 });
-  assert.match(shortage.reason, /2 residentes disponibles.*alimento.*1 madera/);
+  assert.match(shortage.reason, /2 adultos disponibles.*alimento.*1 madera/);
   const queued = planContact(starting, world, site, target.id, 'attack');
   const [expedition] = queued.missions;
   assert.equal(queued.camps[0].population, 20);
@@ -103,13 +103,60 @@ test('una incursión parte sin cobre ni declaración y abre la guerra al llegar'
   assert.equal(tick(queued, expedition.due - 1).politics[target.id], undefined);
   const arrived = tick(queued, expedition.due);
   assert.equal(arrived.politics[target.id].stance, 'war');
-  assert.equal(arrived.missions[0].stage, 'return');
+  const [battle] = arrived.missions;
+  assert.equal(battle.stage, 'battle');
+  assert.equal(battle.battle.round, 0);
+  assert.equal(battle.due, expedition.due + raidRoundHours);
+  assert.equal(expedition.complete, expedition.due + raidRounds * raidRoundHours + expedition.travel);
   assert.deepEqual(arrived.camps[0].stock, queued.camps[0].stock);
+  assert.deepEqual(battle.cargo, { food: 0, wood: 0, copper: 0 });
   assert.deepEqual(restoreMissions(arrived.missions, arrived, world), arrived.missions);
-  const finished = tick(arrived, expedition.complete);
-  assert.equal(finished.camps[0].population, 24);
+  const advanced = tick(arrived, battle.due);
+  assert.equal(advanced.missions[0].battle.round, 1);
+  assert.ok(advanced.missions[0].battle.morale < battle.battle.morale);
+  const restored = restoreMissions(JSON.parse(JSON.stringify(advanced.missions)), advanced, world);
+  assert.deepEqual(restored, advanced.missions);
+  const tampered = [{ ...restored[0], battle: { ...restored[0].battle, morale: 100 } }];
+  assert.throws(() => restoreMissions(tampered, advanced, world), /misiones/);
+  const returning = tick(advanced, expedition.complete - expedition.travel);
+  if (returning.missions.length) assert.equal(returning.missions[0].stage, 'return');
+  const finished = tick(advanced, expedition.complete);
+  assert.deepEqual(finished, tick({ ...advanced, missions: restored }, expedition.complete));
+  assert.equal(finished.missions.length, 0);
   assert.equal(finished.camps[0].stock.wood, 6);
   assert.equal(finished.camps[0].stock.copper, 0);
+  assert.equal(finished.events.filter(message => message.includes('regreso al campamento')).length, 1);
+  assert.ok(finished.politics[target.id].lastRaid);
+  assert.equal(tick(finished, expedition.complete + 1).politics[target.id].lastRaid, finished.politics[target.id].lastRaid);
+});
+
+test('la retirada durante el encuentro conserva a los supervivientes y no vuelve a gastar ni combatir', () => {
+  const target = neighbors(stocked, world, site).find(entry => !contactQuote(stocked, world, site, entry.id, 'attack').reason);
+  const queued = planContact(stocked, world, site, target.id, 'attack');
+  const [travel] = queued.missions;
+  assert.throws(() => retreatRaid(queued, world, target.id), /encuentro activo/);
+  const engaged = tick(queued, travel.due + raidRoundHours);
+  assert.equal(engaged.missions[0].stage, 'battle');
+  const withdrawn = retreatRaid(engaged, world, target.id);
+  const [returning] = withdrawn.missions;
+  assert.equal(returning.stage, 'return');
+  assert.equal(returning.start, engaged.hour);
+  assert.equal(returning.due, engaged.hour + travel.travel);
+  assert.equal(returning.battle.outcome, 'withdrawn');
+  assert.equal(returning.battle.round, 1);
+  assert.deepEqual(restoreMissions(withdrawn.missions, withdrawn, world), withdrawn.missions);
+  assert.throws(() => retreatRaid(withdrawn, world, target.id), /encuentro activo/);
+  const finished = tick(withdrawn, returning.due);
+  assert.equal(finished.camps[0].population, stocked.camps[0].population - returning.battle.fallen);
+  assert.deepEqual(finished.camps[0].stock, queued.camps[0].stock);
+  assert.equal(finished.politics[target.id].lastRaid, withdrawn.politics[target.id].lastRaid);
+});
+
+test('una orden guardada previa conserva el viaje y se migra a las rondas', () => {
+  const target = neighbors(stocked, world, site).find(entry => !contactQuote(stocked, world, site, entry.id, 'attack').reason);
+  const queued = planContact(stocked, world, site, target.id, 'attack');
+  const [travel] = queued.missions;
+  assert.deepEqual(restoreMissions([{ ...travel, complete: travel.due + travel.travel }], queued, world), queued.missions);
 });
 
 test('una obra o edificio urbano reserva la celda para la fundación', () => {
@@ -120,4 +167,25 @@ test('una obra o edificio urbano reserva la celda para la fundación', () => {
     assert.match(foundationQuote(game, world, occupied).reason, /edificio o una obra/);
     assert.throws(() => planFoundation(game, world, occupied), /edificio o una obra/);
   }
+});
+
+test('el asalto se ejecuta una sola vez en la ronda elegida y se reproduce al cargar', async () => {
+  const {orderCharge} = await import('./missions.mjs');
+  const target = neighbors(stocked, world, site).find(n => !contactQuote(stocked, world, site, n.id, 'attack').reason);
+  const queued = planContact(stocked, world, site, target.id, 'attack');
+  assert.throws(() => orderCharge(queued, target.id), /combate/);
+  const entered = tick(queued, queued.missions[0].due);
+  const ordered = orderCharge(entered, target.id);
+  assert.deepEqual(restoreMissions(ordered.missions, ordered, world), ordered.missions);
+  const due = ordered.missions[0].due;
+  const normal = tick(entered, due).missions[0].battle;
+  const after = tick(ordered, due);
+  const battle = after.missions[0].battle;
+  assert.equal(battle.margin, normal.margin + 2);
+  assert.ok(battle.morale < normal.morale);
+  assert.throws(() => orderCharge(after, target.id));
+  assert.deepEqual(restoreMissions(after.missions, after, world), after.missions);
+  const forged = structuredClone(after.missions);
+  forged[0].battle.chargeRound = null;
+  assert.throws(() => restoreMissions(forged, after, world));
 });

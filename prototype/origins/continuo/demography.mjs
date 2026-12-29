@@ -4,6 +4,12 @@ const baseRate = 40;
 const aidedRate = 50;
 const aidPeriod = 30;
 const delay = 270;
+const childhood = 16 * 365;
+
+// Each entry stores the days remaining until a resident joins the workforce.
+export function adultPopulation(camp) {
+  return (camp.population ?? 24) - (camp.children?.length ?? 0);
+}
 
 export function campFoodNeed(camp) {
   return Math.ceil(camp.population / 4);
@@ -47,6 +53,12 @@ export function demographicOutlook(camp, reserved = 0) {
 }
 
 export function growCamp(camp, events, reserved) {
+  if (camp.children?.length) {
+    const children = camp.children.filter(days => days > 1).map(days => days - 1);
+    const adults = camp.children.length - children.length;
+    if (adults) events.push(`${camp.name} · Nuevos adultos disponibles: ${adults}.`);
+    camp = {...camp, children};
+  }
   const { step, progress, supported, prepaid, price, history } = dailyConditions(camp, reserved);
   if (history || supported) {
     const aidHistory = (history + (supported ? '1' : '0')).slice(-delay);
@@ -59,6 +71,7 @@ export function growCamp(camp, events, reserved) {
     if (!prepaid) next.stock = { ...camp.stock, food: camp.stock.food - price };
     next.aidDays = (prepaid || aidPeriod) - 1;
   }
+  if (births) next.children = [...(camp.children ?? []), ...Array(births).fill(childhood)];
   if (births) events.push(`${camp.name} · ${births === 1 ? 'Un nacimiento' : births + ' nacimientos'}. Población de ${next.population} habitantes.`);
   return next;
 }
@@ -72,6 +85,10 @@ export function setFamilyAid(game, id, enabled) {
 }
 
 export function validateDemography(camp) {
+  if (camp.children !== undefined && (!Array.isArray(camp.children) || camp.children.length > camp.population ||
+      camp.children.some(days => !Number.isInteger(days) || days < 1 || days > childhood))) {
+    throw Error('El censo infantil no es válido.');
+  }
   for (const [field, max] of [['birthProgress',threshold], ['aidDays',aidPeriod]]) {
     if (camp[field] !== undefined && (!Number.isInteger(camp[field]) || camp[field] < 0 || camp[field] >= max)) {
       throw Error('El progreso demográfico no es válido.');
@@ -81,4 +98,10 @@ export function validateDemography(camp) {
     throw Error('El historial de ayudas no es válido.');
   }
   if (camp.familyAid !== undefined && typeof camp.familyAid !== 'boolean') throw Error('Ayuda a la natalidad no válida.');
+}
+
+export function workOccupants(game, camp) {
+  const builders = camp.construction ? camp.construction.people ?? 1 : 0;
+  const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
+  return builders + researchers;
 }

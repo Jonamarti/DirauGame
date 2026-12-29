@@ -1,0 +1,27 @@
+# Paridad de la campaña continua
+
+Corte de la integración táctica experimental #115 y #160, sobre d972b2e. Revisar la fila afectada al cambiar una regla. «Integrado» indica comportamiento jugable en la campaña. «Parcial» identifica un alcance menor. Los ensayos de otras épocas se indican por separado. Un guion indica que no se identificó un equivalente en el escenario revisado.
+
+| Sistema | Mundo moderno y laboratorios de cabinet | Orígenes v4 | Continuo | Qué conservar y dependencia siguiente |
+|---|---|---|---|---|
+| Tiempo | Cierre mensual civil, semanas y motor horario | Cola horaria con prioridad y secuencia | Integrado, agenda v4 y cierre diario | Añadir liquidación mensual al abrir tesorería |
+| Territorio | Provincias, zonas y corredores | Localidades y rutas del escenario | Integrado, geografía, niebla y control por celda | Pasos por arista apoyados en la red hídrica |
+| Edificación | Infraestructura y servicios regionales | Construcción con reservas | Integrado, elección de parcela, capacidad y expansión | Huellas y densidad requieren parcelas persistentes |
+| Censo | Cohortes por zona y actividad, altas y defunciones en mercado | Residentes, viajeros y personas reservadas | Parcial, adultos, menores y bajas de combate | Edad de los fundadores, vejez y mortalidad necesitan cohortes datadas |
+| Trabajo | Sectores, empleados públicos y paro | Asignación, jornada y personas libres | Parcial, obra, estudio, expedición y producción residual excluyentes | Especialidades y migración requieren oficios y destinos con plazas |
+| Bienestar | Servicios, encuestas, ayudas y consumo | Alojamiento y déficit alimentario | Parcial, vivienda, escasez y ayudas con demora | Salud y enfermedad requieren exposición y dietas por grupo |
+| Producción | Insumos y transformación en mercado y ferrerías | Herramientas, terreno y cosechas | Parcial, tres bienes y bonificaciones locales | Añadir recetas y reservar insumos antes de fabricar equipo |
+| Inventario | Existencias por operador y origen de movimientos | Saldos libres y retenidos | Integrado, almacenes, carga, historial y conciliación por ámbito | Extender a reservas de taller e inventario militar |
+| Transporte | Intercambio regional y exterior | Porteadores y carga con llegada | Parcial, viajes y coste por carga, sin dotación de porteadores en rutas comerciales | Compartir adultos y capacidad de vehículos con logística militar |
+| Mercado | Precios, compras y cadena de suministro | Economía local sin mercado general | Parcial, trueque y envíos programados | Demanda, oferta y precios necesitan excedentes locales y transporte |
+| Hacienda | Presupuestos, impuestos y tesorería | — | Pendiente | Desbloquear con instituciones fiscales, moneda y cierre mensual |
+| Aprendizaje | Capacidades de cada escenario | Diez saberes, experiencia, ensayo con materiales y difusión local | Parcial, seis tecnologías, estudio por fases y desbloqueos globales | Recuperar XP local y transmisión por viajeros antes de añadir pérdida y docentes |
+| Contacto | Relaciones exteriores de escenario | Gestos, intérpretes, memoria y propuestas de 48 h | Parcial, viaje, negociación, confianza y alianzas | Vincular informes a observación, lenguas e intereses propios |
+| Gobierno | Consejo, políticas, crisis, elecciones y promesas | Consejo local y unión negociada | Pendiente | Autoridad local, leyes y legitimidad antes de representación nacional |
+| Guerra | Personal militar agregado, bloqueo en ensayo medieval | Disputa y mediación civil | Parcial, milicia, órdenes por ronda, guardias, saqueo, paz y tregua | Equipamiento, fatiga, heridas persistentes, columnas rivales, asedio y ocupación requieren inventario y guarnición censada |
+
+## Evidencia para mantener la matriz
+
+- Mundo moderno aporta [cohortes](../../cabinet/POPULATION.md), [mercado](../../cabinet/MARKET.md), [servicios](../../cabinet/SERVICES.md), [mandatos](../../cabinet/TERMS.md) y [puertos](../../cabinet/MEDIEVAL.md). Las variantes de reglas no funcionan todas a la vez.
+- Orígenes v4 documenta [jornada](../v4/economy.md), [viaje](../v4/travel.md), [aprendizaje](../v4/learning.md) y [contacto](../v4/contact.md).
+- En continuo, contrastar cada fila con las pruebas del módulo y con [la campaña de navegador](browser.mjs). El único reloj importado directamente desde v4 es el de la agenda. La similitud de un panel no certifica que las reglas sean iguales.

@@ -247,11 +247,11 @@ test('las obras de producción avanzan por campamento y aplican sus bonificacion
   game = build(game, world, 1, 'workshop');
   assert.equal(game.camps[0].stock.food, 15);
   assert.equal(game.camps[1].stock.copper, 2);
-  assert.deepEqual(campProduction(game, world, game.camps[0]), original);
+  assert.deepEqual(campProduction(game, world, game.camps[0]), {food:12,wood:8,copper:5}); // 23 productores y un constructor
   game = advanceTurn(advanceTurn(game, world), world);
   assert.equal(game.camps[0].construction.remaining, 1);
   assert.equal(game.camps[1].construction.remaining, 2);
-  assert.deepEqual(campProduction(game, world, game.camps[0]), original);
+  assert.deepEqual(campProduction(game, world, game.camps[0]), {food:12,wood:8,copper:5});
 
   const saved = JSON.parse(saveGame(game));
   saved.camps[0].construction.total = 4;

@@ -56,3 +56,25 @@ test('los exploradores despejan una celda desconocida y vuelven al campamento', 
   assert.equal(visibility(back, world)[target.id], 1);
   assert.equal(back.camps[0].population, 24);
 });
+
+test('la posición usa esfuerzo acumulado y el regreso invierte el mismo recorrido', async () => {
+  const {journeyStep} = await import('./visibility.mjs');
+  const flat = {elevation:0, biome:'Llanura'};
+  const terrain = {cells:[flat,flat,{...flat,river:true}]};
+  const trip = {path:[0,1,2],start:0,due:4,stage:'travel'};
+  assert.equal(journeyStep(terrain,trip,1),1);
+  assert.equal(journeyStep(terrain,{...trip,stage:'return'},3),1);
+  assert.equal(journeyStep(terrain,{...trip,stage:'battle'},0),2);
+  assert.equal(journeyStep(terrain,trip,4),2);
+});
+
+test('el reconocimiento de milicia pierde alcance en bosque y gana altura en montaña', () => {
+  const id = distant;
+  for (const [biome, elevation, radius] of [['Bosque',35,2],['Llanura',10,4],['Montaña',65,6]]) {
+    const cells = [...world.cells];
+    cells[id] = {...cells[id], biome, elevation};
+    const view = visibility({...game,missions:[{key:'attack',stage:'battle',path:[id]}]}, {...world,cells});
+    assert.equal(view[id+radius],2);
+    assert.equal(view[id+radius+1],0);
+  }
+});

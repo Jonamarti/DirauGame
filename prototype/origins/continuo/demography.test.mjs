@@ -52,3 +52,17 @@ test('el gasto de natalidad queda en el libro y el guardado conserva el avance',
     assert.throws(()=>restoreGame(saveGame({...first,camps:[{...first.camps[0],...field}]}),world));
   }
 });
+
+test('los menores consumen y ocupan vivienda sin producir hasta cumplir 16 años', async () => {
+  const {adultPopulation,validateDemography,campFoodNeed} = await import('./demography.mjs');
+  const newborn = run({...village,birthProgress:364999},1);
+  assert.equal(adultPopulation(newborn),20);
+  assert.equal(campFoodNeed(newborn),6);
+  const full = {...newborn,capacity:21};
+  const eve = run(full,16*365-1);
+  assert.equal(adultPopulation(eve),20);
+  assert.equal(adultPopulation(run(eve,1)),21);
+  for (const children of [[0],[5841],[1.5],Array(22).fill(1),'3']) {
+    assert.throws(()=>validateDemography({...full,children}));
+  }
+});

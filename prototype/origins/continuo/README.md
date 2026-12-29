@@ -4,6 +4,8 @@ Campaña experimental de [#115](https://github.com/Jonamarti/DirauGame/issues/11
 
 ## Qué se integra de cada versión
 
+Consulta la [matriz de paridad, evidencias y dependencias](PARIDAD.md).
+
 | Referencia | En la campaña continua | Pendiente |
 | --- | --- | --- |
 | Mundo moderno | Balance por recurso y ámbito, historial, desglose de entradas y salidas | Precios, presupuesto público, instituciones, elecciones y políticas |
@@ -22,7 +24,7 @@ La tribu observa diez celdas a su alrededor. Las zonas desconocidas quedan oscur
 
 1. Con la semilla `dirau-115`, selecciona (158, 26) y funda **Vega**. Avanza hasta cada evento de la agenda. Al viaje le siguen 12 horas de reconocimiento y 24 de obra.
 2. Avanza dos días. En Economía, abre Madera para consultar las cuatro unidades diarias iniciales de Vega y sus movimientos.
-3. Funda **Mina** en (147, 23). El campamento conectado de menor esfuerzo con al menos 16 residentes y provisiones envía ocho personas, doce raciones y diez de madera. La primera expedición de la partida recibe su dotación del exterior.
+3. Funda **Mina** en (147, 23). El campamento conectado de menor esfuerzo con al menos 16 adultos y provisiones envía ocho personas, doce raciones y diez de madera. La primera expedición de la partida recibe su dotación del exterior.
 4. Programa tres raciones diarias de Vega a Mina. Al cierre salen del almacén de Vega. Consulta la carga en tránsito y avanza hasta su llegada. Quitar la ruta cancela las siguientes salidas y deja terminar los viajes en curso.
 
 ## Tiempo y economía
@@ -35,7 +37,9 @@ Los almacenes usan unidades enteras. Las rutas buscan el camino terrestre de men
 
 Cada cierre acumula 40 unidades por residente presente. Al alcanzar 365 000 se registra un nacimiento y se conserva la fracción restante. Equivale a 40 nacimientos anuales por mil habitantes en un año de 365 días. Con al menos dos residentes, alojamiento libre y reservas de dos días, una localidad de 20 personas necesita 457 días para crecer a 21. Una de 40 necesita 229. El progreso se pausa si faltan esas condiciones. Los viajeros con regreso previsto conservan su alojamiento.
 
-En Economía, cada localidad puede financiar la ayuda a la natalidad. Cada 30 días subvencionados se pagan por adelantado tantas raciones como grupos de diez residentes, redondeando hacia arriba. Se respeta la reserva de dos días. El pago aparece en el libro. Cada día de ayuda eleva la tasa a 50 por mil 270 días después. La previsión supone que la población y las condiciones se mantienen. El modelo abstrae las edades, la mortalidad y los hogares individuales.
+En Economía, cada localidad puede financiar la ayuda a la natalidad. Cada 30 días subvencionados se pagan por adelantado tantas raciones como grupos de diez residentes, redondeando hacia arriba. Se respeta la reserva de dos días. El pago aparece en el libro. Cada día de ayuda eleva la tasa a 50 por mil 270 días después. La previsión supone que la población y las condiciones se mantienen. Cada nacimiento añade un menor que come y ocupa vivienda. Tras 5 840 cierres diarios pasa a la población adulta, incluso si la vivienda está llena. Es una edad laboral de 16 años de 365 días elegida para el prototipo. Los residentes iniciales y los de guardados sin edades se consideran adultos. La tasa bruta sigue usando todo el censo presente. Faltan vejez, mortalidad natural y hogares.
+
+Los productores son los adultos presentes menos todas las personas destinadas a estudio y obra, incluida la primera de cada equipo. Los viajeros ya están descontados al partir. La producción se multiplica por productores / 24 y se redondea hacia abajo por recurso.
 
 ## Parcelas y barrios
 
@@ -49,7 +53,7 @@ El núcleo inicial dispone de 24 plazas. Cada obra reserva una parcela y cada co
 | Llanura | 8 | 10 |
 | Valle fluvial | 7 | 9 |
 
-Cada cobertizo requiere un mínimo local de 30 de madera, cada cultivo 40 de alimento y cada taller 45 de cobre. Cada 25 puntos adicionales permiten otro del mismo tipo hasta tres en esa celda. La vivienda puede ocupar todas las parcelas libres. Cuando falta un solar apto, se buscan primero celdas ya ocupadas por la localidad y después celdas contiguas por un lado bajo su control. Se excluyen mar, cauces, centros vecinos, otras localidades y fundaciones en curso. La ubicación se asigna automáticamente. Las rutas pueden cruzar celdas urbanizadas. La ubicación de edificios se guarda por separado de los caminos y los movimientos militares.
+Cada cobertizo requiere un mínimo local de 30 de madera, cada cultivo 40 de alimento y cada taller 45 de cobre. Cada 25 puntos adicionales permiten otro del mismo tipo hasta tres en esa celda. La vivienda puede ocupar todas las parcelas libres. Cuando falta un solar apto, se buscan primero celdas ya ocupadas por la localidad y después celdas contiguas por un lado bajo su control. Se excluyen mar, cauces, centros vecinos, otras localidades y fundaciones en curso. En Construcción, Celda de obra permite elegir cualquier candidato válido antes de contratar. Automática usa el primer candidato. El núcleo vuelve a comprobar terreno, control, reservas y cupos al confirmar. Las rutas pueden cruzar celdas urbanizadas. La ubicación de edificios se guarda por separado de los caminos y los movimientos militares.
 
 Prueba con `dirau-115` en (94, 64). Al construir ocho conjuntos de viviendas sin investigar caminos, el octavo se sitúa en una segunda celda. La población sigue necesitando tiempo para ocupar las plazas libres.
 
@@ -57,7 +61,24 @@ Prueba con `dirau-115` en (94, 64). Al construir ocho conjuntos de viviendas sin
 
 Cada localidad puede mantener una obra. El catálogo muestra los edificios cuya tecnología ya se conoce. Al asignar más personas se acorta el trabajo y se reduce la mano de obra disponible para producir. Las seis tecnologías del grafo tienen fases de experimentación y difusión. El conocimiento adquirido se comparte en toda la campaña.
 
-Las delegaciones viajan, negocian durante 48 horas y regresan. La respuesta se resuelve con las condiciones del momento y la carga vuelve con la delegación. Las comunidades permiten exploración, trueque, alianzas, guerra, incursiones y paz. En Guerra, una incursión directa envía cuatro residentes, deja al menos cuatro en el asentamiento y requiere dos de madera, dos raciones operativas y una ración por cada 24 horas de viaje de ida y vuelta o fracción. No exige cobre ni declaración previa. Las alianzas y treguas impiden el ataque. La guerra comienza y el combate se resuelve al llegar. La agenda permite localizar a los expedicionarios en el mapa real. El informe queda en Guerra. No se dan órdenes tácticas individuales.
+Las delegaciones viajan, negocian durante 48 horas y regresan. La respuesta se resuelve con las condiciones del momento y la carga vuelve con la delegación. Las comunidades permiten exploración, trueque, alianzas, guerra, incursiones y paz. En Guerra, una incursión directa envía cuatro residentes, deja al menos cuatro adultos en el asentamiento y requiere dos de madera, dos raciones operativas y una ración por cada 24 horas de viaje de ida y vuelta o fracción. No exige cobre ni declaración previa. Las alianzas y treguas impiden el ataque. La guerra comienza al llegar y la guardia local entra en combate. La agenda permite localizar a los expedicionarios en el mapa real. El informe queda en Guerra. No se dan órdenes tácticas individuales.
+
+## Incursiones sobre el atlas
+
+Para probarlo con la semilla `dirau-115`, funda Vega en (158, 26), abre Guerra y elige la comunidad de (158, 28). Moviliza la incursión, avanza al siguiente evento y pulsa Localizar incursión. Los indicadores verde y rojo cuentan combatientes disponibles. Puedes esperar, ordenar un asalto para la siguiente ronda o retirarte. La retirada inicia el viaje de vuelta y mantiene la guerra. El botín entra en el almacén al regreso.
+
+- El reloj de la interfaz se detiene al contacto y al cierre de cada ronda, incluso al saltar 30 días. El motor sin interfaz permite resolver todo el intervalo solicitado.
+- La marcha y la exploración usan el esfuerzo acumulado de la ruta logística. La duración de cada tramo es proporcional a su coste. Cambiar entre cauce y tierra añade dos puntos. La carga, las misiones y la cámara usan la misma posición. La milicia observa un radio de cuatro celdas, dos en bosque y seis desde altura 60. Es un radio local, sin oclusión por rayos.
+- La guardia inicial es 6 más la parte entera de la altura dividida entre 15. No se recupera ni hostiga a distancia durante el encuentro. La defensa suma un punto por cobertura de bosque o montaña, otro al subir 12 o más en el último paso y otro si se entra desde un río.
+- Hay hasta tres rondas de seis horas. Presión propia = 2 × efectivos + herramientas (1) + metalurgia (2) + parte entera de moral / 20. Defensa = guardia + terreno + parte entera de moral rival / 20. Un asalto por encuentro suma dos de presión y cuesta 18 de moral adicional. El margen es presión menos defensa.
+- La moral inicial es 80 y 65. Cada ronda se pierden 9 y 8 respectivamente, más cuatro por punto de margen adverso. Margen ≤ 0 causa una herida propia y ≥ 0 una rival. Con margen ≤ −6 o ≥ 5 hay además una muerte en el bando perjudicado, sin superar sus efectivos. Se resuelve simultáneamente. Con moral propia ≤ 25 o sin efectivos se vuelve, incluso en empate. Si la rival cae a 20 o pierde su guardia, se cargan hasta cuatro raciones. Los heridos dejan de combatir y se reincorporan al regresar. La guardia es agregada y el hostigamiento entre encuentros sigue siendo abstracto.
+- La partida guarda los plazos, la orden de asalto y el estado de cada encuentro. La carga reproduce las rondas desde el estado inicial y rechaza resultados incoherentes.
+
+### Escala y siguiente ampliación
+
+La unidad actual es una expedición y el encuentro ocupa una celda. La ruta usa coordenadas fraccionarias entre centros. Dibujar más cerca no crea recursos, parcelas ni soldados adicionales. Sólo las misiones activas tienen plazos. La búsqueda de ruta conserva hasta 128 trayectos por mundo.
+
+Posponer la subdivisión hasta tener maniobras dentro de una celda. Para ese paso, generar bajo demanda coordenadas locales (celda, u, v) desde semilla e identificador, asociar vados y puentes a la arista compartida y mantener población e inventarios en la localidad. Guardar sólo cambios persistentes y fuerzas activas. Separar las huellas de edificios de la transitabilidad permitirá que caminos y unidades atraviesen barrios. Una muralla sí deberá modificar las aristas de acceso.
 
 ## Qué se genera
 
@@ -71,6 +92,7 @@ Los vecinos se muestran en malva y compiten por las mismas celdas. La fórmula e
 
 ## Comprobaciones desde la raíz
 
-- `node --test prototype/origins/continuo/*.test.mjs` para generación y simulación.
+- `node prototype/origins/continuo/campaign-stress.mjs` ejecuta 730 días con 1, 8 y 24 localidades abastecidas, hasta nueve incursiones y recarga al año. El escenario a capacidad completa aísla los costes del calendario y no prueba el equilibrio de subsistencia.
+- `node --test --test-isolation=none prototype/origins/continuo/*.test.mjs` para generación y simulación.
 - `node --test ci/preview.test.mjs` para el paquete y la regresión del repositorio.
 - `node prototype/origins/continuo/browser.mjs` con Playwright y Chromium disponibles. Se pueden indicar las rutas del módulo ESM y el ejecutable mediante `PLAYWRIGHT_MODULE` y `CHROMIUM_EXECUTABLE`.

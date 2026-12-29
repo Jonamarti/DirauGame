@@ -94,9 +94,12 @@ export function mountTimebar(root, step) {
       return false;
     }
     const before = now(game);
+    // Keep decision points reachable even during a month-long skip.
+    const battleDue = Math.min(Infinity, ...(game.missions ?? [])
+      .filter(m => m.key === 'attack' && m.stage !== 'return').map(m => m.due));
     let next;
     try {
-      next = step(hours);
+      next = step(Math.min(hours, battleDue - before));
     } catch (error) {
       pause();
       throw error;
@@ -106,7 +109,7 @@ export function mountTimebar(root, step) {
       return false;
     }
     if (game !== next) render(next);
-    if (hasShortage(next)) {
+    if (now(next) >= battleDue || hasShortage(next)) {
       pause();
       return false;
     }

@@ -1,3 +1,5 @@
+import { adultPopulation } from './demography.mjs';
+
 const regionsWithNeighbors = new Set([1, 2, 4, 5, 8, 14, 16, 19, 24]);
 const statusNames = { neutral: 'Neutral', allied: 'Aliada', war: 'En guerra', truce: 'Tregua' };
 const stockNames = { food: 'alimento', wood: 'madera', copper: 'cobre' };
@@ -49,12 +51,98 @@ function initialRelation(community) {
 function campPower(game, camp) {
   const preparation = Number(game.tech?.includes('tools') ?? false)
     + 2 * Number(game.tech?.includes('copperwork') ?? false);
-  return Math.floor((camp.population ?? 24) / 3) + Math.min(3, camp.stock.copper)
+  return Math.floor(adultPopulation(camp) / 3) + Math.min(3, camp.stock.copper)
     + preparation - Math.min(4, camp.shortage ?? 0);
 }
 
 export const raidPeople = 4;
 const raidSupplies = { food: 2, wood: 2 };
+export const raidRounds = 3;
+export const raidRoundHours = 6;
+
+// Terrain points are an abstract scenario input computed from the actual approach.
+export function raidTerrain(world, to, approach) {
+  const cell = world.cells[to];
+  const entry = world.cells[approach];
+  const cover = Number(cell.biome === 'Bosque' || cell.biome === 'Montaña');
+  const ascent = Number(cell.elevation - entry.elevation >= 12);
+  return cover + ascent + Number(entry.river);
+}
+
+export function initialBattle(guard, terrain, preparation) {
+  return {
+    round: 0, chargeRound: null, morale: 80, enemyMorale: 65, terrain, preparation,
+    initialGuard: guard, enemyGuard: guard, fallen: 0, wounded: 0,
+    enemyFallen: 0, enemyWounded: 0, margin: null, outcome: null,
+  };
+}
+
+export function raidRound(battle) {
+  if (battle.outcome) throw new Error('El encuentro ya terminó.');
+  const available = raidPeople - battle.fallen - battle.wounded;
+  const charging = battle.chargeRound === battle.round + 1;
+  const pressure = (charging ? 2 : 0) + available * 2 + battle.preparation + Math.floor(battle.morale / 20);
+  const defense = battle.enemyGuard + battle.terrain + Math.floor(battle.enemyMorale / 20);
+  const margin = pressure - defense;
+  // Both sides use their state before the round. Wounds reduce availability,
+  // while only fatalities reduce the number of people who can return.
+  const fallen = Number(available > 0 && margin <= -6);
+  const wounded = Number(available > fallen && margin < 1);
+  const enemyFallen = Number(battle.enemyGuard > 0 && margin >= 5);
+  const enemyWounded = Math.min(battle.enemyGuard - enemyFallen, margin >= 0 ? 1 : 0);
+  const morale = Math.max(0, battle.morale - 9 - (charging ? 18 : 0) - Math.max(0, -margin) * 4);
+  const enemyMorale = Math.max(0, battle.enemyMorale - 8 - Math.max(0, margin) * 4);
+  const round = battle.round + 1;
+  const enemyGuard = battle.enemyGuard - enemyFallen - enemyWounded;
+  // If both sides lose the ability to continue, the expedition withdraws.
+  const outcome = morale <= 25 || available === fallen + wounded ? 'retreat'
+    : enemyMorale <= 20 || enemyGuard === 0 ? 'victory' : round === raidRounds ? 'resisted' : null;
+  return { ...battle, round, morale, enemyMorale, enemyGuard,
+    fallen: battle.fallen + fallen, wounded: battle.wounded + wounded,
+    enemyFallen: battle.enemyFallen + enemyFallen, enemyWounded: battle.enemyWounded + enemyWounded, margin, outcome };
+}
+
+export function beginRaid(game, world, campId, neighborId, approach) {
+  const camp = game.camps.find(entry => entry.id === campId);
+  const community = atlas(world).find(entry => entry.id === neighborId);
+  if (!camp || !community || game.camps.some(entry => entry.id === neighborId)) throw new Error('Elige un campamento y una comunidad vecina.');
+  const previous = game.politics?.[neighborId];
+  const action = dispatches(game, world, camp, community, previous).find(entry => entry.key === 'attack');
+  if (action.reason) throw new Error(action.reason);
+  const relation = { ...(previous ?? initialRelation(community)), acted: game.turn };
+  if (relation.stance !== 'war') {
+    Object.assign(relation, { stance: 'war', trust: 0, target: campId, defenses: 0, warStart: game.turn });
+    game = { ...game, events: politicalEvent(game, `La incursión de ${camp.name} inició una guerra con ${community.name}.`) };
+  }
+  const preparation = Number(game.tech?.includes('tools') ?? false) + 2 * Number(game.tech?.includes('copperwork') ?? false);
+  return {
+    game: { ...game, politics: { ...game.politics, [neighborId]: relation } },
+    battle: initialBattle(relation.guard, raidTerrain(world, neighborId, approach), preparation),
+  };
+}
+
+export function finishRaid(game, world, campId, neighborId, battle) {
+  const camp = game.camps.find(entry => entry.id === campId);
+  const community = atlas(world).find(entry => entry.id === neighborId);
+  const current = game.politics[neighborId];
+  const loot = battle.outcome === 'victory' ? Math.min(4, current.stock.food) : 0;
+  const relation = {
+    ...current, guard: battle.enemyGuard,
+    strain: Math.min(6, current.strain + (battle.outcome === 'victory' ? 2 : Number(battle.enemyWounded > 0))),
+    stock: { ...current.stock, food: current.stock.food - loot },
+  };
+  const result = battle.outcome === 'victory'
+    ? `obtuvo ${loot} de alimento tras ceder ${battle.enemyGuard === 0 ? 'la guardia' : 'la moral rival'}`
+    : battle.outcome === 'withdrawn' ? 'se retiró por orden del campamento'
+      : battle.outcome === 'retreat' ? `se retiró por ${battle.morale <= 25 ? 'baja moral' : 'falta de efectivos disponibles'}`
+        : 'terminó al agotar las rondas con la defensa vecina todavía activa';
+  const event = `La incursión de ${camp.name} contra ${community.name} ${result}. ${battle.fallen} fallecidos y ${battle.wounded} heridos en la expedición.`;
+  relation.lastRaid = { turn: game.turn, message: event };
+  return {
+    game: { ...game, politics: { ...game.politics, [neighborId]: relation }, events: politicalEvent(game, event) },
+    loot,
+  };
+}
 
 function tradeTerms(community, relation) {
   const sold = community.exports === 'food' ? 'wood' : 'food';
@@ -70,6 +158,8 @@ function dispatches(game, world, camp, community, relation) {
   const distance = origin && Math.hypot(origin.x - destination.x, origin.y - destination.y);
   const access = !origin ? 'Elige un campamento.' : distance > 95 ? 'El campamento queda fuera de alcance (95 celdas).' : '';
   const used = relation?.acted === game.turn ? 'Ya hubo un intercambio o una movilización este día.' : '';
+  const battle = game.missions?.some(mission => mission.to === community.id && mission.stage === 'battle')
+    ? 'Hay una incursión en curso.' : '';
   const known = relation ? '' : 'Explora primero la comunidad.';
   const peaceful = !relation || relation.stance === 'war' ? 'Hace falta una relación pacífica.' : '';
   const war = relation?.stance === 'war' ? '' : 'Hace falta una guerra activa.';
@@ -82,7 +172,7 @@ function dispatches(game, world, camp, community, relation) {
     explore: {food:1}, pact:{food:3}, leave:{}, trade:{[trade.sold]:trade.paid},
     declare:{food:4,wood:2}, attack:raidSupplies, defend:{wood:3}, peace:{food:3},
   };
-  const action = (key, name, cost, reason) => ({key, name, cost, supplies:supplies[key], reason:access || reason});
+  const action = (key, name, cost, reason) => ({key, name, cost, supplies:supplies[key], reason:access || battle || reason});
   return [
     action('explore', 'Explorar y establecer contacto', '1 alimento', relation ? 'Ya hay contacto.' : !enough(1, 0, 0) ? 'Falta alimento.' : ''),
     action('pact', 'Acordar una alianza', '3 alimento · requiere dos intercambios', known || peaceful ||
@@ -131,7 +221,7 @@ function politicalEvent(game, message) {
   return [message, ...game.events].slice(0, 24);
 }
 
-export function interact(game, world, campId, neighborId, key, expeditionPeople) {
+export function interact(game, world, campId, neighborId, key) {
   const camp = game.camps.find(entry => entry.id === campId);
   const community = atlas(world).find(entry => entry.id === neighborId);
   if (!camp || !community || game.camps.some(entry => entry.id === neighborId)) throw new Error('Elige un campamento y una comunidad vecina.');
@@ -139,14 +229,7 @@ export function interact(game, world, campId, neighborId, key, expeditionPeople)
   const action = dispatches(game, world, camp, community, current).find(entry => entry.key === key);
   if (!action) throw new Error('Acción política desconocida.');
   if (action.reason) throw new Error(action.reason);
-  if (key === 'attack') {
-    if (expeditionPeople === undefined && (camp.population ?? 24) < action.needs.people + action.needs.remaining) {
-      throw new Error('Faltan residentes disponibles para una incursión.');
-    }
-    if (camp.stock.food < raidSupplies.food || camp.stock.wood < raidSupplies.wood) {
-      throw new Error('Faltan los suministros operativos de la incursión.');
-    }
-  }
+  if (key === 'attack') throw new Error('Las incursiones requieren una expedición en el mapa.');
 
   const relation = current ? { ...current, stock: { ...current.stock } } : initialRelation(community);
   const stock = { ...camp.stock };
@@ -184,29 +267,6 @@ export function interact(game, world, campId, neighborId, key, expeditionPeople)
       Object.assign(relation, { stance: 'war', trust: 0, target: campId, defenses: 0, warStart: game.turn });
       event = `${camp.name} declaró la guerra a ${community.name}. Se suspendieron los intercambios.`;
       break;
-    case 'attack': {
-      stock.food -= raidSupplies.food;
-      stock.wood -= raidSupplies.wood;
-      const newWar = relation.stance !== 'war';
-      if (newWar) Object.assign(relation, { stance: 'war', trust: 0, target: campId, defenses: 0, warStart: game.turn });
-      const power = expeditionPeople === undefined ? campPower(game, camp)
-        : 1 + expeditionPeople * 2 + Number(game.tech?.includes('tools') ?? false) + 2 * Number(game.tech?.includes('copperwork') ?? false);
-      relation.acted = game.turn;
-      if (power >= relation.guard + 3) {
-        const seized = Math.min(4, relation.stock.food);
-        relation.stock.food -= seized;
-        stock.food += seized;
-        relation.guard = Math.max(0, relation.guard - 2);
-        relation.strain = Math.min(6, relation.strain + 2);
-        event = `${camp.name} venció en la incursión contra ${community.name}. Capturó ${seized} de alimento.`;
-      } else {
-        relation.guard = Math.max(0, relation.guard - 1);
-        event = `${community.name} resistió la incursión de ${camp.name}. Se agotaron los suministros operativos.`;
-      }
-      if (newWar) event = `La incursión de ${camp.name} inició una guerra. ${event}`;
-      relation.lastRaid = { turn:game.turn, message:event };
-      break;
-    }
     case 'defend':
       stock.wood -= 3;
       relation.defenses++;
@@ -239,7 +299,8 @@ export function advancePolitics(game, world) {
     const peaceful = relation.stance !== 'war';
     const recovery = peaceful ? 2 : 1;
     relation.strain = Math.max(0, relation.strain - recovery);
-    if (peaceful || game.turn % 3 === 0) relation.guard = Math.min(community.guard, relation.guard + 1);
+    const engaged = game.missions?.some(mission => mission.to === community.id && mission.stage === 'battle');
+    if (!engaged && (peaceful || game.turn % 3 === 0)) relation.guard = Math.min(community.guard, relation.guard + 1);
     for (const [good, output] of Object.entries(community.output)) {
       const produced = Math.max(0, output - Math.ceil(relation.strain / 2));
       relation.stock[good] += Math.min(produced, Math.max(0, 40 - relation.stock[good]));
@@ -248,7 +309,7 @@ export function advancePolitics(game, world) {
       Object.assign(relation, { stance: 'neutral', truceUntil: 0, defenses: 0 });
       events.push(`Concluyó la tregua con ${community.name}.`);
     }
-    if (relation.stance === 'war' && (game.turn - relation.warStart) % 2 === 0) {
+    if (!engaged && relation.stance === 'war' && (game.turn - relation.warStart) % 2 === 0) {
       const camp = camps.get(relation.target);
       const expense = Math.min(2, relation.stock.food);
       relation.stock.food -= expense;

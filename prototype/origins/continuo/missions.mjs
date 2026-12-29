@@ -2,7 +2,11 @@ import { tribalOrigin, rememberExploration } from './visibility.mjs';
 import { transportPath } from './game.mjs';
 import { INITIAL_POPULATION, urbanOwner } from './development.mjs';
 import { addMovement, appendLedger, recordChanges } from './ledger.mjs';
-import { interact, isNeighborCell, neighbors, raidPeople } from './politics.mjs';
+import { adultPopulation, workOccupants } from './demography.mjs';
+import {
+  beginRaid, finishRaid, initialBattle, interact, isNeighborCell, neighbors,
+  raidPeople, raidRound, raidRoundHours, raidRounds, raidTerrain,
+} from './politics.mjs';
 
 const goods = ['food', 'wood', 'copper'];
 const cargo = (food = 0, wood = 0, copper = 0) => ({ food, wood, copper });
@@ -19,7 +23,9 @@ const talksHours = 48;
 const externalKit = cargo(12, 10);
 const tripHours = (game, effort) => 2 + Math.ceil(effort / (game.tech?.includes('roads') ? 8 : 6));
 const pathCache = new WeakMap();
-const raidMission = mission => mission?.kind === 'contact' && mission.key === 'attack' && mission.people === raidPeople;
+const raidMission = mission => mission?.kind === 'contact' && mission.key === 'attack';
+
+
 
 function journeyBetween(world, from, to) {
   if (!pathCache.has(world)) pathCache.set(world, new Map());
@@ -75,7 +81,7 @@ function foundationPlan(game, world, id) {
   }
   let best;
   for (const camp of game.camps) {
-    if (camp.population < 16 || !has(camp, externalKit)) continue;
+    if (adultPopulation(camp) < expansionPeople + Math.max(expansionPeople, workOccupants(game, camp)) || !has(camp, externalKit)) continue;
     const journey = journeyBetween(world, camp.id, id);
     if (!journey) continue;
     if (!best || journey.effort < best.journey.effort || (journey.effort === best.journey.effort && camp.id < best.from)) {
@@ -84,7 +90,7 @@ function foundationPlan(game, world, id) {
         reason: '', journey, travel, from: camp.id, people: expansionPeople };
     }
   }
-  return best ?? { cost, reason: 'Hace falta un campamento conectado con al menos 16 residentes, 12 alimento y 10 madera.' };
+  return best ?? { cost, reason: 'Hace falta un campamento conectado con 16 adultos disponibles como mínimo, 12 alimento y 10 madera.' };
 }
 
 export function foundationQuote(game, world, id) {
@@ -124,21 +130,20 @@ function contactPlan(game, world, campId, neighborId, key) {
   const travel = tripHours(game, journey.effort);
   const actionCargo = stockWith(cargo(), action.supplies ?? {});
   const negotiation = key === 'attack' ? 0 : talksHours;
-  const duration = travel * 2 + negotiation;
-  const rations = Math.ceil(duration / 24);
+  const travelAndTalks = travel * 2 + negotiation;
+  const duration = travelAndTalks + (key === 'attack' ? raidRounds * raidRoundHours : 0);
+  const rations = Math.ceil(travelAndTalks / 24);
   const payment = stockWith(actionCargo, { food: rations });
   const people = action.needs?.people ?? 2;
   const remaining = action.needs?.remaining ?? 2;
-  const builders = camp.construction ? camp.construction.people ?? 1 : 0;
-  const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
-  const requiredPopulation = people + Math.max(remaining, builders + researchers);
-  const missing = { people: Math.max(0, requiredPopulation - camp.population) };
+  const requiredPopulation = people + Math.max(remaining, workOccupants(game, camp));
+  const missing = { people: Math.max(0, requiredPopulation - adultPopulation(camp)) };
   for (const good of goods) missing[good] = Math.max(0, payment[good] - camp.stock[good]);
-  const labels = { people: 'residentes disponibles', food: 'alimento', wood: 'madera', copper: 'cobre' };
+  const labels = { people: 'adultos disponibles', food: 'alimento', wood: 'madera', copper: 'cobre' };
   const shortages = Object.entries(missing).filter(([, amount]) => amount > 0).map(([field, amount]) => `${amount} ${labels[field]}`);
   const reason = [action.reason, shortages.length ? `Faltan ${shortages.join(', ')}.` : ''].filter(Boolean).join(' ');
   const requirements = { people, remaining, ...payment, travelFood: rations, operationFood: actionCargo.food };
-  const itinerary = key === 'attack' ? `${travel} h de ida y ${travel} h de regreso` : `${duration} h, incluidas 48 h de negociación`;
+  const itinerary = key === 'attack' ? `${travel} h de ida, hasta ${raidRounds * raidRoundHours} h de encuentro y ${travel} h de regreso` : `${duration} h, incluidas 48 h de negociación`;
   const cost = key === 'attack'
     ? `${people} residentes salen y al menos ${remaining} permanecen · ${payment.food} alimento (${rations} de viaje y ${actionCargo.food} operativos), ${payment.wood} madera y ${payment.copper} cobre · ${itinerary}.`
     : `${people} residentes · ${payment.food} alimento, ${payment.wood} madera y ${payment.copper} cobre · ${itinerary}.`;
@@ -173,7 +178,7 @@ function scoutPlan(game, world, id) {
   if (pending(game).some(mission => mission.kind === 'scout' && mission.to === id)) throw new Error('Ya hay exploradores en camino.');
   let best;
   for (const camp of game.camps) {
-    if (camp.population < 4) continue;
+    if (adultPopulation(camp) < 2 + Math.max(2, workOccupants(game, camp))) continue;
     const journey = journeyBetween(world, camp.id, id);
     if (!journey) continue;
     const travel = tripHours(game, journey.effort);
@@ -228,7 +233,7 @@ function respond(game, world, mission) {
   const expedition = { ...original, population: original.population + mission.people, stock: { ...mission.cargo } };
   const probe = { ...game, camps: game.camps.map(camp => camp.id === original.id ? expedition : camp) };
   try {
-    const resolved = interact(probe, world, mission.from, mission.to, mission.key, raidMission(mission) ? mission.people : undefined);
+    const resolved = interact(probe, world, mission.from, mission.to, mission.key);
     const outcome = resolved.camps.find(camp => camp.id === original.id).stock;
     let response = { ...game, politics: resolved.politics, events: resolved.events };
     if (mission.key === 'trade') {
@@ -242,10 +247,50 @@ function respond(game, world, mission) {
       response = appendLedger(response, entries);
     }
     return nextStage(response, { ...mission, traded: mission.key === 'trade' }, 'return', mission.travel,
-      raidMission(mission) ? 'se resolvió la incursión. Regresa el grupo.' : 'respuesta recibida. Regresa la delegación.', outcome);
+      'respuesta recibida. Regresa la delegación.', outcome);
   } catch (error) {
     return nextStage(game, mission, 'return', mission.travel, `la acción no pudo completarse. ${error.message} Regresa la delegación.`);
   }
+}
+
+function arriveRaid(game, world, mission) {
+  try {
+    const contact = beginRaid(game, world, mission.from, mission.to, mission.path.at(-2));
+    return nextStage(contact.game, { ...mission, battle: contact.battle,
+      complete: mission.due + raidRounds * raidRoundHours + mission.travel },
+    'battle', raidRoundHours, 'la expedición entró en contacto. Empieza el encuentro.', cargo());
+  } catch (error) {
+    return nextStage(game, mission, 'return', mission.travel, `la incursión se canceló. ${error.message} Regresa la expedición.`);
+  }
+}
+
+function closeRaid(game, world, mission, message) {
+  const result = finishRaid(game, world, mission.from, mission.to, mission.battle);
+  return nextStage(result.game, mission, 'return', mission.travel, message, cargo(result.loot));
+}
+
+function resolveRaidRound(game, world, mission) {
+  const battle = raidRound(mission.battle);
+  const updated = { ...mission, battle, people: raidPeople - battle.fallen };
+  const message = `Ronda ${battle.round}. Diferencia de presión ${battle.margin}, terreno ${battle.terrain}, guardia vecina ${battle.enemyGuard}. Moral ${battle.morale}/100, rival ${battle.enemyMorale}/100. ${battle.fallen} fallecidos y ${battle.wounded} heridos en total.`;
+  if (battle.outcome) return closeRaid(game, world, updated, `${message} Regresa la expedición.`);
+  return nextStage(game, updated, 'battle', raidRoundHours, message);
+}
+
+export function orderCharge(game, to) {
+  const mission = pending(game).find(m => m.to === to && m.stage === 'battle' && raidMission(m));
+  if (!mission || mission.due <= now(game)) throw new Error('No hay combate activo.');
+  if (mission.battle.chargeRound !== null) throw new Error('Ya se ordenó un asalto en este combate.');
+  const battle = {...mission.battle, chargeRound: mission.battle.round + 1};
+  return {...game, missions: game.missions.map(m => m === mission ? {...m, battle} : m)};
+}
+
+export function retreatRaid(game, world, to) {
+  const mission = pending(game).find(entry => entry.to === to && entry.stage === 'battle' && raidMission(entry));
+  if (!mission || mission.due <= now(game)) throw new Error('No hay un encuentro activo del que retirarse.');
+  const state = { ...game, missions: pending(game).filter(entry => entry !== mission) };
+  return closeRaid(state, world, { ...mission, due: now(game), battle: { ...mission.battle, outcome: 'withdrawn' } },
+    'retirada ordenada. Regresa la expedición.');
 }
 
 export function resolveMissions(game, world) {
@@ -259,7 +304,7 @@ export function resolveMissions(game, world) {
       case 'travel':
         if (mission.kind === 'foundation') state = nextStage(state, mission, 'survey', surveyHours, 'llegó la expedición. Empieza el reconocimiento.');
         else if (mission.kind === 'scout') state = nextStage(state, mission, 'return', mission.travel, 'exploración realizada. La partida regresa.');
-        else if (raidMission(mission)) state = respond(state, world, mission);
+        else if (raidMission(mission)) state = arriveRaid(state, world, mission);
         else state = nextStage(state, mission, 'talks', talksHours, 'llegó la delegación. La comunidad responderá en 48 h.');
         break;
       case 'survey':
@@ -267,6 +312,9 @@ export function resolveMissions(game, world) {
         break;
       case 'work':
         state = finishFoundation(state, world, mission);
+        break;
+      case 'battle':
+        state = resolveRaidRound(state, world, mission);
         break;
       case 'talks':
         state = respond(state, world, mission);
@@ -285,24 +333,26 @@ export function restoreMissions(raw, game, world) {
   if (raw === undefined) return [];
   const valid = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
   const land = id => Number.isInteger(id) && world.cells[id]?.region >= 0;
-  const stages = { foundation: ['travel', 'survey', 'work', 'return'], contact: ['travel', 'talks', 'return'], scout: ['travel', 'return'] };
+  const stages = { foundation: ['travel', 'survey', 'work', 'return'], contact: ['travel', 'talks', 'battle', 'return'], scout: ['travel', 'return'] };
   const seen = new Set();
   if (!Array.isArray(raw)) throw new Error('Las misiones guardadas no son válidas.');
   for (const mission of raw) {
     const absent = mission?.from === null;
     const camp = game.camps.find(entry => entry.id === mission?.from);
     const duration = mission?.stage === 'survey' ? surveyHours : mission?.stage === 'work' ? workHours
-      : mission?.stage === 'talks' ? talksHours : mission?.travel;
+      : mission?.stage === 'talks' ? talksHours : mission?.stage === 'battle' ? raidRoundHours : mission?.travel;
     const future = mission?.stage === 'travel' ? mission.kind === 'contact' && !raidMission(mission) ? talksHours + mission.travel
-      : mission.kind === 'scout' || raidMission(mission) ? mission.travel : surveyHours + workHours
-      : mission?.stage === 'survey' ? workHours : mission?.stage === 'talks' ? mission.travel : 0;
+      : raidMission(mission) ? mission.travel + raidRoundHours * raidRounds : mission.kind === 'scout' ? mission.travel : surveyHours + workHours
+      : mission?.stage === 'battle' ? mission.travel + raidRoundHours * (raidRounds - 1 - mission.battle?.round)
+        : mission?.stage === 'survey' ? workHours : mission?.stage === 'talks' ? mission.travel : 0;
+    const legacyRaid = raidMission(mission) && mission.stage === 'travel' && mission.complete === mission.due + mission.travel;
     if (!mission || !Object.hasOwn(stages, mission.kind) || !stages[mission.kind].includes(mission.stage)
       || !land(mission.to) || (absent ? mission.kind !== 'foundation' || mission.stage === 'return' : !camp)
-      || (raidMission(mission) ? mission.stage === 'talks' : mission.people !== (mission.kind !== 'foundation' ? 2 : absent ? INITIAL_POPULATION : expansionPeople))
+      || (raidMission(mission) ? mission.stage === 'talks' || !valid(mission.people, 1, raidPeople) : mission.stage === 'battle' || mission.people !== (mission.kind !== 'foundation' ? 2 : absent ? INITIAL_POPULATION : expansionPeople))
       || !valid(mission.travel, 2, 1_000_000) || !valid(mission.start, 0, now(game))
       || mission.due !== mission.start + duration || mission.due <= now(game)
       || !valid(mission.complete, 0, 1_000_000_000)
-      || mission.complete !== mission.due + future
+      || (!legacyRaid && mission.complete !== mission.due + future)
       || typeof mission.title !== 'string' || !mission.title.trim() || mission.title.length > 200
       || (mission.traded !== undefined && (typeof mission.traded !== 'boolean' || mission.stage !== 'return' || mission.kind !== 'contact'))
       || !goods.every(good => valid(mission.cargo?.[good], 0, 30))
@@ -311,12 +361,40 @@ export function restoreMissions(raw, game, world) {
       || mission.path.some((id, i) => !land(id) || (i > 0 && Math.abs(world.cells[id].x - world.cells[mission.path[i - 1]].x)
         + Math.abs(world.cells[id].y - world.cells[mission.path[i - 1]].y) !== 1))
       || seen.has(`${mission.kind}:${mission.to}`)
-      || (mission.kind === 'contact' ? !isNeighborCell(world, mission.to) || !['explore', 'pact', 'leave', 'trade', 'declare', 'attack', 'defend', 'peace'].includes(mission.key)
+      || (mission.kind === 'contact' ? mission.from === mission.to || !isNeighborCell(world, mission.to) || !['explore', 'pact', 'leave', 'trade', 'declare', 'attack', 'defend', 'peace'].includes(mission.key)
         : mission.kind === 'scout' ? goods.some(good => mission.cargo[good] !== 0)
           : mission.cargo.wood !== 10 || mission.cargo.copper !== 0 || mission.cargo.food !== foundationFood(mission.from, mission.travel))) {
       throw new Error('Las misiones guardadas no son válidas.');
     }
+    if (!validRaidSave(mission, game, world, valid)) throw new Error('Las misiones guardadas no son válidas.');
     seen.add(`${mission.kind}:${mission.to}`);
   }
-  return raw;
+  return raw.map(mission => raidMission(mission) && mission.stage === 'travel' && mission.complete === mission.due + mission.travel
+    ? { ...mission, complete: mission.complete + raidRoundHours * raidRounds } : mission);
+}
+
+function validRaidSave(mission, game, world, valid) {
+  const { battle, stage, people, cargo: carried } = mission;
+  if (!raidMission(mission)) return battle === undefined;
+  if (stage === 'travel' || battle === undefined) {
+    const fullKit = carried.food === 2 && carried.wood === 2 && carried.copper === 0;
+    const formerReturn = stage === 'return' && valid(carried.food, 0, 4) && carried.wood === 0 && carried.copper === 0;
+    return battle === undefined && people === raidPeople && (stage === 'travel' ? fullKit : fullKit || formerReturn)
+      && stage !== 'battle';
+  }
+  if (!battle || !valid(battle.round, 0, raidRounds) || !valid(battle.initialGuard, 0, 12) || !valid(battle.preparation, 0, 3)
+    || battle.terrain !== raidTerrain(world, mission.to, mission.path.at(-2))
+    || people !== raidPeople - battle.fallen || carried.wood !== 0 || carried.copper !== 0
+    || !valid(carried.food, 0, battle.outcome === 'victory' ? 4 : 0)) return false;
+  let expected = initialBattle(battle.initialGuard, battle.terrain, battle.preparation);
+  if (battle.chargeRound !== null && !valid(battle.chargeRound, 1, Math.min(raidRounds, battle.round + 1))) return false;
+  expected.chargeRound = battle.chargeRound;
+  for (let round = 0; round < battle.round; round++) {
+    if (expected.outcome) return false;
+    expected = raidRound(expected);
+  }
+  if (!expected.outcome && stage === 'return') expected.outcome = 'withdrawn';
+  if (!Object.entries(expected).every(([key, value]) => battle[key] === value)) return false;
+  const relation = game.politics?.[mission.to];
+  return stage === 'return' || (!battle.outcome && relation?.stance === 'war' && relation.guard === battle.initialGuard);
 }

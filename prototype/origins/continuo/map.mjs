@@ -1,3 +1,5 @@
+import {journeyStep} from './visibility.mjs';
+
 const palette = {
   'Valle fluvial': [167, 162, 108],
   Bosque: [100, 133, 100],
@@ -420,16 +422,14 @@ export function createMap(canvas, onSelect) {
 
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     labels.length = 0;
+    const battles = [];
     for (const mission of missions) {
       const points = mission.path.map(id => terrain.cellById.get(id)).filter(Boolean);
       if (!points.length) continue;
-      const progress = clamp((hour - mission.start) / Math.max(1, mission.due - mission.start), 0, 1);
-      const position = mission.stage === 'travel' ? progress : mission.stage === 'return' ? 1 - progress : 1;
-      const step = position * (points.length - 1);
-      const from = points[Math.floor(step)];
-      const to = points[Math.ceil(step)];
-      const px = x + (mix(from.x, to.x, step % 1) + 0.5) * scale;
-      const py = y + (mix(from.y, to.y, step % 1) + 0.5) * scale;
+      const location = missionLocation(mission);
+      if (!location) continue;
+      const px = x + (location.x + 0.5) * scale;
+      const py = y + (location.y + 0.5) * scale;
       ctx.beginPath();
       let linked = false;
       for (const cell of points) {
@@ -448,6 +448,10 @@ export function createMap(canvas, onSelect) {
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.setLineDash([]);
+      if (mission.stage === 'battle') {
+        battles.push({mission, x:px, y:py});
+        continue;
+      }
       ctx.beginPath();
       ctx.moveTo(px, py - 7);
       ctx.lineTo(px + 7, py);
@@ -542,6 +546,10 @@ export function createMap(canvas, onSelect) {
       const offset = selectedNeighbor ? selectionRadius + 12 : 16;
       if (text && (selectedNeighbor || scale > 3)) label(text, px, py - offset, size, 'neighbor', color);
     }
+    for (const {mission, x, y} of battles) {
+      const labelOffset = mission.to === selectedId ? Math.max(22, selectionRadius + 12) : 22;
+      drawBattle(mission, x, y, labelOffset);
+    }
     const size = clamp(width * 0.017 + Math.log2(camera.zoom) * 1.5, 9.5, 16);
     for (const region of world.regions) {
       if (!known(Math.round(region.y) * world.width + Math.round(region.x))) continue;
@@ -551,6 +559,37 @@ export function createMap(canvas, onSelect) {
 
   function known(id) {
     return !visibility || visibility[id] > 0;
+  }
+
+  function missionLocation(mission) {
+    const step = journeyStep(world, mission, hour);
+    const from = terrain.cellById.get(mission.path[Math.floor(step)]);
+    const to = terrain.cellById.get(mission.path[Math.ceil(step)]);
+    if (!from || !to) return null;
+    return {x:mix(from.x, to.x, step % 1), y:mix(from.y, to.y, step % 1)};
+  }
+
+  function drawBattle(mission, x, y, labelOffset) {
+    const forces = [
+      {x:x-15, color:'#24513d', count:mission.people-mission.battle.wounded, radius:6},
+      {x:x+15, color:'#853e31', count:mission.battle.enemyGuard, radius:1},
+    ];
+    ctx.font = '700 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const force of forces) {
+      ctx.beginPath();
+      ctx.roundRect(force.x-11, y-10, 22, 20, force.radius);
+      ctx.fillStyle = force.color;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#fff2d6';
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(force.count), force.x, y);
+    }
+    labels.push([x-27, y-11, x+27, y+11]);
+    label('Combate', x, y+labelOffset, 11, 'battle');
   }
 
   function drawBuildings(scale) {
@@ -851,12 +890,11 @@ export function createMap(canvas, onSelect) {
       if (region) center(region, 2.15);
     },
     focusMission(mission) {
-      const t = clamp((hour-mission.start)/(mission.due-mission.start),0,1);
-      const step = (mission.stage === 'return' ? 1-t : t) * (mission.path.length-1);
-      const a = world.cells[mission.path[Math.floor(step)]], b = world.cells[mission.path[Math.ceil(step)]];
+      const location = missionLocation(mission);
+      if (!location) return;
       measure();
       camera.zoom = clamp(40/fit,4,48);
-      center({x:mix(a.x,b.x,step%1),y:mix(a.y,b.y,step%1)},4);
+      center(location,4);
     },
     focusDistrict(id) {
       const cell = terrain?.cellById.get(id);

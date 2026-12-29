@@ -53,6 +53,16 @@ test('más personas acortan una obra, conservan el material y limitan asignacion
   assert.throws(() => build(initial, world, 0, 'housing', 3), /personas libres/);
 });
 
+test('solo la población adulta puede asignarse a obra o investigación', () => {
+  const game = settlement();
+  Object.assign(game.camps[0], { population: 2, children: [5000] });
+  assert.equal(developmentOptions(game, world, 0).freeWorkers, 1);
+  assert.throws(() => build(game, world, 0, 'housing', 2), /personas libres/);
+  assert.throws(() => research(game, world, 0, 'fire', 2), /personas libres/);
+  const started = build(game, world, 0, 'housing');
+  assert.equal(developmentOptions(started, world, 0).freeWorkers, 0);
+});
+
 test('el crecimiento conserva plazas para el regreso de las expediciones de contacto', () => {
   const game = settlement();
   game.camps[0].population = 20;
@@ -142,6 +152,45 @@ test('la expansión ocupa una celda ortogonal libre y no salta agua ni una funda
   assert.throws(() => restoreDevelopment(completed, [invalid], atlas), /fuera de su localidad/);
   const rival = { ...settlement().camps[0], id: 1 };
   assert.throws(() => restoreDevelopment(completed, [...completed.camps, rival], atlas), /fuera de su localidad/);
+});
+
+test('una celda elegida prevalece sobre la propuesta automática y conserva su parcela al cargar y terminar', () => {
+  const atlas = {
+    width: 3, height: 2,
+    cells: Array.from({ length: 6 }, (_, id) => ({
+      ...world.cells[0], id, x: id % 3, y: Math.floor(id / 3), elevation: 25, region: 0, biome: 'Montaña',
+    })),
+  };
+  const game = settlement();
+  const offer = developmentOptions(game, atlas, 0).buildings[0];
+  assert.equal(offer.site, 0);
+  assert.deepEqual(offer.sites.map(({ id, expands }) => [id, expands]), [[0, false], [1, true], [3, true]]);
+  assert.equal(build(game, atlas, 0, 'housing').camps[0].construction.cellId, 0);
+  const started = build(game, atlas, 0, 'housing', 2, undefined, 3);
+  assert.equal(started.camps[0].construction.cellId, 3);
+  assert.equal(started.camps[0].stock.wood, 90);
+  assert.deepEqual(restoreDevelopment(started, started.camps, atlas).camps, started.camps);
+  assert.deepEqual(advanceDevelopment(started, []).camps[0].buildingCells, [3]);
+});
+
+test('rechaza una celda elegida fuera del borde, reservada, sin control o sin cupo sin trasladar la obra', () => {
+  const atlas = {
+    width: 3, height: 2,
+    cells: Array.from({ length: 6 }, (_, id) => ({
+      ...world.cells[0], id, x: id % 3, y: Math.floor(id / 3), elevation: 25, region: 0, biome: 'Montaña',
+      food: id === 3 ? 0 : 80,
+    })),
+  };
+  const game = { ...settlement(), tech: ['tools', 'sowing'], missions: [{ kind: 'foundation', to: 1 }] };
+  Object.assign(game.camps[0], { capacity: 88, buildings: Array(4).fill('housing'), buildingCells: Array(4).fill(0) });
+  const original = structuredClone(game);
+  assert.throws(() => build(game, atlas, 0, 'housing', 1, undefined, 4), /tocarla por un lado/);
+  assert.throws(() => build(game, atlas, 0, 'housing', 1, undefined, 1), /reservada/);
+  assert.throws(() => build(game, atlas, 0, 'housing', 1, () => false, 3), /control propio/);
+  assert.throws(() => build(game, atlas, 0, 'housing', 1, undefined, 0), /No quedan parcelas/);
+  assert.throws(() => build(game, atlas, 0, 'field', 1, undefined, 3), /Requiere al menos 40/);
+  assert.deepEqual(game, original);
+  assert.equal(build(game, atlas, 0, 'housing').camps[0].construction.cellId, 3);
 });
 
 test('la llanura tiene más espacio y caminos densifica la misma celda sin expandir', () => {

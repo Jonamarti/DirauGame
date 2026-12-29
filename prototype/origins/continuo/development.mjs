@@ -1,7 +1,7 @@
 import { isNeighborCell, neighbors } from './politics.mjs';
 import { territory } from './territory.mjs';
 
-import {campFoodNeed, growCamp} from './demography.mjs';
+import { workOccupants, adultPopulation, campFoodNeed, growCamp } from './demography.mjs';
 export {campFoodNeed};
 export const INITIAL_POPULATION = 24;
 const HOUSING_PLACES = 16;
@@ -114,27 +114,41 @@ function controlsCell(game, world, camp, id) {
   return coverage.zones[id] === 2 && coverage.owners[id] === camp.id;
 }
 
-function siteFor(game, world, camp, key, canExpand) {
-  if (!camp || !Object.hasOwn(BUILDINGS, key)) return null;
+function inspectSite(game, world, camp, key, canExpand, footprint, id) {
+  if (!landAvailable(game, world, camp, id)) {
+    return { id: null, reason: 'Esa celda no admite obras, pertenece a otra localidad o está reservada.' };
+  }
+  if (id !== camp.id && !(canExpand ? canExpand(id, camp) : controlsCell(game, world, camp, id))) {
+    return { id: null, reason: 'La celda debe estar bajo control propio.' };
+  }
+  const cell = world.cells[id];
+  const buildings = localBuildings(camp, id);
+  const limit = typeLimit(cell, key, game.tech);
+  if (!limit) return { id: null, reason: prerequisite(BUILDINGS[key], game.tech, cell) };
+  const used = countBuilt(buildings, key);
+  if (buildings.length >= plotsOn(cell, game.tech) || used >= limit) {
+    return { id: null, limit, reason: 'No quedan parcelas para este tipo en esa celda.' };
+  }
+  return { id, cell, used, limit, expands: !footprint.has(id) };
+}
+
+function sitesFor(game, world, camp, key, canExpand, siteId) {
+  if (!camp || !Object.hasOwn(BUILDINGS, key)) return { site: null, sites: [] };
   const footprint = new Set([camp.id, ...sitesOf(camp)]);
   const perimeter = [...footprint].flatMap((id) => touching(world, id)).filter((id) => !footprint.has(id));
   const candidates = new Set([...footprint, ...perimeter]);
-  let usable = false;
-  for (const id of candidates) {
-    if (!landAvailable(game, world, camp, id)) continue;
-    if (id !== camp.id && !(canExpand ? canExpand(id, camp) : controlsCell(game, world, camp, id))) continue;
-    const cell = world.cells[id];
-    const current = localBuildings(camp, id);
-    const limit = typeLimit(cell, key, game.tech);
-    if (!limit) continue;
-    usable = true;
-    if (current.length < plotsOn(cell, game.tech) && countBuilt(current, key) < limit) {
-      return { id, cell, used: countBuilt(current, key), limit, expands: !footprint.has(id) };
-    }
+  const inspect = (id) => inspectSite(game, world, camp, key, canExpand, footprint, id);
+  if (siteId !== undefined) {
+    const site = candidates.has(siteId) ? inspect(siteId)
+      : { id: null, reason: 'La celda debe ser parte de la localidad o tocarla por un lado.' };
+    return { site };
   }
-  return { id: null, reason: usable
+  const inspected = [...candidates].map(inspect);
+  const sites = inspected.filter(({ id }) => id !== null);
+  const site = sites[0] ?? { id: null, reason: inspected.some(({ limit }) => limit)
     ? 'No quedan parcelas para este tipo en la localidad ni en sus celdas contiguas libres bajo control propio.'
     : 'Ninguna celda disponible de la localidad o de su borde cumple los requisitos del terreno.' };
+  return { site, sites };
 }
 
 export function urbanFootprint(game, world, camp) {
@@ -185,11 +199,9 @@ function projectDays(item, people, study = false) {
   return Math.ceil(item.turns / people);
 }
 
-function availableWorkers(game, camp) {
+export function availableWorkers(game, camp) {
   if (!camp) return 0;
-  const builders = camp.construction ? camp.construction.people ?? 1 : 0;
-  const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
-  return Math.max(0, camp.population - builders - researchers);
+  return Math.max(0, adultPopulation(camp) - workOccupants(game, camp));
 }
 
 export function researchPhase(study) {
@@ -236,7 +248,7 @@ export function developmentOptions(game, world, id, canExpand) {
     .filter(([, item]) => catalog !== BUILDINGS || !item.requires || game.tech.includes(item.requires))
     .map(([key, item]) => {
       const construction = catalog === BUILDINGS;
-      const site = construction ? siteFor(game, world, camp, key, canExpand) : null;
+      const { site, sites } = construction ? sitesFor(game, world, camp, key, canExpand) : {};
       const cell = site?.cell;
       return {
         key, name: item.name, description: item.description, requires: item.requires ?? null,
@@ -250,6 +262,10 @@ export function developmentOptions(game, world, id, canExpand) {
           limit: site?.limit ?? null,
           expands: site?.expands ?? false,
           coordinates: cell && Number.isInteger(cell.x) && Number.isInteger(cell.y) ? `(${cell.x + 1}, ${cell.y + 1})` : '',
+          sites: sites.map(({ id, cell, used, limit, expands }) => ({
+            id, used, limit, expands,
+            coordinates: Number.isInteger(cell.x) && Number.isInteger(cell.y) ? `(${cell.x + 1}, ${cell.y + 1})` : '',
+          })),
           limitReason: item.terrain
             ? `Requiere ${item.terrain[1]} de ${RESOURCE_NAMES[item.terrain[0]]} potencial para la primera parcela. Cada 25 puntos adicionales permiten otra, hasta tres por celda.`
             : 'Cada conjunto ocupa una parcela de la celda. Cargas y caminos añade dos parcelas por celda en llanuras y valles, y una en los demás terrenos.',
@@ -265,9 +281,9 @@ function spend(camp, cost) {
   return { ...camp, stock };
 }
 
-export function build(game, world, id, key, people = 1, canExpand) {
+export function build(game, world, id, key, people = 1, canExpand, siteId) {
   const camp = game.camps.find((entry) => entry.id === id);
-  const site = siteFor(game, world, camp, key, canExpand);
+  const { site } = sitesFor(game, world, camp, key, canExpand, siteId);
   const reason = available(game, camp, key, BUILDINGS, people, site);
   if (reason) throw new Error(reason);
   const item = BUILDINGS[key];

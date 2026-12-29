@@ -194,3 +194,12 @@ test('el salto de 30 días mantiene la hora y pausa el reloj', () => {
   assert.equal(h.timers.size,0);
   assert.equal(h.control('pace').value,'');
 });
+
+test('un salto de treinta días respeta llegada y órdenes de cada encuentro', () => {
+  for (const stage of ['travel','battle']) {
+    const h = timebar({...campaign(), missions:[{key:'attack', stage, due:5}]});
+    h.control('pace').value = 'skip-days';
+    h.control('pace').trigger('change');
+    assert.equal(h.current().hour,5);
+  }
+});

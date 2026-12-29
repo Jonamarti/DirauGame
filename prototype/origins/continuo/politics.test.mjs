@@ -1,7 +1,8 @@
+import {planContact, resolveMissions} from './missions.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { generate } from './terrain.mjs';
-import { advancePolitics, interact, isNeighborCell, neighbors, restorePolitics } from './politics.mjs';
+import { advancePolitics, initialBattle, interact, isNeighborCell, neighbors, raidPeople, raidRound, raidTerrain, restorePolitics } from './politics.mjs';
 
 const world = generate('dirau-115');
 const empty = { turn: 1, camps: [], events: [], tech: [], politics: {} };
@@ -67,7 +68,10 @@ test('guerra, defensas y paz cambian las reservas y dejan recuperar a la comunid
   const war = apply(contact, 'declare');
   assert.equal(current(war).status, 'En guerra');
   assert.match(reason(war, 'trade'), /pacífica/);
-  const attack = apply(war, 'attack');
+  assert.throws(() => apply(war, 'attack'), /expedición/);
+  const deployed = planContact({...war, hour:0, missions:[]}, world, camp.id, community.id, 'attack');
+  const attack = resolveMissions({...deployed, hour:deployed.missions[0].complete}, world);
+  assert.equal(attack.missions.length, 0);
   assert.equal(attack.camps[0].stock.copper, war.camps[0].stock.copper);
   assert.equal(attack.camps[0].stock.wood, war.camps[0].stock.wood - 2);
   assert.ok(state(attack).guard < state(war).guard);
@@ -99,4 +103,31 @@ test('se restauran relaciones y se rechazan estados incompatibles', () => {
   const peace = apply(war, 'peace');
   assert.deepEqual(restorePolitics(peace.politics, world), peace.politics);
   assert.throws(() => restorePolitics(peace.politics, world, peace.camps, peace.turn + 3), /no son válidas/);
+});
+
+test('el terreno de la aproximación y la guardia pueden cambiar el resultado de las rondas', () => {
+  const flat = { biome: 'Llanura', river: false, elevation: 20 };
+  const entry = { ...flat, river: true };
+  const difficult = { ...flat, biome: 'Bosque', elevation: 36 };
+  assert.equal(raidTerrain({ cells: [flat, flat] }, 1, 0), 0);
+  assert.equal(raidTerrain({ cells: [entry, difficult] }, 1, 0), 3);
+  const result = battle => {
+    while (!battle.outcome) battle = raidRound(battle);
+    return battle;
+  };
+  assert.equal(result(initialBattle(8, 0, 0)).outcome, 'victory');
+  assert.equal(result(initialBattle(8, 3, 0)).outcome, 'retreat');
+  assert.equal(result(initialBattle(12, 0, 0)).outcome, 'retreat');
+});
+
+test('las heridas y la retirada no eliminan supervivientes y las rondas cerradas se rechazan', () => {
+  const first = raidRound(initialBattle(12, 3, 0));
+  assert.equal(first.fallen, 1);
+  assert.equal(first.wounded, 1);
+  assert.equal(raidPeople - first.fallen, 3);
+  assert.equal(raidPeople - first.fallen - first.wounded, 2);
+  const last = raidRound(first);
+  assert.equal(last.outcome, 'retreat');
+  assert.ok(raidPeople - last.fallen > 0);
+  assert.throws(() => raidRound(last), /ya terminó/);
 });

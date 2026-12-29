@@ -1,5 +1,5 @@
 import { isNeighborCell } from './politics.mjs';
-import { fedPopulation, territoryReach } from './territory.mjs';
+import { accessEffort, fedPopulation, territoryReach } from './territory.mjs';
 
 const originCache = new WeakMap();
 const homes = ['Valle', 'Ocaso', 'Albor', 'Nival'];
@@ -64,10 +64,28 @@ function reveal(world, result, id, radius, value) {
   }
 }
 
-function pathStep(trip, hour) {
-  if (trip.stage && !['travel', 'return'].includes(trip.stage)) return trip.path.length - 1;
-  const fraction = Math.min(1, Math.max(0, (hour - trip.start) / Math.max(1, trip.due - trip.start)));
-  return Math.floor((trip.stage === 'return' ? 1 - fraction : fraction) * (trip.path.length - 1));
+// The map and reconnaissance use the same fractional index along the route.
+export function journeyStep(world, trip, hour) {
+  const {path, stage, start, due} = trip;
+  if (stage && stage !== 'travel' && stage !== 'return') return path.length - 1;
+  const duration = Math.max(1, due - start);
+  const elapsed = Math.min(duration, Math.max(0, hour - start));
+  const effort = i => accessEffort(world.cells[path[i-1]], world.cells[path[i]]);
+  let total = 0;
+  for (let i=1; i<path.length; i++) total += effort(i);
+  let remaining = total * (stage === 'return' ? duration - elapsed : elapsed);
+  for (let i=1; i<path.length; i++) {
+    const cost = effort(i) * duration;
+    if (remaining <= cost) return i - 1 + remaining / cost;
+    remaining -= cost;
+  }
+  return path.length - 1;
+}
+
+function sight(trip, cell) {
+  if (trip.key !== 'attack') return travelerRadius;
+  if (cell.biome === 'Bosque') return 2;
+  return cell.elevation >= 60 ? 6 : travelerRadius;
 }
 
 const journeys = game => [...(game.missions ?? []), ...(game.shipments ?? [])];
@@ -89,7 +107,8 @@ export function visibility(game, world) {
   }
   for (const id of Object.keys(game.politics ?? {})) reveal(world, result, Number(id), 3, 1);
   for (const trip of journeys(game)) {
-    reveal(world, result, trip.path[pathStep(trip, game.hour ?? 0)], travelerRadius, 2);
+    const id = trip.path[Math.round(journeyStep(world, trip, game.hour ?? 0))];
+    reveal(world, result, id, sight(trip, world.cells[id]), 2);
   }
   return result;
 }
@@ -97,10 +116,10 @@ export function visibility(game, world) {
 export function rememberExploration(game, world, previousHour = game.hour) {
   const visible = visibility(game, world);
   for (const trip of journeys(game)) {
-    const present = pathStep(trip, game.hour);
-    const previous = pathStep(trip, previousHour);
+    const present = Math.round(journeyStep(world, trip, game.hour));
+    const previous = Math.round(journeyStep(world, trip, previousHour));
     for (let i = Math.min(present, previous); i <= Math.max(present, previous); i++) {
-      reveal(world, visible, trip.path[i], travelerRadius, 1);
+      reveal(world, visible, trip.path[i], sight(trip, world.cells[trip.path[i]]), 1);
     }
   }
   const seen = [];

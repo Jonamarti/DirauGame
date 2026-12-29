@@ -1,7 +1,7 @@
-import {validateDemography} from './demography.mjs';
+import {adultPopulation, workOccupants, validateDemography} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
 import {
-  INITIAL_POPULATION, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
+  INITIAL_POPULATION, availableWorkers, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
   build as startBuilding, research as startResearch,
 } from './development.mjs';
 import { advancePolitics, isNeighborCell, restorePolitics } from './politics.mjs';
@@ -78,9 +78,7 @@ export function campProduction(game, world, camp) {
   const campCell = world.cells[camp.id];
   const base = production(campCell);
   const bonus = productionBonuses(game.tech, camp.buildings, base);
-  const builders = Math.max(0, (camp.construction?.people ?? 1) - 1);
-  const students = game.study?.campId === camp.id ? Math.max(0, (game.study.people ?? 1) - 1) : 0;
-  const workers = Math.max(0, camp.population - builders - students) / INITIAL_POPULATION;
+  const workers = availableWorkers(game, camp) / INITIAL_POPULATION;
   const need = campFoodNeed(camp);
   const fed = need === 0 ? 0 : Math.max(0, need - camp.shortage) / need;
   return {
@@ -152,8 +150,8 @@ export function foundCamp(game, world, id, label = '') {
   return appendLedger(settled, entries);
 }
 
-export function build(game, world, id, key, people) {
-  const next = startBuilding(game, world, id, key, people);
+export function build(game, world, id, key, people, siteId) {
+  const next = startBuilding(game, world, id, key, people, undefined, siteId);
   const project = next.camps.find((camp) => camp.id === id).construction;
   return recordChanges(game, next, `Obra: ${project.name}`, 'build');
 }
@@ -409,6 +407,9 @@ export function restoreGame(snapshot, world) {
   }
 
   const development = restoreDevelopment(saved, saved.camps, world);
+  if (development.camps.some(camp => workOccupants(development, camp) > adultPopulation(camp))) {
+    throw new Error("No hay suficientes adultos para los trabajos guardados.");
+  }
   let game = {
     ...createGame(saved.seed, tribe), ...development, turn: saved.turn, events: saved.events,
     politics: restorePolitics(saved.politics, world, development.camps, saved.turn),

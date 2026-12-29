@@ -1,6 +1,7 @@
 import { urbanFootprint } from './development.mjs';
 import { build, campFoodNeed, campProduction, developmentOptions, research } from './game.mjs';
 import { researchPhase } from './development.mjs';
+import { adultPopulation } from './demography.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -41,6 +42,7 @@ export function mountDevelopment(root, dispatch) {
   }]));
   let game, world, lastSelection, campOptions;
   let selectedTech = 'tools';
+  const selectedSites = new Map();
 
   function populate(section) {
     const camp = game.camps.find(({ id }) => id === section.campId);
@@ -62,11 +64,14 @@ export function mountDevelopment(root, dispatch) {
 
   function optionCards(id, camp, options, completedKeys) {
     const { verb } = panels[id];
-    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason, used, limit, limitReason, coordinates, expands, cellUsed, site }) => {
+    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason, used, limitReason, sites }) => {
       const completed = id === 'science' && completedKeys.includes(key);
       const activeConstruction = id === 'construction' && camp.construction?.key === key;
       const inactiveAction = completed || activeConstruction;
-      let note = reason;
+      const selectedSite = id === 'construction' ? selectedSites.get(key) : undefined;
+      const site = selectedSite === undefined ? sites?.[0] : sites.find(({ id }) => id === selectedSite);
+      const unavailableSite = selectedSite !== undefined && !site;
+      let note = reason || (unavailableSite ? 'La celda elegida ya no está disponible.' : '');
       if (completed) note = 'Conocida';
       if (activeConstruction) note = 'En obra';
       return `<li class="row-card route-row development-action">
@@ -74,13 +79,20 @@ export function mountDevelopment(root, dispatch) {
           <strong>${escape(name)}</strong>
           <p>${escape(description)}</p>
           ${id === 'construction' ? `<p><b>${escape(name)}</b> · ${used} en todo el asentamiento.</p>
-            ${limit === null || camp.construction ? '' : `<p>${expands ? 'Ampliar a' : 'Construir en'} <button type="button" class="parcel-link" data-district="${site}">${escape(coordinates)}</button> · ${escape(name)} en esa celda · ${cellUsed} de ${limit}.</p>`}
+            ${camp.construction || (!sites.length && selectedSite === undefined) ? '' : `<label class="field">Celda de obra
+              <select data-development-site="${escape(key)}" aria-label="Celda de obra para ${escape(name)}">
+                <option value="">Automática</option>
+                ${sites.map(({ id, coordinates, expands }) => `<option value="${id}"${id === selectedSite ? ' selected' : ''}>${expands ? 'Ampliación' : 'Localidad'} ${escape(coordinates)}</option>`).join('')}
+                ${unavailableSite ? `<option value="${selectedSite}" selected disabled>Celda elegida no disponible</option>` : ''}
+              </select>
+            </label>`}
+            ${site && !camp.construction ? `<p>${site.expands ? 'Ampliar a' : 'Construir en'} <button type="button" class="parcel-link" data-district="${site.id}">${escape(site.coordinates)}</button> · ${escape(name)} en esa celda · ${site.used} de ${site.limit}.</p>` : ''}
             <p>${escape(limitReason)}</p>` : ''}
           ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${duration(sections[id].people === 2 ? fastDays : days)}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
         ${inactiveAction ? '' : `<button class="quiet" type="button" data-development-action="${id}"
-          data-option="${escape(key)}" aria-label="${verb} ${escape(name)} en ${escape(camp.name)}"${reason ? ' disabled' : ''}>${verb}</button>`}
+          data-option="${escape(key)}" aria-label="${verb} ${escape(name)} en ${escape(camp.name)}"${note ? ' disabled' : ''}>${verb}</button>`}
       </li>`;
     }).join('')}</ul>`;
   }
@@ -94,6 +106,7 @@ export function mountDevelopment(root, dispatch) {
     }
     const { food, wood, copper } = campProduction(game, world, camp);
     const construction = camp.construction;
+    if (construction) selectedSites.delete(construction.key);
     const workCell = world.cells[construction?.cellId ?? camp.id];
     const elapsed = construction ? construction.total - construction.remaining : 0;
     const inProgress = construction ? `
@@ -113,10 +126,11 @@ export function mountDevelopment(root, dispatch) {
       <div class="row-card camp-row development-summary">
         <div>
           <strong>Población ${camp.population} de ${camp.capacity}</strong>
+          <p>Adulta ${adultPopulation(camp)} · Infantil ${camp.children?.length ?? 0}</p>
           <p><b>Por día</b> · Produce ${food} alimento, ${wood} madera y ${copper} cobre · Consume ${campFoodNeed(camp)} alimento</p>
           <p><b>Suelo compartido</b> · ${camp.buildings.length} obras terminadas · ${total - camp.buildings.length - Number(Boolean(construction))} de ${total} parcelas libres.</p>
           <div class="districts">${plots}</div>
-          <p>Todos los edificios comparten el suelo. Cultivos, cobertizos y talleres tienen cupos independientes en cada celda. Si se agota uno, se busca una celda contigua bajo control del asentamiento.</p>
+          <p>Todos los edificios comparten el suelo. Cultivos, cobertizos y talleres tienen cupos independientes en cada celda. La selección automática busca sitio dentro del asentamiento y, si hace falta, en su borde bajo control propio.</p>
           <p><b>Existencias</b> · Alimento ${camp.stock.food} · Madera ${camp.stock.wood} · Cobre ${camp.stock.copper}</p>
         </div>
       </div>
@@ -169,6 +183,14 @@ export function mountDevelopment(root, dispatch) {
   const renderPanel = { construction: renderConstruction, science: renderScience };
 
   root.addEventListener('change', (event) => {
+    const site = event.target.dataset.developmentSite;
+    if (site) {
+      if (event.target.value === '') selectedSites.delete(site);
+      else selectedSites.set(site, Number(event.target.value));
+      renderConstruction();
+      sections.construction.content.querySelector(`[data-development-site="${site}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     const team = event.target.dataset.developmentTeam;
     if (team) {
       sections[team].people = Number(event.target.value);
@@ -178,6 +200,7 @@ export function mountDevelopment(root, dispatch) {
     }
     const id = event.target.dataset.developmentChoice;
     if (!id) return;
+    if (id === 'construction') selectedSites.clear();
     sections[id].campId = Number(event.target.value);
     renderPanel[id]();
   });
@@ -197,11 +220,13 @@ export function mountDevelopment(root, dispatch) {
     const option = options.find(({ key }) => key === button.dataset.option);
     if (!option) return;
     const message = id === 'construction' ? `Iniciaste la construcción de ${option.name}.` : `Iniciaste el estudio de ${option.name}.`;
-    dispatch(() => panels[id].command(game, world, campId, option.key, people), message);
+    const site = id === 'construction' ? selectedSites.get(option.key) : undefined;
+    dispatch(() => panels[id].command(game, world, campId, option.key, people, site), message);
   });
 
   return function render(nextGame, nextWorld, selectedId) {
     const movedSelection = nextWorld !== world || selectedId !== lastSelection;
+    if (nextWorld !== world) selectedSites.clear();
     game = nextGame;
     world = nextWorld;
     lastSelection = selectedId;
@@ -213,12 +238,16 @@ export function mountDevelopment(root, dispatch) {
         section.select.replaceChildren(...game.camps.map((camp) => new Option(camp.name, camp.id)));
       }
       const previous = game.camps.find((camp) => camp.id === section.campId);
-      section.campId = (selectedCamp || previous || game.camps[0])?.id;
+      const campId = (selectedCamp || previous || game.camps[0])?.id;
+      if (id === 'construction' && campId !== section.campId) selectedSites.clear();
+      section.campId = campId;
       renderPanel[id]();
       if (focused.techNode) {
         section.content.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
       } else if (focused.developmentTeam) {
         (section.content.querySelector('[data-development-team]:enabled') ?? section.select).focus({ preventScroll: true });
+      } else if (focused.developmentSite) {
+        (section.content.querySelector(`[data-development-site="${focused.developmentSite}"]`) ?? section.select).focus({ preventScroll: true });
       } else if (focused.option && section.campId != null) {
         const nextButton = Array.from(section.content.querySelectorAll('button[data-option]:enabled'))
           .find(({ dataset }) => dataset.option === focused.option);

@@ -323,6 +323,15 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
 #agenda .foundation { display:flex; align-items:center; gap:.25rem .7rem; flex-wrap:wrap }
 #agenda progress { max-width:9rem; height:.55rem; accent-color:var(--tribe) }
 #agenda .foundation button { min-height:1.65rem; padding:.12rem .45rem }
+#agenda:has(.raid[data-stage="battle"]) { max-height:11rem }
+#agenda .raid { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .65rem }
+#agenda .battle-status, #agenda .raid-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .55rem }
+#agenda .battle-status { flex:1 0 100% }
+#agenda .battle-status b { display:inline-grid; place-items:center; min-width:1.2rem; min-height:1.2rem; color:white }
+.own-force { background:#24513d; border-radius:.35rem }
+.enemy-force { background:#853e31; border-radius:.06rem }
+#agenda .raid-controls button { min-height:2rem; padding:.2rem .45rem }
+#agenda [data-retreat] { border-color:#a56858; color:#74372b }
 @media(max-width:720px) {
   #welcome { flex-wrap:wrap; gap:.25rem; padding:.4rem .55rem; font-size:.75rem }
   #welcome strong { font-size:.82rem }

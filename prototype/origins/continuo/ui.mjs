@@ -1,10 +1,10 @@
 import {start, elapse, loadCampaign} from './calendar.mjs';
 import {dateLabel} from './civil.mjs';
 import {visibility, tribalOrigin} from './visibility.mjs';
-import {foundationHours, expansionPeople, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote} from './missions.mjs';
+import {foundationHours, expansionPeople, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote, orderCharge, retreatRaid} from './missions.mjs';
 import {mountEconomy} from './economy-ui.mjs';
 import { mountTimebar } from './timebar.mjs';
-import {demographicOutlook, reservedPlaces, setFamilyAid} from "./demography.mjs";
+import {adultPopulation, demographicOutlook, reservedPlaces, setFamilyAid} from "./demography.mjs";
 import { territory, territoryReach, fedPopulation } from './territory.mjs';
 import { generate } from './terrain.mjs';
 import { neighbors } from './politics.mjs';
@@ -111,12 +111,19 @@ const coordinates = id => {
   return `(${cell.x+1}, ${cell.y+1})`;
 };
 const foundationStages = {travel:'En camino', survey:'La tribu ha llegado. Reconociendo el terreno', work:'Construyendo el campamento', return:'De regreso'};
+const raidMilestones = {travel:'Llegada', battle:'Próxima ronda', return:'Regreso'};
+const raidEta = (mission, hour) => `${raidMilestones[mission.stage]} en ${mission.due-hour} h`;
 function announceChanges(before, after) {
   const messages = [];
   for (const mission of before.missions) {
-    if (mission.key !== 'attack' || mission.stage !== 'travel' || mission.due > after.hour) continue;
+    if (mission.key !== 'attack' || mission.stage === 'return') continue;
+    const current = after.missions.find(m => m.key === 'attack' && m.to === mission.to);
     const report = after.politics[mission.to]?.lastRaid;
-    if (report && report.turn !== before.politics[mission.to]?.lastRaid?.turn) messages.push(report.message);
+    if (report && report !== before.politics[mission.to]?.lastRaid && current?.stage !== 'battle') messages.push(report.message);
+    else if (mission.stage === 'travel' && current?.stage === 'battle') {
+      pause();
+      messages.push(`${mission.title} · Comienza el combate.`);
+    }
   }
   for (const old of before.missions.filter(m => m.kind === 'foundation')) {
     const current = after.missions.find(m => m.kind === 'foundation' && m.to === old.to);
@@ -138,12 +145,29 @@ function announceChanges(before, after) {
 element('arrival').querySelector('button').onclick = () => { element('arrival').hidden = true; };
 element('locate-origin').onclick = () => showOnMap(tribalOrigin(game,world));
 element('agenda').onclick = event => {
+  const charge = event.target.closest('[data-charge]');
+  if (charge) {
+    pause();
+    const to = Number(charge.dataset.charge);
+    confirmAction('Asalto en la próxima ronda', 'Una vez por combate. +2 de presión y −18 de moral adicional. Si la moral queda en 25 o menos, la milicia se retirará.', () =>
+      apply(() => orderCharge(game, to), 'Asalto ordenado para la próxima ronda.'));
+    return;
+  }
+  const retreat = event.target.closest('[data-retreat]');
+  if (retreat) {
+    pause();
+    const before = game;
+    const after = apply(() => retreatRaid(game, world, Number(retreat.dataset.retreat)), 'Retirada ordenada. El grupo regresa al campamento.');
+    if (after) announceChanges(before, after);
+    return;
+  }
   const raidButton = event.target.closest('[data-raid]');
   if (raidButton) {
     const raid = game.missions.find(m => m.key === 'attack' && m.to === Number(raidButton.dataset.raid));
     if (raid) {
       openTab('territory');
       map.focusMission(raid);
+      element('map').focus({preventScroll:true});
       element('map').scrollIntoView({block:'center'});
     }
     return;
@@ -405,7 +429,7 @@ function renderCamps() {
     const timing = outlook.blocked || `Próximo nacimiento en unos ${outlook.days} días si se mantienen las condiciones.`;
     const aid = camp.familyAid && !outlook.supported ? ' · En pausa por falta de espacio o reservas' : '';
     const shortage = camp.shortage ? `<p class="shortage">Faltaron ${camp.shortage} de alimento en el último día. La extracción de cobre baja este día.</p>` : '';
-    return `<li class="row-card camp-row"><div><button type="button" class="quiet" data-camp-id="${camp.id}">${escape(camp.name)}</button><span class="camp-coordinates">(${cell.x + 1}, ${cell.y + 1})</span><p>${camp.population} residentes · ${camp.capacity} plazas${reserved ? ' · ' + reserved + ' reservadas para el regreso' : ''}</p>
+    return `<li class="row-card camp-row"><div><button type="button" class="quiet" data-camp-id="${camp.id}">${escape(camp.name)}</button><span class="camp-coordinates">(${cell.x + 1}, ${cell.y + 1})</span><p>${camp.population} residentes · ${adultPopulation(camp)} adultos · ${camp.children?.length ?? 0} menores de 16 años · ${camp.capacity} plazas${reserved ? ' · ' + reserved + ' reservadas para el regreso' : ''}</p>
       <div class="births">
         <p><strong>Natalidad</strong> · ${outlook.blocked ? 'En pausa' : outlook.rate + ' por mil al año'}</p>
         <progress value="${outlook.percent}" max="100" aria-label="Progreso hasta el próximo nacimiento"></progress>
@@ -625,7 +649,7 @@ function renderCampaign() {
   const works = game.camps.filter(camp => camp.construction);
   const wars = contacts.filter(n => n.status === 'En guerra').length;
   element('overview').innerHTML = [
-    ...(game.camps.length ? [`<span>${people} habitantes${away ? ' · ' + away + ' en viaje' : ''}</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
+    ...(game.camps.length ? [`<span>${people} habitantes${away ? ' · ' + away + ' fuera del campamento' : ''}</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
     ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
     ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} días</a>`] : []),
     ...(wars ? [`<a href="#war" class="negative">En guerra · ${wars}</a>`] : []),
@@ -644,8 +668,18 @@ function renderCampaign() {
         <progress aria-label="Progreso de la expedición" max="${total}" value="${total-remaining}"></progress>
         <span>${finish} en ${remaining} h · ${dateLabel(m.complete)}</span></div>`;
     }
-    if (m.key === 'attack') return `<div class="foundation"><button type="button" class="quiet" data-raid="${m.to}">Localizar incursión ↗</button>
-      <strong>${escape(m.title)} · ${m.people} personas</strong><span>${m.stage === 'travel' ? 'Ataque' : 'Regreso'} en ${m.due-game.hour} h</span></div>`;
+    if (m.key === 'attack') {
+      const {battle, people, stage} = m;
+      return `<div class="raid" data-stage="${stage}">
+        <strong>${escape(m.title)}</strong><span>${stage === 'battle' ? 'Combate' : `${people} personas`} · ${raidEta(m, game.hour)}</span>
+        ${stage === 'battle' ? `<span class="battle-status">
+          <span><b class="own-force">${people-battle.wounded}</b> Fuerza propia · Moral ${battle.morale}%</span>
+          <span><b class="enemy-force">${battle.enemyGuard}</b> Guardia rival · Moral ${battle.enemyMorale}%</span>
+          <span>Rondas completadas ${battle.round} · Defensa del terreno +${battle.terrain}</span>
+          ${battle.chargeRound === null ? '<button type="button" class="quiet" data-charge="' + m.to + '">Asaltar · +2 presión / −18 moral</button>' : `<span>Asalto · ronda ${battle.chargeRound}</span>`}</span>` : ''}
+        <span class="raid-controls"><button type="button" class="quiet" data-raid="${m.to}">Localizar incursión ↗</button>
+          ${stage === 'battle' ? `<button type="button" class="quiet" data-retreat="${m.to}">Ordenar retirada</button>` : ''}</span></div>`;
+    }
     const details = m.good ? `${m.quantity} de ${GOODS[m.good]} en tránsito` : `${stages[m.stage]} · ${m.people} personas`;
     return `<div><strong>${escape(m.title)}</strong> · ${details} · ${dateLabel(m.due)} · faltan ${m.due-game.hour} h</div>`;
   }).join('');
@@ -701,7 +735,7 @@ function renderContact() {
     ${escape(n.description)}</div>
     ${military ? `<p class="readiness"><strong>${escape(source.name)}</strong> · ${source.population} residentes · ${source.stock.food} alimento · ${source.stock.wood} madera · ${source.stock.copper} cobre</p>` : ''}
     ${military && report ? `<p class="readiness"><b>Última incursión · ${dateLabel((report.turn-1)*24).split(' · ')[1]}</b> ${escape(report.message)}</p>` : ''}
-    ${pending ? `<p class="readiness">${escape(pending.title)} · ${pending.stage === 'return' ? 'Regreso' : pending.stage === 'travel' ? 'Llegada' : 'Respuesta'} en ${pending.due-game.hour} h</p>` : ''}
+    ${pending ? `<p class="readiness">${escape(pending.title)} · ${pending.key === 'attack' ? raidEta(pending, game.hour) : `${pending.stage === 'return' ? 'Regreso' : pending.stage === 'travel' ? 'Llegada' : 'Respuesta'} en ${pending.due-game.hour} h`}</p>` : ''}
     <div class="contact-actions">${actions}</div>`;
   panel.firstElementChild.style.borderLeftColor = neighborMapColors[n.status];
 }
