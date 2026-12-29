@@ -96,5 +96,6 @@ import '../prototype/origins/continuo/calendar.test.mjs';
 import '../prototype/origins/continuo/development.test.mjs';
 import '../prototype/origins/continuo/missions.test.mjs';
 import '../prototype/origins/continuo/visibility.test.mjs';
+import "../prototype/origins/continuo/legacy-foundation.test.mjs";
 import '../prototype/origins/continuo/demography.test.mjs';
 import '../prototype/origins/continuo/ledger.test.mjs';
