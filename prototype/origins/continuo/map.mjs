@@ -174,16 +174,16 @@ function boundaryPath(edges, stride) {
 function prepareTerritory(world, territory) {
   const { width, height, cells } = world;
   const { zones, owners, foreign } = territory;
-  const fills = [null, new Path2D(), new Path2D(), new Path2D(), new Path2D()];
-  const edges = [null, [], [], [], []];
+  const fills = [null, new Path2D(), new Path2D()];
+  const edges = [null, [], []];
   const stride = width + 1;
   const cellId = (x, y) => x >= 0 && x < width && y >= 0 && y < height ? cells[y * width + x].id : -1;
-  const zone = (id) => zones[id] ? zones[id] + ((foreign?.[id] ?? -1) >= 0 ? 2 : 0) : 0;
+  const zone = (id) => zones[id] === 2 ? (foreign?.[id] >= 0 ? 2 : 1) : 0;
   const claimant = (id) => foreign?.[id] >= 0 ? foreign[id] : owners[id];
   function mark(a, b, start, end) {
     const first = zone(a), second = zone(b);
     if (first === second && (first === 0 || claimant(a) === claimant(b))) return;
-    if (first > 0 && second > 0 && (first > 2) !== (second > 2)) {
+    if (first > 0 && second > 0 && first !== second) {
       edges[first].push([start, end]);
       edges[second].push([start, end]);
     } else {
@@ -210,13 +210,13 @@ function prepareTerritory(world, territory) {
 
 function prepareFog(world, visibility) {
   const { width, height, cells } = world;
-  const paths = [new Path2D(), new Path2D()];
+  const paths = [new Path2D(), new Path2D(), new Path2D()];
   for (let y = 0; y < height; y++) {
     let start = 0, mode = visibility[cells[y * width].id];
     for (let x = 1; x <= width; x++) {
-      const state = x === width ? 2 : visibility[cells[y * width + x].id];
+      const state = x === width ? -1 : visibility[cells[y * width + x].id];
       if (state === mode) continue;
-      if (mode < 2) paths[mode].rect(start, y, x - start, 1);
+      paths[mode].rect(start, y, x - start, 1);
       start = x;
       mode = state;
     }
@@ -522,14 +522,16 @@ export function createMap(canvas, onSelect) {
       const cell = terrain.cellById.get(neighbor.id);
       if (!cell || !known(cell.id)) continue;
       const px = x + (cell.x + 0.5) * scale, py = y + (cell.y + 0.5) * scale;
-      const color = neighborMapColors[neighbor.status] ?? neighborMapColors['Sin contacto'];
+      const color = neighbor.remembered ? '#5d6670' : neighborMapColors[neighbor.status] ?? neighborMapColors['Sin contacto'];
       ctx.beginPath();
       ctx.arc(px, py, 7, 0, 2 * Math.PI);
-      ctx.fillStyle = color;
+      ctx.fillStyle = neighbor.remembered ? '#d2d7d4' : color;
       ctx.fill();
-      ctx.strokeStyle = '#fff2d6';
+      ctx.strokeStyle = neighbor.remembered ? color : '#fff2d6';
       ctx.lineWidth = 1.65;
+      if (neighbor.remembered) ctx.setLineDash([2, 2]);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.beginPath();
       ctx.moveTo(px - 3.7, py);
       ctx.lineTo(px, py - 3.25);
@@ -542,7 +544,7 @@ export function createMap(canvas, onSelect) {
       ctx.stroke();
       const selectedNeighbor = neighbor.id === selectedId;
       const size = selectedNeighbor ? 12 : 10.5;
-      const text = selectedNeighbor ? `${neighbor.name} · ${neighbor.status}` : neighbor.name;
+      const text = selectedNeighbor ? `${neighbor.name} · ${neighbor.status}${neighbor.remembered ? ' (avistamiento)' : ''}` : neighbor.name;
       const offset = selectedNeighbor ? selectionRadius + 12 : 16;
       if (text && (selectedNeighbor || scale > 3)) label(text, px, py - offset, size, 'neighbor', color);
     }
@@ -660,32 +662,24 @@ export function createMap(canvas, onSelect) {
 
   function drawTerritory(scale) {
     const { fills, borders } = territoryPaths;
-    const color = territory.color ?? tribeColors[0];
-    const sideColor = (level) => level > 2 ? foreignMapColor : color;
-    ctx.save();
-    for (const level of [1, 3]) {
-      ctx.fillStyle = '#fff9e6';
-      ctx.globalAlpha = 0.28;
+    const ownColor = territory.color ?? tribeColors[0];
+    for (const level of [1, 2]) {
+      ctx.save();
+      if (level === 2 && fog) ctx.clip(fog[2]);
+      const color = level === 1 ? ownColor : foreignMapColor;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.46;
       ctx.fill(fills[level]);
-      ctx.fillStyle = sideColor(level);
-      ctx.globalAlpha = 0.26;
-      ctx.fill(fills[level]);
-      ctx.globalAlpha = 0.54;
-      ctx.fill(fills[level + 1]);
-    }
-    for (const level of [1, 3, 2, 4]) {
-      const controlled = level % 2 === 0;
-      ctx.setLineDash(controlled ? [] : [3.7 / scale, 2.8 / scale]);
-      ctx.globalAlpha = controlled ? 0.88 : 0.64;
+      ctx.globalAlpha = 0.88;
       ctx.strokeStyle = '#f9ebce';
-      ctx.lineWidth = (controlled ? 3.4 : 2.8) / scale;
+      ctx.lineWidth = 3.4 / scale;
       ctx.stroke(borders[level]);
-      ctx.globalAlpha = controlled ? 1 : 0.92;
-      ctx.strokeStyle = sideColor(level);
-      ctx.lineWidth = (controlled ? 1.8 : 1.4) / scale;
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8 / scale;
       ctx.stroke(borders[level]);
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   function label(name, x, y, size, kind, color = '#372a24') {

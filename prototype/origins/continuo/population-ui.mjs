@@ -1,0 +1,51 @@
+import { campProduction } from './game.mjs';
+import {
+  adultPopulation, campFoodNeed, demographicOutlook, familyPolicyDelay, populationOutlook,
+  reservedPlaces, setFamilyModeration, workOccupants,
+} from './demography.mjs';
+
+const days = value => value === 1 ? '1 día' : `${value} días`;
+const signed = value => value > 0 ? `+${value}` : value;
+
+export function mountPopulation(root, apply) {
+  let game;
+  root.addEventListener('change', event => {
+    const box = event.target.closest('[data-moderation]');
+    if (!box || !game) return;
+    const { moderation } = box.dataset;
+    const enabled = box.checked;
+    if (!apply(() => setFamilyModeration(game, Number(moderation), enabled))) box.checked = !enabled;
+    root.querySelector(`[data-moderation="${moderation}"]`)?.focus({ preventScroll: true });
+  });
+
+  return (state, world, camp) => {
+    game = state;
+    const reserved = reservedPlaces(state, camp);
+    const outlook = demographicOutlook(camp, reserved);
+    const dailyFood = campProduction(state, world, camp).food;
+    const need = campFoodNeed(camp);
+    const closedDays = Math.floor((state.hour ?? 0) / 24);
+    const deliveries = (state.shipments ?? []).filter(load => load.to === camp.id && load.good === 'food')
+      .map(load => ({ day: Math.ceil(load.due / 24) - closedDays, quantity: load.quantity, afterRations: load.due % 24 === 0 }));
+    const forecast = populationOutlook(camp, { reserved, dailyFood, deliveries });
+    const children = camp.children?.length ?? 0;
+    const adults = adultPopulation(camp);
+    const assigned = workOccupants(state, camp);
+    const nextAdult = children ? ` · Próxima incorporación laboral en ${days(Math.min(...camp.children))}` : '';
+    const policyNotice = outlook.nextPolicyChange
+      ? `Tasa prevista de ${outlook.nextPolicyChange.rate} por mil al año en ${days(outlook.nextPolicyChange.days)}.` : '';
+    const risk = forecast.reserveRisk ? `La reserva bajaría del mínimo en ${days(forecast.reserveRisk)}.`
+      : `Reserva mínima cubierta durante ${days(forecast.horizon)}.`;
+    const deficit = forecast.deficit ? ` Primer déficit previsto en ${days(forecast.deficit.day)} (${forecast.deficit.amount} de alimento).` : '';
+    return `<div class="births">
+      <p><strong>Población y sostenimiento</strong> · ${outlook.freeHousing} de ${camp.capacity} plazas libres${reserved ? ` · ${reserved} reservadas para regresos` : ''}</p>
+      <p>${adults - assigned} adultos dedicados a producción · ${assigned} en obras, investigación o guardia · ${children} menores${nextAdult}</p>
+      <p>${dailyFood} producidos y ${need} consumidos al día · saldo local ${signed(forecast.localBalance)} de alimento al día.</p>
+      <p>Existencias ${camp.stock.food} de alimento · reserva mínima ${outlook.reserve} (dos días de raciones).</p>
+      <p${forecast.deficit ? ' class="shortage"' : ''}>${risk}${deficit} Existencias previstas a ${days(forecast.horizon)} · ${forecast.foodAtHorizon} de alimento.</p>
+      <p>Cálculo con la producción actual y ${forecast.arriving} de alimento confirmado en tránsito. Nuevos envíos y cambios de producción pueden variar el resultado.</p>
+      <label><input type="checkbox" data-moderation="${camp.id}" ${camp.familyModeration ? 'checked' : ''}> Moderación voluntaria de la natalidad</label>
+      <p>Releva la ayuda a la natalidad. Cada día de moderación reduce un 25 % la tasa base ${days(familyPolicyDelay)} después. ${policyNotice}</p>
+    </div>`;
+  };
+}

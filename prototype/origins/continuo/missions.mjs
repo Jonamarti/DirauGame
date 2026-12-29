@@ -4,7 +4,7 @@ import { INITIAL_POPULATION, urbanOwner } from './development.mjs';
 import { addMovement, appendLedger, recordChanges } from './ledger.mjs';
 import { adultPopulation, workOccupants } from './demography.mjs';
 import {
-  beginRaid, finishRaid, initialBattle, interact, isNeighborCell, neighbors,
+  bestKit, raidKits, beginRaid, finishRaid, initialBattle, interact, isNeighborCell, neighbors,
   raidPeople, raidRound, raidRoundHours, raidRounds, raidTerrain,
 } from './politics.mjs';
 
@@ -131,7 +131,7 @@ function contactPlan(game, world, campId, neighborId, key, copperKit = false) {
   const actionCargo = stockWith(cargo(), action.supplies ?? {});
   if (copperKit) {
     if (key !== 'attack' || !game.tech.includes('copperwork')) throw new Error('El equipo requiere metalurgia y una incursión.');
-    actionCargo.copper = 1;
+    actionCargo.copper = raidKits[bestKit(game.tech)].cost;
   }
   const negotiation = key === 'attack' ? 0 : talksHours;
   const travelAndTalks = travel * 2 + negotiation;
@@ -171,6 +171,10 @@ export function planContact(game, world, campId, neighborId, key, copperKit = fa
   const title = `${action.name} · ${neighbor.name}`;
   const mission = { kind: 'contact', stage: 'travel', to: neighborId, from: campId, people, key, title,
     path: [...journey.path], travel, start, due, complete: start + duration, cargo: actionCargo };
+  if (key === 'attack') Object.assign(mission, {
+    kit:copperKit ? bestKit(game.tech) : null,
+    tools:game.tech.includes('tools'), spears:game.tech.includes('spears'), archery:game.tech.includes('archery'),
+  });
   const message = key === 'attack' ? `La incursión llegará en ${travel} h.` : `Se espera respuesta tras ${travel + talksHours} h.`;
   return dispatch(game, world, mission, payment, `${title}: partida en marcha. ${message}`);
 }
@@ -259,7 +263,7 @@ function respond(game, world, mission) {
 
 function arriveRaid(game, world, mission) {
   try {
-    const contact = beginRaid(game, world, mission.from, mission.to, mission.path.at(-2), mission.cargo.copper);
+    const contact = beginRaid(game, world, mission.from, mission.to, mission.path.at(-2), mission);
     return nextStage(contact.game, { ...mission, battle: contact.battle,
       complete: mission.due + raidRounds * raidRoundHours + mission.travel },
     'battle', raidRoundHours, 'la expedición entró en contacto. Empieza el encuentro.', cargo());
@@ -276,7 +280,7 @@ function closeRaid(game, world, mission, message) {
 function resolveRaidRound(game, world, mission) {
   const battle = raidRound(mission.battle);
   const updated = { ...mission, battle, people: raidPeople - battle.fallen };
-  const message = `Ronda ${battle.round}. Diferencia de presión ${battle.margin}, terreno ${battle.terrain}, guardia vecina ${battle.enemyGuard}. Moral ${battle.morale}/100, rival ${battle.enemyMorale}/100. ${battle.fallen} fallecidos y ${battle.wounded} heridos en total.`;
+  const message = `Ronda ${battle.round}. Diferencia de presión ${battle.margin}, terreno ${battle.terrain}, fortificación ${battle.fortification}, guardia vecina ${battle.enemyGuard}. Moral ${battle.morale}/100, rival ${battle.enemyMorale}/100. ${battle.fallen} fallecidos y ${battle.wounded} heridos en total.`;
   if (battle.outcome) return closeRaid(game, world, updated, `${message} Regresa la expedición.`);
   return nextStage(game, updated, 'battle', raidRoundHours, message);
 }
@@ -340,6 +344,14 @@ export function restoreMissions(raw, game, world) {
   const stages = { foundation: ['travel', 'survey', 'work', 'return'], contact: ['travel', 'talks', 'battle', 'return'], scout: ['travel', 'return'] };
   const seen = new Set();
   if (!Array.isArray(raw)) throw new Error('Las misiones guardadas no son válidas.');
+  // Earlier raids recorded only a copper cargo or the resulting pressure bonus.
+  raw = raw.map(m => {
+    if (!raidMission(m) || m.kit !== undefined) return m;
+    const tools = game.tech.includes('tools') && (!m.battle || m.battle.preparation > 0);
+    const metal = m.battle ? m.battle.preparation > Number(tools) : m.cargo?.copper === 1;
+    return {...m, tools, kit:metal ? 'copperwork' : null, spears:false, archery:false,
+      ...(m.battle ? {battle:{spears:false,archery:false,protected:false,fortification:0,...m.battle}} : {})};
+  });
   for (const mission of raw) {
     const absent = mission?.from === null;
     const camp = game.camps.find(entry => entry.id === mission?.from);
@@ -380,18 +392,25 @@ export function restoreMissions(raw, game, world) {
 function validRaidSave(mission, game, world, valid) {
   const { battle, stage, people, cargo: carried } = mission;
   if (!raidMission(mission)) return battle === undefined;
+  if (mission.kit !== null && (!Object.hasOwn(raidKits,mission.kit) || !game.tech.includes(mission.kit))) return false;
+  for (const key of ['tools','spears','archery']) {
+    if (typeof mission[key] !== 'boolean' || (mission[key] && !game.tech.includes(key))) return false;
+  }
+  const equipment = raidKits[mission.kit];
   if (stage === 'travel' || battle === undefined) {
     const fullKit = carried.food === 2 && carried.wood === 2 &&
-      (carried.copper === 0 || (carried.copper === 1 && game.tech.includes('copperwork')));
+      carried.copper === (equipment?.cost ?? 0);
     const formerReturn = stage === 'return' && valid(carried.food, 0, 4) && carried.wood === 0 && carried.copper === 0;
     return battle === undefined && people === raidPeople && (stage === 'travel' ? fullKit : fullKit || formerReturn)
       && stage !== 'battle';
   }
-  if (!battle || !valid(battle.round, 0, raidRounds) || !valid(battle.initialGuard, 0, 12) || !valid(battle.preparation, 0, 3)
+  if (!battle || !valid(battle.round, 0, raidRounds) || !valid(battle.initialGuard, 0, 12) || battle.preparation !== Number(mission.tools) + (equipment?.pressure ?? 0)
+    || !valid(battle.fortification,0,4)
+    || (stage === 'battle' && battle.fortification !== (game.politics?.[mission.to]?.fortification ?? 0))
     || battle.terrain !== raidTerrain(world, mission.to, mission.path.at(-2))
     || people !== raidPeople - battle.fallen || carried.wood !== 0 || carried.copper !== 0
     || !valid(carried.food, 0, battle.outcome === 'victory' ? 4 : 0)) return false;
-  let expected = initialBattle(battle.initialGuard, battle.terrain, battle.preparation);
+  let expected = initialBattle(battle.initialGuard, battle.terrain, battle.preparation,mission.spears,mission.archery,battle.fortification);
   if (battle.chargeRound !== null && !valid(battle.chargeRound, 1, Math.min(raidRounds, battle.round + 1))) return false;
   expected.chargeRound = battle.chargeRound;
   for (let round = 0; round < battle.round; round++) {

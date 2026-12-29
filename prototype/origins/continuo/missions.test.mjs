@@ -209,3 +209,18 @@ test('el equipo de cobre requiere metalurgia y viaja con la milicia hasta consum
   assert.equal(plain.camps[0].stock.copper,8);
   assert.equal(tick(plain,plain.missions[0].due).missions[0].battle.preparation,1);
 });
+
+test('la milicia conserva la técnica y los materiales de salida, incluso al recargar', () => {
+  const id = neighbors(stocked,world,site).find(n=>!contactQuote(stocked,world,site,n.id,'attack').reason).id;
+  const tech = ['tools','fire','copperwork','kilns','spears','carpentry','archery','bronze','iron','steel'];
+  for (const [level,cost,pressure] of [[8,1,3],[9,2,4],[10,3,5]]) {
+    const deployed = planContact({...stocked,tech:tech.slice(0,level)},world,site,id,'attack',true);
+    assert.equal(deployed.missions[0].cargo.copper,cost);
+    const arrived = tick({...deployed,tech},deployed.missions[0].due);
+    const [mission] = arrived.missions;
+    assert.equal(mission.battle.preparation,pressure);
+    assert.equal(mission.battle.enemyMorale,57);
+    assert.deepEqual(restoreMissions(arrived.missions,arrived,world),arrived.missions);
+    assert.throws(()=>restoreMissions([{...mission,kit:'invalid'}],arrived,world));
+  }
+});

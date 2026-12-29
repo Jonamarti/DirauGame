@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advanceDevelopment, build, developmentOptions, research, researchPhase, restoreDevelopment, plotSummary, productionBonuses, urbanOwner } from './development.mjs';
+import {
+  advanceDevelopment, build, canStudy, developmentOptions, eraName, plotSummary, prerequisites,
+  productionBonuses, research, researchPhase, restoreDevelopment, TECHNOLOGIES, urbanOwner,
+} from './development.mjs';
 
 const world = { cells: [{ food: 80, wood: 80, copper: 80 }] };
 function settlement() {
@@ -15,13 +18,60 @@ test('el atlas muestra todos los saberes y solo los edificios desbloqueados', ()
   const game = settlement();
   const options = developmentOptions(game, world, 0);
   assert.deepEqual(options.buildings.map(({ key }) => key), ['housing']);
-  assert.deepEqual(options.technologies.map(({ key, requires }) => [key, requires]), [
+  assert.deepEqual(options.technologies.slice(0, 6).map(({ key, requires }) => [key, requires]), [
     ['tools', null], ['fire', null], ['sowing', 'tools'], ['rotation', 'sowing'],
     ['roads', 'tools'], ['copperwork', 'tools'],
   ]);
+  assert.equal(options.technologies.length, 15);
   assert.throws(() => build(game, world, 0, 'woodshed'), /Requiere Herramientas/);
   const known = developmentOptions({ ...game, tech: ['tools'] }, world, 0);
   assert(known.buildings.some(({ key }) => key === 'woodshed'));
+});
+
+test('el grafo tiene referencias válidas y ninguna dependencia circular', () => {
+  const keys = Object.keys(TECHNOLOGIES);
+  function visit(key, path) {
+    assert(!path.includes(key), `Ciclo en ${[...path, key].join(' → ')}`);
+    assert(keys.includes(key), `Tecnología desconocida: ${key}`);
+    for (const dependency of prerequisites(key)) visit(dependency, [...path, key]);
+  }
+  for (const key of keys) visit(key, []);
+  assert.equal(canStudy('desconocida', keys), false);
+  assert.deepEqual(prerequisites('iron'), ['bronze', 'carpentry', 'kilns', 'copperwork']);
+});
+
+test('la investigación acepta rutas completas y el guardado exige que precedan al conocimiento', () => {
+  const initial = settlement();
+  const legacy = ['tools', 'fire', 'sowing', 'rotation', 'roads', 'copperwork'];
+  assert.deepEqual(restoreDevelopment({ ...initial, tech: legacy }, initial.camps, world).tech, legacy);
+  const alternative = { ...initial, tech: ['tools', 'fire', 'copperwork', 'carpentry', 'kilns'] };
+  assert.equal(canStudy('iron', ['bronze']), true);
+  assert.equal(canStudy('iron', alternative.tech), true);
+  assert.equal(canStudy('iron', [...alternative.tech].filter((key) => key !== 'kilns')), false);
+  const blocked = { ...alternative, tech: alternative.tech.filter((key) => key !== 'kilns') };
+  assert.throws(() => research(blocked, world, 0, 'iron'), /Requiere Bronce o Carpintería, Hornos y Cobre trabajado/);
+  assert.equal(blocked.camps[0].stock.copper, 20);
+  let started = research(alternative, world, 0, 'iron');
+  assert.equal(started.camps[0].stock.copper, 12);
+  assert.deepEqual(restoreDevelopment(started, started.camps, world).study, started.study);
+  assert.throws(() => restoreDevelopment({ ...blocked, study: started.study }, started.camps, world), /investigación no válida/);
+  assert.equal(eraName([]), 'Edad de Piedra');
+  assert.equal(eraName(started.tech), 'Edad de Piedra');
+  while (started.study) started = advanceDevelopment(started, []);
+  assert.equal(eraName(started.tech), 'Edad del Hierro');
+  assert.deepEqual(restoreDevelopment(started, started.camps, world).tech, started.tech);
+  assert.throws(() => restoreDevelopment({ ...started, tech: ['iron', ...alternative.tech] }, started.camps, world), /conocimientos no válidos/);
+  assert.equal(eraName(['sowing']), 'Piedra · agricultura temprana');
+  assert.equal(eraName(['bronze']), 'Edad del Bronce');
+  assert.equal(eraName(['iron', 'steel']), 'Edad del Acero');
+});
+
+test('las técnicas productivas solo dan bonificaciones en actividades pertinentes', () => {
+  const learned = ['husbandry', 'horticulture', 'carpentry', 'kilns'];
+  assert.deepEqual(productionBonuses(learned, [], {}), { food: 0, wood: 0, copper: 0 });
+  const active = ['field', 'woodshed', 'workshop'];
+  assert.deepEqual(productionBonuses(learned, active, { food: 1 }), { food: 7, wood: 3, copper: 3 });
+  assert.deepEqual(productionBonuses([...learned, 'rotation'], active, { food: 1 }), { food: 9, wood: 3, copper: 3 });
 });
 
 test('la investigación dedica personas a experimentar y difundir antes de aplicar el saber', () => {

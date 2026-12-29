@@ -1,4 +1,4 @@
-import { isNeighborCell } from './politics.mjs';
+import { isNeighborCell, neighbors } from './politics.mjs';
 import { accessEffort, fedPopulation, territoryReach } from './territory.mjs';
 
 const originCache = new WeakMap();
@@ -48,6 +48,7 @@ export function tribalOrigin(game, world) {
 }
 
 const travelerRadius = 4;
+const neighborStatuses = new Set(['Sin contacto', 'Neutral', 'Aliada', 'En guerra', 'Tregua']);
 
 function reveal(world, result, id, radius, value) {
   const center = world.cells[id];
@@ -113,20 +114,56 @@ export function visibility(game, world) {
   return result;
 }
 
+export function observedNeighbors(game, world, campId) {
+  const visible = visibility(game, world);
+  const sightings = new Map((game.neighborSightings ?? []).map(entry => [entry.id, entry]));
+  return neighbors(game, world, campId).flatMap(neighbor => {
+    const {id, name} = neighbor;
+    if (visible[id] === 2) return [{...neighbor, remembered:false, observedHour:game.hour ?? 0}];
+    const memory = sightings.get(id);
+    if (!memory && !visible[id]) return [];
+    return [{id, name, status:memory?.status ?? 'Estado desconocido',
+      description:memory?.description ?? 'No hay un avistamiento fechado de esta comunidad.',
+      actions:[], remembered:true, observedHour:memory?.observedHour ?? null}];
+  });
+}
+
 export function rememberExploration(game, world, previousHour = game.hour) {
   const visible = visibility(game, world);
+  const hour = game.hour ?? 0;
+  const towns = neighbors(game, world);
+  const observed = new Map(towns.filter(({id}) => visible[id] === 2).map(({id}) => [id, hour]));
   for (const trip of journeys(game)) {
-    const present = Math.round(journeyStep(world, trip, game.hour));
-    const previous = Math.round(journeyStep(world, trip, previousHour));
+    const present = Math.round(journeyStep(world, trip, hour));
+    const previous = Math.round(journeyStep(world, trip, previousHour ?? hour));
     for (let i = Math.min(present, previous); i <= Math.max(present, previous); i++) {
       reveal(world, visible, trip.path[i], sight(trip, world.cells[trip.path[i]]), 1);
+    }
+    // Sample all crossed cells in each simulated hour, including travel skipped by a bulk advance.
+    let later = present;
+    for (let time = hour; time > (previousHour ?? hour) && later !== previous; time--) {
+      const earlier = Math.round(journeyStep(world, trip, time - 1));
+      for (let i = Math.min(earlier, later); i <= Math.max(earlier, later); i++) {
+        const center = world.cells[trip.path[i]];
+        const radius = sight(trip, center);
+        for (const {id} of towns) {
+          if ((observed.get(id) ?? -1) >= time) continue;
+          const town = world.cells[id];
+          if ((town.x-center.x) ** 2 + (town.y-center.y) ** 2 <= radius ** 2) observed.set(id, time);
+        }
+      }
+      later = earlier;
     }
   }
   const seen = [];
   for (const [id, value] of visible.entries()) {
     if (value) seen.push(id);
   }
-  return { ...game, seen };
+  const sightings = new Map((game.neighborSightings ?? []).map(entry => [entry.id, entry]));
+  for (const {id, status, description} of towns) {
+    if (observed.has(id)) sightings.set(id, {id, status, description, observedHour:observed.get(id)});
+  }
+  return { ...game, seen, neighborSightings:[...sightings.values()].sort((a,b) => a.id-b.id) };
 }
 
 export function restoreSeen(raw, world) {
@@ -136,4 +173,17 @@ export function restoreSeen(raw, world) {
     throw new Error('El mapa de exploración guardado no es válido.');
   }
   return [...raw];
+}
+
+export function restoreSightings(raw, world, seen, hour) {
+  if (raw === undefined) return [];
+  const explored = new Set(seen);
+  if (!Array.isArray(raw) || raw.length > world.cells.length || raw.some((entry, index) => {
+    const {id, status, description, observedHour} = entry ?? {};
+    return !Number.isSafeInteger(id) || !explored.has(id) || !isNeighborCell(world, id)
+      || (index > 0 && id <= raw[index - 1].id) || !neighborStatuses.has(status)
+      || typeof description !== 'string' || description.length < 1 || description.length > 300
+      || !Number.isSafeInteger(observedHour) || observedHour < 0 || observedHour > hour;
+  })) throw new Error('Los avistamientos guardados no son válidos.');
+  return raw.map(({id, status, description, observedHour}) => ({id, status, description, observedHour}));
 }

@@ -1,6 +1,5 @@
-import { urbanFootprint } from './development.mjs';
+import { expertise, eraName, prerequisites, researchPhase, urbanFootprint } from './development.mjs';
 import { build, campFoodNeed, campProduction, developmentOptions, research } from './game.mjs';
-import { researchPhase } from './development.mjs';
 import { adultPopulation } from './demography.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -9,9 +8,14 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 const duration = (days) => days === 1 ? '1 día' : `${days} días`;
 const remainingTime = (days) => `${days === 1 ? 'Queda' : 'Quedan'} ${duration(days)}`;
 const teamSize = (people) => people === 1 ? '1 persona' : `${people} personas`;
-const coordinates = {
-  tools: [16, 44], fire: [16, 81], sowing: [50, 16],
-  roads: [50, 48], copperwork: [50, 81], rotation: [84, 16],
+const graphSlots = {
+  tools: [0, 1], fire: [0, 4], sowing: [1, 0], rotation: [2, 0], roads: [1, 1], copperwork: [1, 3],
+  husbandry: [1, 4], horticulture: [3, 0], carpentry: [2, 1], kilns: [2, 3], spears: [1, 2],
+  archery: [3, 1], bronze: [3, 3], iron: [4, 3], steel: [5, 3],
+};
+const graphPosition = (key) => {
+  const [column, row] = graphSlots[key];
+  return [(column + .5) * 100 / 6, (row + .5) * 20];
 };
 
 const panels = {
@@ -142,6 +146,7 @@ export function mountDevelopment(root, dispatch) {
   function renderScience() {
     const section = sections.science;
     const camp = populate(section);
+    const scrollLeft = section.content.querySelector('.tech-scroll')?.scrollLeft ?? 0;
     const study = game.study;
     const location = study && game.camps.find(({ id }) => id === study.campId);
     const inProgress = study ? `
@@ -153,31 +158,43 @@ export function mountDevelopment(root, dispatch) {
     section.options = technologies;
     const options = new Map(technologies.map((option) => [option.key, option]));
     const detail = options.get(selectedTech);
+    const skill = expertise(camp,selectedTech);
     const status = (key) => game.tech.includes(key) ? 'Conocida'
       : study?.key === key ? researchPhase(study)
-        : options.get(key).requires && !game.tech.includes(options.get(key).requires) ? 'Bloqueada' : 'Por estudiar';
-    const connections = technologies.filter(({ requires }) => requires).map(({ key, requires }) => {
-      const [x1, y1] = coordinates[requires], [x2, y2] = coordinates[key];
-      return `<path class="${game.tech.includes(requires) ? 'open' : ''}" d="M${x1} ${y1} C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}"/>`;
-    }).join('');
+        : options.get(key).locked ? 'Bloqueada' : 'Por estudiar';
+    const connections = technologies.flatMap(({ key }) => prerequisites(key).map((dependency) => {
+      const [x1, y1] = graphPosition(dependency), [x2, y2] = graphPosition(key);
+      const active = selectedTech === key || selectedTech === dependency;
+      const open = game.tech.includes(dependency);
+      return `<path class="${open ? 'open' : ''}${active ? ' active' : ''}" d="M${x1} ${y1} C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}"/>`;
+    })).join('');
     const nodes = technologies.map(({ key, name }) => {
-      const [x,y] = coordinates[key];
+      const [x,y] = graphPosition(key);
       return `<button type="button" class="tech-node" style="--x:${x}%;--y:${y}%"
         data-tech-node="${key}" aria-pressed="${key === selectedTech}" data-known="${game.tech.includes(key)}">
         <strong>${escape(name)}</strong><small>${status(key)}</small>
       </button>`;
     }).join('');
-    const requirement = options.get(detail.requires);
+    const requirement = detail.paths.length ? `<div class="tech-requirements">
+      <strong>${detail.paths.length > 1 ? 'Requisitos · basta una ruta' : 'Requisitos'}</strong>
+      <ul>${detail.paths.map((path) => `<li>${path.map((key) =>
+        `${escape(options.get(key).name)} (${game.tech.includes(key) ? 'conocida' : 'pendiente'})`).join(' + ')}</li>`).join('')}</ul>
+    </div>` : '';
     section.content.innerHTML = `${inProgress}
-      <div class="tech-graph" role="group" aria-label="Grafo de tecnologías">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${connections}</svg>${nodes}
+      <p class="tech-era"><strong>${escape(eraName(game.tech))}</strong> · ${game.tech.length} de ${technologies.length} conocimientos</p>
+      <div class="tech-scroll" role="region" aria-label="Grafo de tecnologías, desplazamiento horizontal" tabindex="0" data-tech-scroll="true">
+        <div class="tech-graph">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${connections}</svg>${nodes}
+        </div>
       </div>
       <div class="tech-detail">
-        ${requirement ? `<p class="empty">Prerrequisito · ${escape(requirement.name)}</p>` : ''}
+        ${skill.label ? `<p>Práctica local · ${skill.label} días · ${skill.trained ? 'Experiencia aplicada' : 'Cinco días con cultivos, guardia o talleres y cobertizos ahorran un día en su rama. Duración mínima de dos días.'}</p>` : ''}
+        ${requirement}
         ${camp && !detail.reason ? workers('science', freeWorkers) : ''}
         ${camp ? optionCards('science', camp, [detail], game.tech)
           : `<div class="row-card"><strong>${escape(detail.name)}</strong><p>${escape(detail.description)}</p><p class="empty">Funda un campamento para investigar.</p></div>`}
       </div>`;
+    section.content.querySelector('.tech-scroll').scrollLeft = scrollLeft;
   }
 
   const renderPanel = { construction: renderConstruction, science: renderScience };
@@ -243,7 +260,9 @@ export function mountDevelopment(root, dispatch) {
       section.campId = campId;
       renderPanel[id]();
       if (focused.techNode) {
-        section.content.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+        section.content.querySelector(`[data-tech-node="${focused.techNode}"]`)?.focus({ preventScroll: true });
+      } else if (focused.techScroll) {
+        section.content.querySelector('.tech-scroll')?.focus({ preventScroll: true });
       } else if (focused.developmentTeam) {
         (section.content.querySelector('[data-development-team]:enabled') ?? section.select).focus({ preventScroll: true });
       } else if (focused.developmentSite) {

@@ -274,3 +274,77 @@ test('los guardados v1 y v2 anteriores a las obras se normalizan', () => {
   const v1 = { ...saved, version: 1, camps: [{ id, name, stock, shortage }] };
   assert.deepEqual(restoreGame(JSON.stringify(v1), world).camps, game.camps);
 });
+
+test('el plan investiga, cobra una vez y reserva alimento y adultos', async () => {
+  const {setResearchPlan} = await import('./game.mjs');
+  const world = smallWorld(1,[{food:100,water:100,wood:100,copper:100}]);
+  const start = foundCamp(createGame(world.seed),world,0);
+  const plan = {sector:'military',campId:0,people:2,reserve:2};
+  const first = setResearchPlan(start,world,plan);
+  assert.equal(first.study.key,'tools');
+  assert.equal(first.camps[0].stock.wood,3);
+  assert.equal(first.study.people,2);
+  assert.deepEqual(setResearchPlan(first,world,plan),first);
+  const next = advanceTurn(advanceTurn(first,world),world);
+  assert.equal(next.study.key,'spears');
+  assert.equal(next.camps[0].stock.wood,6);
+  assert.equal(next.ledger.filter(e=>e.kind==='research' && e.good==='wood').length,2);
+  assert.deepEqual(advanceTurn(restoreGame(saveGame(next),world),world),advanceTurn(next,world));
+  const manual = setResearchPlan(next,world,null);
+  assert.equal(manual.study.key,'spears');
+  assert.equal(advanceTurn(advanceTurn(manual,world),world).study,null);
+  const waiting = setResearchPlan(start,world,{...plan,reserve:5});
+  assert.equal(waiting.study,null);
+  assert.deepEqual(waiting.camps,start.camps);
+  assert.throws(()=>restoreGame(saveGame({...first,researchPlan:{...plan,people:3}}),world));
+  assert.throws(()=>setResearchPlan(start,world,{...plan,sector:'unknown'}));
+});
+
+test('la rama agrícola se completa y no compra tecnología de otras ramas', async () => {
+  const {setResearchPlan} = await import('./game.mjs');
+  const world = smallWorld(1,[{food:100,water:100,wood:100,copper:100}]);
+  let game = foundCamp(createGame(world.seed),world,0);
+  game = setResearchPlan(game,world,{sector:'food',campId:0,people:1,reserve:2});
+  for (let i=0;i<60;i++) game = advanceTurn(game,world);
+  assert.ok(['tools','fire','sowing','rotation','horticulture','husbandry'].every(k=>game.tech.includes(k)));
+  assert.equal(game.study,null);
+  assert.ok(!game.tech.includes('spears'));
+});
+
+test('la guardia ocupa adultos y enseña técnicas sin contar dos veces a sus integrantes', async () => {
+  const {setWatch} = await import('./game.mjs');
+  const world = smallWorld(1,[{food:100,wood:100,water:100,copper:100}]);
+  let game = foundCamp(createGame(world.seed),world,0);
+  game.tech=['tools'];
+  const original = campProduction(game,world,game.camps[0]);
+  game = setWatch(game,0,2);
+  assert.equal(developmentOptions(game,world,0).freeWorkers,22);
+  assert.ok(campProduction(game,world,game.camps[0]).food < original.food);
+  assert.throws(()=>setWatch(game,0,3));
+  assert.throws(()=>setWatch({...game,camps:[{...game.camps[0],population:3}]},0,4));
+  for (let i=0;i<5;i++) game = advanceTurn(game,world);
+  assert.equal(game.camps[0].practice.defense,5);
+  game = setWatch(game,0,0);
+  assert.equal(developmentOptions(game,world,0).freeWorkers,24);
+  game = research(game,world,0,'spears');
+  assert.equal(game.study.remaining,2);
+  assert.equal(developmentOptions(game,world,0).freeWorkers,23);
+  assert.deepEqual(restoreGame(saveGame(game),world).camps,game.camps);
+  assert.throws(()=>restoreGame(saveGame({...game,camps:[{...game.camps[0],watch:99}]}),world));
+});
+
+test('el plan general completa el grafo sin fecha mínima y se reproduce tras guardar cada día', async () => {
+  const {setResearchPlan} = await import('./game.mjs');
+  const {TECHNOLOGIES,eraName} = await import('./development.mjs');
+  const world = smallWorld(1,[{food:100,wood:100,water:100,copper:100}]);
+  let game = setResearchPlan(foundCamp(createGame(world.seed),world,0),world,
+    {sector:'balanced',campId:0,people:1,reserve:2});
+  for (let day=0;day<90;day++) {
+    const restored = restoreGame(saveGame(game),world);
+    game = advanceTurn(game,world);
+    assert.deepEqual(advanceTurn(restored,world),game);
+  }
+  assert.equal(eraName(game.tech),'Edad del Acero');
+  assert.equal(game.tech.length,Object.keys(TECHNOLOGIES).length);
+  assert.equal(game.study,null);
+});

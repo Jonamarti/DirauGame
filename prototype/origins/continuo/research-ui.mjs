@@ -1,0 +1,55 @@
+import {setResearchPlan} from './game.mjs';
+import {sectors,previewPlan} from './research-plan.mjs';
+
+export function mountResearchPlan(root,apply) {
+  root.innerHTML = `<summary id="plan-heading">Investigación automática</summary>
+    <div class="plan-controls">
+      <label>Localidad<select id="plan-camp"></select></label>
+      <label>Prioridad<select id="plan-sector"></select></label>
+      <label>Equipo<select id="plan-people"><option value="1">1 adulto</option><option value="2">2 adultos</option></select></label>
+      <label>Reserva de alimento<select id="plan-reserve"><option value="2">2 días</option><option value="5">5 días</option><option value="10">10 días</option></select></label>
+    </div>
+    <p id="plan-preview"></p>
+    <button id="plan-save" type="button">Activar plan</button>
+    <button id="plan-stop" type="button" class="quiet">Volver a manual</button>
+    <p>Se pagan los materiales al iniciar cada estudio. El equipo come con el resto y deja de producir. El plan comprueba la reserva antes de gastar y vuelve a intentarlo cada día. Desactivarlo deja terminar el estudio actual.</p>
+    <p>Se priorizan estudios asequibles de la rama y sus requisitos, primero los más breves a igual prioridad. Con Necesidades actuales se prioriza la agricultura si queda alimento para menos de cinco días. Si hay reservas suficientes, se prioriza la defensa en guerra y la producción en paz.</p>`;
+  const el = key=>root.querySelector('#plan-'+key);
+  for (const [value,name] of Object.entries(sectors)) el('sector').add(new Option(name,value));
+  let game,world,signature;
+  const draft = ()=>({campId:Number(el('camp').value),sector:el('sector').value,
+    people:Number(el('people').value),reserve:Number(el('reserve').value)});
+  function preview() {
+    if (!game.camps.length) return;
+    const plan = draft();
+    const next = previewPlan(game,plan);
+    const same = game.researchPlan && Object.entries(plan).every(([k,v])=>game.researchPlan[k]===v);
+    el('preview').textContent = next.reason || `Siguiente estudio · ${next.name} · ${next.cost}`;
+    el('save').disabled = Boolean(same);
+    el('save').textContent = same ? 'Plan activo' : game.researchPlan ? 'Actualizar plan' : 'Activar plan';
+  }
+  root.onchange = preview;
+  el('save').onclick = ()=>apply(()=>setResearchPlan(game,world,draft()),'Plan de investigación activado.');
+  el('stop').onclick = ()=>apply(()=>setResearchPlan(game,world,null),'Investigación manual.');
+  return (state,map)=>{
+    const reset = world !== map || game?.researchPlan !== state.researchPlan;
+    game=state;
+    world=map;
+    root.hidden = !game.camps.length;
+    const list = JSON.stringify(game.camps.map(c=>[c.id,c.name]));
+    if (signature !== list) {
+      const current = el('camp').value;
+      el('camp').replaceChildren(...game.camps.map(c=>new Option(c.name,String(c.id))));
+      if (game.camps.some(c=>String(c.id)===current)) el('camp').value=current;
+      signature=list;
+    }
+    const plan = game.researchPlan;
+    if (reset && plan) {
+      el('camp').value=plan.campId;
+      for (const key of ['sector','people','reserve']) el(key).value=plan[key];
+    }
+    el('stop').hidden=!plan;
+    el('heading').textContent = plan ? `Investigación · ${sectors[plan.sector]} · ${plan.people === 1 ? '1 adulto' : '2 adultos'} · ${game.study?.name ?? 'En espera'}` : 'Investigación automática · Configurar';
+    preview();
+  };
+}

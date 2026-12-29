@@ -1,3 +1,4 @@
+import {validatePlan, previewPlan} from './research-plan.mjs';
 import {adultPopulation, workOccupants, validateDemography} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
 import {
@@ -159,6 +160,30 @@ export function build(game, world, id, key, people, siteId) {
 export function research(game, world, id, key, people) {
   const next = startResearch(game, world, id, key, people);
   return recordChanges(game, next, `Investigación: ${next.study.name}`, 'research');
+}
+
+export function setWatch(game,id,watch) {
+  const camp = game.camps.find(c=>c.id===id);
+  if (!camp || ![0,2,4].includes(watch)) throw Error('Guardia local no válida.');
+  const free = availableWorkers(game,camp) + (camp.watch ?? 0);
+  if (watch > free) throw Error(`Faltan ${watch-free} adultos libres para la guardia.`);
+  return {...game,camps:game.camps.map(c=>c===camp ? {...c,watch} : c)};
+}
+
+function continueResearch(game,world) {
+  if (!game.researchPlan || game.study) return game;
+  const {key} = previewPlan(game,game.researchPlan);
+  const {campId,people} = game.researchPlan;
+  return key ? research(game,world,campId,key,people) : game;
+}
+
+export function setResearchPlan(game,world,plan) {
+  if (plan === null) {
+    const next = {...game};
+    delete next.researchPlan;
+    return next;
+  }
+  return continueResearch({...game,researchPlan:validatePlan(game,plan)},world);
 }
 
 function push(queue, item) {
@@ -378,7 +403,8 @@ export function advanceTurn(game, world) {
     ...events, ...game.events,
   ].slice(0, 24);
   const closed = appendLedger(next, entries);
-  return recordChanges(closed, advancePolitics(closed, world), 'Consecuencias de las relaciones exteriores', 'politics');
+  const settled = recordChanges(closed, advancePolitics(closed, world), 'Consecuencias de las relaciones exteriores', 'politics');
+  return continueResearch(settled,world);
 }
 
 export function restoreGame(snapshot, world) {
@@ -415,6 +441,7 @@ export function restoreGame(snapshot, world) {
     politics: restorePolitics(saved.politics, world, development.camps, saved.turn),
     ledger: restoreLedger(saved.ledger, world, saved.turn),
   };
+  if (saved.researchPlan !== undefined) game.researchPlan = validatePlan(game,saved.researchPlan);
   for (const route of saved.routes) {
     const routeCount = game.routes.length;
     game = setRoute(game, world, route.from, route.to, route.good, route.quantity);

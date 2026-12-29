@@ -58,8 +58,8 @@
         </header>
         <div class="claim-key">
           <label><input id="show-zones" type="checkbox" checked> Territorio</label>
-          <span><i class="swatch control"></i>Control</span>
-          <span><i class="swatch influence"></i>Influencia</span>
+          <span><i class="swatch control"></i>Control civil</span>
+          <span title="La niebla conserva el último avistamiento">Atenuado · memoria</span>
           <span id="foreign-key" hidden>◆ Vecinos</span>
         </div>
         <div id="fitness-key"><span>Aptitud</span> Baja <i></i> Alta <span>· Oscuro sin explorar</span></div>
@@ -103,6 +103,7 @@
 
       </div>
     <div id="economy" class="workbench" hidden>
+      <details class="panel" id="research-plan" hidden></details>
       <div id="balances"></div>
       <section class="panel settlement-panel" aria-labelledby="camps-title">
         <header class="section-head">
@@ -143,6 +144,12 @@
       </section>
       <section id="war" class="panel" hidden>
         <header class="section-head"><h2>Guerra</h2><a href="#relations">Diplomacia</a></header>
+        <div class="panel-content" id="watch-panel" hidden>
+          <label>Guardia local · <span id="watch-camp"></span>
+            <select id="watch"><option value="0">Sin guardia</option><option value="2">2 adultos</option><option value="4">4 adultos</option></select>
+          </label>
+          <p id="watch-note" class="forecast"></p>
+        </div>
         <div id="fronts" class="panel-content"></div>
       </section>
       <section id="journal" class="panel log-panel" hidden aria-labelledby="log-title">

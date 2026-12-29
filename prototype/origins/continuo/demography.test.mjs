@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {growCamp, demographicOutlook, setFamilyAid} from './demography.mjs';
+import {
+  adultPopulation, campFoodNeed, demographicOutlook, growCamp, populationOutlook, setFamilyAid,
+  setFamilyModeration, validateDemography,
+} from './demography.mjs';
 import {createGame, foundCamp, saveGame, restoreGame, advanceTurn} from './game.mjs';
+import {mountPopulation} from './population-ui.mjs';
+
+const world = {seed:'aid',width:1,height:1,cells:[{id:0,x:0,y:0,region:0,food:100,water:100,wood:50,copper:0,biome:'Llanura'}]};
 const village = {population:20, capacity:100, name:'Vega', stock:{food:100}, shortage:0};
 function run(camp, days) {
   for (let i=0;i<days;i++) camp=growCamp(camp,[],0);
@@ -41,7 +47,6 @@ test('la ayuda llega a los nacimientos 270 días después y conserva el gasto ya
 });
 
 test('el gasto de natalidad queda en el libro y el guardado conserva el avance',()=>{
-  const world = {seed:'aid',width:1,height:1,cells:[{id:0,x:0,y:0,region:0,food:100,water:100,wood:50,copper:0,biome:'Llanura'}]};
   const game=foundCamp(createGame(world.seed),world,0);
   game.camps[0].population=20;
   const first=advanceTurn(setFamilyAid(game,0,true),world);
@@ -53,8 +58,7 @@ test('el gasto de natalidad queda en el libro y el guardado conserva el avance',
   }
 });
 
-test('los menores consumen y ocupan vivienda sin producir hasta cumplir 16 años', async () => {
-  const {adultPopulation,validateDemography,campFoodNeed} = await import('./demography.mjs');
+test('los menores consumen y ocupan vivienda sin producir hasta cumplir 16 años', () => {
   const newborn = run({...village,birthProgress:364999},1);
   assert.equal(adultPopulation(newborn),20);
   assert.equal(campFoodNeed(newborn),6);
@@ -65,4 +69,75 @@ test('los menores consumen y ocupan vivienda sin producir hasta cumplir 16 años
   for (const children of [[0],[5841],[1.5],Array(22).fill(1),'3']) {
     assert.throws(()=>validateDemography({...full,children}));
   }
+});
+
+test('la moderación voluntaria es gratuita, se difiere y conserva los efectos comprometidos al suspenderla', () => {
+  const camp = { ...village, id: 8, familyAid: true };
+  const game = { camps: [camp], events: [] };
+  const enacted = setFamilyModeration(game, 8, true);
+  assert.equal(enacted.camps[0].familyAid, false);
+  assert.equal(setFamilyModeration(enacted, 8, true), enacted);
+  assert.equal(setFamilyAid(enacted, 8, true).camps[0].familyModeration, false);
+  assert.deepEqual(demographicOutlook(enacted.camps[0]).nextPolicyChange, { days: 271, rate: 30 });
+  const queued = run(enacted.camps[0], 270);
+  assert.equal(queued.stock.food, camp.stock.food);
+  assert.equal(queued.birthProgress, run(village, 270).birthProgress);
+  const stopped = setFamilyModeration({ ...enacted, camps: [queued] }, 8, false);
+  assert.equal(run(stopped.camps[0], 1).birthProgress - queued.birthProgress, 600);
+  assert.equal(demographicOutlook(run(stopped.camps[0], 270)).rate, 40);
+  assert.throws(() => setFamilyModeration(game, 9, true), /no es válida/);
+});
+
+test('el pronóstico distingue saldo local, reserva y déficit según cuándo llegan las provisiones', () => {
+  const camp = { ...village, stock: { food: 4 } };
+  const projected = populationOutlook(camp, { dailyFood: 4 });
+  assert.equal(projected.localBalance, -1);
+  assert.equal(projected.reserveRisk, 1);
+  assert.deepEqual(projected.deficit, { day: 5, amount: 1 });
+  const early = populationOutlook(camp, { dailyFood: 4, deliveries: [{ day: 5, quantity: 36 }] });
+  assert.equal(early.deficit, null);
+  assert.equal(early.arriving, 36);
+  assert.equal(early.foodAtHorizon, 10);
+  const midnight = populationOutlook(camp, { dailyFood: 4, deliveries: [{ day: 5, quantity: 36, afterRations: true }] });
+  assert.deepEqual(midnight.deficit, { day: 5, amount: 1 });
+  assert.equal(midnight.foodAtHorizon, 11);
+  assert.equal(demographicOutlook(village, 80).freeHousing, 0);
+  assert.equal(demographicOutlook({ ...village, children: Array(19).fill(1) }).days, null);
+});
+
+test('el guardado conserva la política diferida y rechaza historiales incompatibles', () => {
+  const fresh = foundCamp(createGame(world.seed), world, 0);
+  const enabled = run({ ...fresh.camps[0], population: 20, familyModeration: true }, 12);
+  const game = { ...fresh, camps: [enabled] };
+  const restored = restoreGame(saveGame(game), world);
+  assert.deepEqual(restored.camps, game.camps);
+  assert.deepEqual(advanceTurn(restored, world).camps, advanceTurn(game, world).camps);
+  for (const invalid of [
+    { familyModeration: 'sí' }, { familyAid: true }, { moderationHistory: '2' },
+    { moderationHistory: '1'.repeat(271) }, { aidHistory: '1' },
+  ]) assert.throws(() => validateDemography({ ...enabled, ...invalid }));
+});
+
+test('la tarjeta de población aplica el control delegado y muestra el cambio previsto', () => {
+  let game = foundCamp(createGame(world.seed), world, 0);
+  let onChange;
+  let focused = false;
+  const root = {
+    addEventListener(type, handler) {
+      assert.equal(type, 'change');
+      onChange = handler;
+    },
+    querySelector(selector) {
+      assert.equal(selector, '[data-moderation="0"]');
+      return { focus() { focused = true; } };
+    },
+  };
+  const render = mountPopulation(root, command => game = command());
+  assert.match(render(game, world, game.camps[0]), /saldo local/);
+  const box = { checked: true, dataset: { moderation: '0' } };
+  onChange({ target: { closest() { return box; } } });
+  assert.equal(game.camps[0].familyModeration, true);
+  assert.equal(focused, true);
+  assert.match(render(game, world, game.camps[0]), /data-moderation="0" checked/);
+  assert.match(render(game, world, game.camps[0]), /30 por mil al año en 271 días/);
 });

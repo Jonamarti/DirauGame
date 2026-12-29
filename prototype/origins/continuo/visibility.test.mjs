@@ -4,7 +4,7 @@ import { elapse, loadCampaign, start } from './calendar.mjs';
 import { saveGame } from './game.mjs';
 import { planFoundation, planScout } from './missions.mjs';
 import { generate } from './terrain.mjs';
-import { restoreSeen, visibility, tribalOrigin } from './visibility.mjs';
+import { observedNeighbors, rememberExploration, restoreSeen, visibility, tribalOrigin } from './visibility.mjs';
 
 const world = generate('dirau-115');
 const game = start(world.seed);
@@ -77,4 +77,49 @@ test('el reconocimiento de milicia pierde alcance en bosque y gana altura en mon
     assert.equal(view[id+radius],2);
     assert.equal(view[id+radius+1],0);
   }
+});
+
+test('el último avistamiento de una comunidad cruzada se conserva al avanzar por horas o de una vez', () => {
+  const queued = planFoundation(game, world, distant, 'Vega');
+  const [{due}] = queued.missions;
+  const arrived = elapse(queued, world, due);
+  let step = queued;
+  for (let hour = 0; hour < due; hour++) step = elapse(step, world, 1);
+  assert.deepEqual(arrived.neighborSightings, step.neighborSightings);
+  const memory = observedNeighbors(arrived, world).find(({id}) => id === 10127);
+  assert.equal(visibility(arrived, world)[memory.id], 1);
+  assert.equal(memory.remembered, true);
+  assert.equal(memory.observedHour, 13);
+  assert.equal(memory.status, 'Sin contacto');
+  assert.deepEqual(memory.actions, []);
+  const current = observedNeighbors(arrived, world).find(({id}) => id === 5557);
+  assert.equal(current.remembered, false);
+  assert.equal(current.observedHour, due);
+  assert.deepEqual(loadCampaign(saveGame(arrived), world).neighborSightings, arrived.neighborSightings);
+  const {neighborSightings, ...oldSave} = arrived;
+  const oldMemory = observedNeighbors(loadCampaign(saveGame(oldSave), world), world).find(({id}) => id === memory.id);
+  assert.equal(oldMemory.observedHour, null);
+  assert.equal(oldMemory.status, 'Estado desconocido');
+  const future = neighborSightings.map(entry => ({...entry, observedHour:due+1}));
+  assert.throws(() => loadCampaign(saveGame({...arrived, neighborSightings:future}), world), /avistamientos/);
+});
+
+test('los cambios de estado de una comunidad sin visión se registran solo al volver a verla', () => {
+  const queued = planFoundation(game, world, distant, 'Vega');
+  const arrived = elapse(queued, world, queued.missions[0].due);
+  const id = 10127;
+  const before = observedNeighbors(arrived, world).find(neighbor => neighbor.id === id);
+  const relation = {stance:'allied', trust:3, guard:4, defenses:0, strain:0, acted:0,
+    target:null, warStart:0, truceUntil:0, stock:{food:14, wood:12, copper:0}};
+  const after = elapse({...arrived, politics:{[id]:relation}}, world, 1);
+  assert.deepEqual(observedNeighbors(after, world).find(neighbor => neighbor.id === id), before);
+  const nearby = {...after, missions:[...after.missions, {stage:'survey', path:[id]}]};
+  const seenAgain = rememberExploration(nearby, world);
+  const latest = observedNeighbors(seenAgain, world).find(neighbor => neighbor.id === id);
+  assert.equal(latest.status, 'Aliada');
+  assert.equal(latest.observedHour, after.hour);
+  assert.equal(latest.remembered, false);
+  const gone = {...seenAgain, missions:after.missions};
+  const refreshedMemory = observedNeighbors(gone, world).find(neighbor => neighbor.id === id);
+  assert.deepEqual(refreshedMemory, {...latest, remembered:true, actions:[]});
 });

@@ -50,3 +50,11 @@
 }
 .economy-note { margin: .48rem 0 0; color: var(--soft, #586357); font-size: .75rem; line-height: 1.4; }
 .economy-table td small { display:block; font-size:.72rem; color:#39604e; }
+
+#research-plan { grid-column:1/-1; padding:.7rem 1rem; font-size:.86rem }
+#research-plan summary { cursor:pointer; font-weight:700; color:var(--ink) }
+#research-plan p { color:var(--soft); margin:.6rem 0 }
+#research-plan #plan-preview { color:var(--ink); font-weight:600 }
+.plan-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.55rem; margin-top:.8rem }
+.plan-controls label { display:grid; gap:.3rem; min-width:0 }
+.plan-controls select { width:100%; min-width:0 }

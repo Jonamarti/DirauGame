@@ -69,9 +69,18 @@ export function raidTerrain(world, to, approach) {
   return cover + ascent + Number(entry.river);
 }
 
-export function initialBattle(guard, terrain, preparation) {
+export const raidKits = {
+  copperwork:{name:'Cobre',cost:1,pressure:1},
+  bronze:{name:'Bronce',cost:1,pressure:2},
+  iron:{name:'Hierro',cost:2,pressure:3},
+  steel:{name:'Acero',cost:3,pressure:4},
+};
+export const bestKit = tech => Object.keys(raidKits).reverse().find(key=>tech.includes(key));
+
+export function initialBattle(guard, terrain, preparation, spears=false, archery=false, fortification=0) {
   return {
-    round: 0, chargeRound: null, morale: 80, enemyMorale: 65, terrain, preparation,
+    round: 0, chargeRound: null, morale: 80, enemyMorale: archery ? 57 : 65, terrain, preparation,
+    spears, archery, protected:false, fortification,
     initialGuard: guard, enemyGuard: guard, fallen: 0, wounded: 0,
     enemyFallen: 0, enemyWounded: 0, margin: null, outcome: null,
   };
@@ -82,12 +91,14 @@ export function raidRound(battle) {
   const available = raidPeople - battle.fallen - battle.wounded;
   const charging = battle.chargeRound === battle.round + 1;
   const pressure = (charging ? 2 : 0) + available * 2 + battle.preparation + Math.floor(battle.morale / 20);
-  const defense = battle.enemyGuard + battle.terrain + Math.floor(battle.enemyMorale / 20);
+  const defense = battle.enemyGuard + battle.fortification + battle.terrain + Math.floor(battle.enemyMorale / 20);
   const margin = pressure - defense;
   // Both sides use their state before the round. Wounds reduce availability,
   // while only fatalities reduce the number of people who can return.
   const fallen = Number(available > 0 && margin <= -6);
-  const wounded = Number(available > fallen && margin < 1);
+  const hit = available > fallen && margin < 1;
+  const block = hit && battle.spears && !battle.protected;
+  const wounded = Number(hit && !block);
   const enemyFallen = Number(battle.enemyGuard > 0 && margin >= 5);
   const enemyWounded = Math.min(battle.enemyGuard - enemyFallen, margin >= 0 ? 1 : 0);
   const morale = Math.max(0, battle.morale - 9 - (charging ? 18 : 0) - Math.max(0, -margin) * 4);
@@ -97,12 +108,12 @@ export function raidRound(battle) {
   // If both sides lose the ability to continue, the expedition withdraws.
   const outcome = morale <= 25 || available === fallen + wounded ? 'retreat'
     : enemyMorale <= 20 || enemyGuard === 0 ? 'victory' : round === raidRounds ? 'resisted' : null;
-  return { ...battle, round, morale, enemyMorale, enemyGuard,
+  return { ...battle, round, morale, enemyMorale, enemyGuard, protected:battle.protected || block,
     fallen: battle.fallen + fallen, wounded: battle.wounded + wounded,
     enemyFallen: battle.enemyFallen + enemyFallen, enemyWounded: battle.enemyWounded + enemyWounded, margin, outcome };
 }
 
-export function beginRaid(game, world, campId, neighborId, approach, copperKit) {
+export function beginRaid(game, world, campId, neighborId, approach, loadout) {
   const camp = game.camps.find(entry => entry.id === campId);
   const community = atlas(world).find(entry => entry.id === neighborId);
   if (!camp || !community || game.camps.some(entry => entry.id === neighborId)) throw new Error('Elige un campamento y una comunidad vecina.');
@@ -114,10 +125,10 @@ export function beginRaid(game, world, campId, neighborId, approach, copperKit) 
     Object.assign(relation, { stance: 'war', trust: 0, target: campId, defenses: 0, warStart: game.turn });
     game = { ...game, events: politicalEvent(game, `La incursión de ${camp.name} inició una guerra con ${community.name}.`) };
   }
-  const preparation = Number(game.tech.includes('tools')) + copperKit;
+  const preparation = Number(loadout.tools) + (raidKits[loadout.kit]?.pressure ?? 0);
   return {
     game: { ...game, politics: { ...game.politics, [neighborId]: relation } },
-    battle: initialBattle(relation.guard, raidTerrain(world, neighborId, approach), preparation),
+    battle: initialBattle(relation.guard, raidTerrain(world, neighborId, approach), preparation, loadout.spears, loadout.archery, relation.fortification),
   };
 }
 
@@ -205,6 +216,7 @@ export function neighbors(game, world, campId) {
       description = `Ofrece ${stockNames[community.exports]}. Confianza ${relation.trust}/6.`;
       if (relation.stance === 'war') description = `Guardia ${relation.guard}. Defensas del frente ${relation.defenses}/3. La guerra consume reservas de ambas partes.`;
       if (relation.stance === 'truce') description += ` La tregua termina en el día ${relation.truceUntil}.`;
+      if (relation.fortification || relation.fortifying) description += ` Protección local +${relation.fortification ?? 0}/4.${relation.fortifying ? ' Refuerzo en construcción.' : ''}`;
       if (relation.strain > 0) description += ` Recuperación pendiente ${relation.strain}/6.`;
     }
     return {
@@ -292,6 +304,7 @@ export function advancePolitics(game, world) {
   const politics = { ...game.politics };
   const camps = new Map(game.camps.map(camp => [camp.id, camp]));
   const events = [];
+  const defended = new Set();
   for (const community of atlas(world)) {
     const previous = politics[community.id];
     if (!previous) continue;
@@ -305,20 +318,36 @@ export function advancePolitics(game, world) {
       const produced = Math.max(0, output - Math.ceil(relation.strain / 2));
       relation.stock[good] += Math.min(produced, Math.max(0, 40 - relation.stock[good]));
     }
+    // A watch defending its village cannot build or harass another camp simultaneously.
+    const building = !engaged && (relation.fortifying ||
+      (!peaceful && relation.lastRaid && relation.reinforcedAfter !== relation.lastRaid.turn && (relation.fortification ?? 0) < 4 && relation.stock.wood >= 4));
+    if (building) {
+      if (relation.fortifying) {
+        relation.fortification = (relation.fortification ?? 0) + 1;
+        relation.fortifying = false;
+      } else {
+        relation.reinforcedAfter = relation.lastRaid.turn;
+        relation.stock.wood -= 4;
+        relation.fortifying = true;
+      }
+    }
     if (relation.stance === 'truce' && game.turn >= relation.truceUntil) {
       Object.assign(relation, { stance: 'neutral', truceUntil: 0, defenses: 0 });
       events.push(`Concluyó la tregua con ${community.name}.`);
     }
-    if (!engaged && relation.stance === 'war' && (game.turn - relation.warStart) % 2 === 0) {
+    if (!building && !engaged && relation.stance === 'war' && (game.turn - relation.warStart) % 2 === 0) {
       const camp = camps.get(relation.target);
       const expense = Math.min(2, relation.stock.food);
       relation.stock.food -= expense;
       if (camp && expense === 2) {
-        const pressure = Math.max(0, 2 + Math.floor(relation.guard / 3) - relation.defenses * 2);
+        const cover = defended.has(camp.id) || camp.shortage ? 0 : (camp.watch ?? 0) / 2;
+        const threat = Math.max(0, 2 + Math.floor(relation.guard / 3) - relation.defenses * 2);
+        if (cover && threat) defended.add(camp.id);
+        const pressure = Math.max(0, threat - cover);
         const food = Math.min(pressure, camp.stock.food);
         const wood = Math.min(Math.floor(pressure / 2), camp.stock.wood);
         camps.set(camp.id, { ...camp, stock: { ...camp.stock, food: camp.stock.food - food, wood: camp.stock.wood - wood } });
-        events.push(`${community.name} hostigó a ${camp.name}. Pérdidas: ${food} alimento y ${wood} madera.`);
+        events.push(`${community.name} hostigó a ${camp.name}. Guardia local −${Math.min(cover,threat)} de presión. Pérdidas: ${food} alimento y ${wood} madera.`);
       }
     }
     politics[community.id] = relation;
@@ -336,6 +365,10 @@ export function restorePolitics(raw, world, camps, turn) {
   for (const [id, relation] of Object.entries(raw)) {
     const community = catalog.get(id);
     if (!community || !relation || !Object.hasOwn(statusNames, relation.stance)
+      || (relation.reinforcedAfter !== undefined && (!relation.lastRaid || !within(relation.reinforcedAfter,relation.lastRaid.turn)))
+      || !within(relation.fortification ?? 0, 4)
+      || (relation.fortifying !== undefined && typeof relation.fortifying !== 'boolean')
+      || (relation.fortifying && relation.fortification === 4)
       || !within(relation.trust, 6) || !within(relation.guard, community.guard)
       || !within(relation.defenses, 3) || !within(relation.strain, 6) || !within(relation.acted, latestTurn)
       || !within(relation.warStart, latestTurn) || !within(relation.truceUntil, latestTurn + 3)

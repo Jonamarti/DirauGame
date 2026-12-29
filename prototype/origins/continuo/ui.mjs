@@ -1,18 +1,21 @@
+import {mountPopulation} from './population-ui.mjs';
+import {mountResearchPlan} from './research-ui.mjs';
+import {eraName, TECHNOLOGIES} from './development.mjs';
 import {start, elapse, loadCampaign} from './calendar.mjs';
 import {dateLabel} from './civil.mjs';
-import {visibility, tribalOrigin} from './visibility.mjs';
+import {visibility, tribalOrigin, observedNeighbors} from './visibility.mjs';
 import {foundationHours, expansionPeople, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote, orderCharge, retreatRaid} from './missions.mjs';
 import {mountEconomy} from './economy-ui.mjs';
 import { mountTimebar } from './timebar.mjs';
 import {adultPopulation, demographicOutlook, reservedPlaces, setFamilyAid} from "./demography.mjs";
 import { territory, territoryReach, fedPopulation } from './territory.mjs';
 import { generate } from './terrain.mjs';
-import { neighbors } from './politics.mjs';
+import { neighbors, bestKit, raidKits } from './politics.mjs';
 import { mountDevelopment } from './campaign-ui.mjs';
 import { INITIAL_POPULATION, urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
-  TRIBES, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
+  TRIBES, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
   campFoodNeed, campProduction, transportCost, saveGame,
 } from './game.mjs';
 
@@ -29,6 +32,8 @@ smallScreen.addEventListener('change', fitDetails);
 const option = (value, label) => new Option(label, value);
 const map = createMap(element('map'), selectCell);
 const renderDevelopment = mountDevelopment(element('development'), apply);
+const renderPopulation = mountPopulation(element('camps'), apply);
+const renderResearchPlan = mountResearchPlan(element('research-plan'),apply);
 const renderEconomy = mountEconomy(element('balances'));
 let game = start(DEFAULT_SEED);
 let world;
@@ -105,7 +110,7 @@ function vision() {
   return sight;
 }
 const starting = () => !game.camps.length && !game.missions.length;
-const knownNeighbors = () => neighbors(game,world).filter(n => vision()[n.id]);
+const knownNeighbors = () => observedNeighbors(game,world);
 const coordinates = id => {
   const cell = world.cells[id];
   return `(${cell.x+1}, ${cell.y+1})`;
@@ -115,6 +120,16 @@ const raidMilestones = {travel:'Llegada', battle:'Próxima ronda', return:'Regre
 const raidEta = (mission, hour) => `${raidMilestones[mission.stage]} en ${mission.due-hour} h`;
 function announceChanges(before, after) {
   const messages = [];
+  for (const key of after.tech.filter(k=>!before.tech.includes(k))) {
+    messages.push(`Descubrimiento · ${TECHNOLOGIES[key].name}.`);
+  }
+  if (eraName(before.tech)!==eraName(after.tech)) messages.push(`Nueva etapa · ${eraName(after.tech)}.`);
+  for (const camp of before.camps) {
+    const current = after.camps.find(c=>c.id===camp.id);
+    if (camp.construction && current?.buildings.length > camp.buildings.length) {
+      messages.push(`Obra terminada · ${camp.construction.name} en ${camp.name} ${coordinates(camp.construction.cellId ?? camp.id)}.`);
+    }
+  }
   for (const mission of before.missions) {
     if (mission.key !== 'attack' || mission.stage === 'return') continue;
     const current = after.missions.find(m => m.key === 'attack' && m.to === mission.to);
@@ -186,15 +201,16 @@ function renderTerritory(contacts) {
   const foreign = coverage.foreign[selectedId];
   const neighbor = contacts.find(n => n.id === foreign);
   const visible = vision();
-  const zone = visible[selectedId] ? coverage.zones[selectedId] : 0;
-  element('foreign-key').hidden = !coverage.foreign.some((id,i) => id >= 0 && visible[i]);
+  const zone = visible[selectedId] === 2 ? coverage.zones[selectedId] : 0;
+  element('foreign-key').hidden = !coverage.foreign.some((id,i) => id >= 0 && visible[i] === 2 && coverage.zones[i] === 2);
   const source = game.camps.find(c => c.id === coverage.owners[selectedId]);
   const info = element('zone-info');
-  info.hidden = !zone;
+  info.hidden = !visible[selectedId];
   info.style.setProperty('--tribe', foreign >= 0 ? foreignMapColor : coverage.color);
-  info.dataset.zone = String(zone);
-  info.textContent = zone ? (zone === 2 ? 'Control de ' : 'Influencia de ') + ((neighbor ?? source)?.name ?? "otra comunidad") : '';
-  if (coverage.reinforced[selectedId]) info.textContent += ' · Refuerzo entre asentamientos';
+  info.dataset.zone = String(zone === 2 ? 2 : 0);
+  info.textContent = zone === 2 ? 'Control de ' + ((neighbor ?? source)?.name ?? 'otra comunidad')
+    : visible[selectedId] === 2 ? 'En visión · Sin control civil' : 'Última exploración · Sin visión actual';
+  if (zone === 2 && coverage.reinforced[selectedId]) info.textContent += ' · Refuerzo entre asentamientos';
   map.update(world, game.camps, selectedId, game.routes, contacts,
     element('show-zones').checked ? coverage : null, game.missions.concat(game.shipments.map(s => ({...s, stage:"travel"}))), game.hour, vision(), starting() ? tribalOrigin(game,world) : null);
 }
@@ -203,7 +219,7 @@ element('show-zones').addEventListener('change', () => renderTerritory(knownNeig
 element('tribe').replaceChildren(...TRIBES.map(t => option(t.id, t.name)));
 element('tribe').addEventListener('change', event => {
   if (!canWrite()) { event.target.value = game.tribe; return; }
-  game = {...chooseTribe(game, Number(event.target.value)), seen:[]};
+  game = {...chooseTribe(game, Number(event.target.value)), seen:[], neighborSightings:[]};
   selectedId = defaultSite();
   element('camp-name').value = '';
   render();
@@ -376,7 +392,7 @@ function renderSite() {
   const water = cell.region < 0 || cell.river;
   let apt = cell.viable ? 'Buena aptitud para fundar' : 'Aptitud limitada para fundar';
   if (water) apt = cell.river ? 'Cauce fluvial' : 'Mar abierto';
-  const other = neighbors(game,world).find(n => n.id === selectedId);
+  const other = knownNeighbors().find(n => n.id === selectedId);
   const proposal = foundationQuote(game, world, selectedId);
   const reach = camp && territoryReach(fedPopulation(camp),game.tech.includes('roads'));
   const district = camp && camp.id !== selectedId;
@@ -397,12 +413,12 @@ function renderSite() {
     </div>
 
     ${water || other ? '' : `<p class="forecast"><strong>Alimento por día</strong> · Produce ${forecast.food}, consume ${need} · Saldo <strong class="${balance < 0 ? 'negative' : ''}">${signedBalance}</strong></p>`}
-    ${other ? `<div class="notice"><strong>${escape(other.name)} · ${escape(other.status)}</strong><a href="#relations">Diplomacia</a> · <a href="#war">Guerra</a></div>` : ''}
+    ${other ? `<div class="notice"><strong>${escape(other.name)} · ${escape(other.status)}</strong>${lastSeen(other)}<a href="#relations">Diplomacia</a> · <a href="#war">Guerra</a></div>` : ''}
     ${pending ? `<p class="forecast">${foundationStages[pending.stage]} · Faltan ${pending.complete-game.hour} h</p>` : !camp && !other && !water ? `<p class="forecast">${escape(proposal.reason || proposal.cost)}</p>` : ''}
     ${!water && !other ? `<p class="forecast">${escape(plotSummary(cell,camp,game,world))}</p>` : ''}
     ${known === 1 ? '<p class="forecast">Terreno explorado · Sin visión actual</p>' : ''}
     ${camp ? `<p class="forecast"><strong>${district ? 'Barrio de ' : ''}${escape(camp.name)}</strong> · <a href="#construction">Ver obras</a></p>
-      <p class="forecast">Alcance de ${reach.local} puntos de control y ${reach.exterior} de influencia. El terreno determina la distancia.</p>` : ''}
+      <p class="forecast">Control civil · ${reach.local} puntos. Permite ampliar barrios contiguos. Depende de la población abastecida, los caminos y el terreno. Ver una celda o cruzarla con milicias no concede control.</p>` : ''}
     ${workStatus(camp)}
     ${camp ? '<a class="camp-link" href="#economy">Ver campamento y suministros →</a>' : ''}`;
   element('potential').innerHTML = `
@@ -436,7 +452,7 @@ function renderCamps() {
         <p>${timing}</p>
         <label><input type="checkbox" data-aid="${camp.id}" ${camp.familyAid ? 'checked' : ''}> Ayuda a la natalidad${aid}</label>
         <p>+25 % tras 270 días · ${outlook.price} de alimento por 30 días de ayuda. Se conservan dos días de reserva.${outlook.prepaid ? ' Quedan ' + outlook.prepaid + ' días pagados.' : ''}</p>
-      </div>${shortage}${workStatus(camp)}</div></li>`;
+      </div>${renderPopulation(game,world,camp)}${shortage}${workStatus(camp)}</div></li>`;
   });
   element('camps').innerHTML = camps.length
     ? `<ul class="list">${camps.join('')}</ul>`
@@ -649,6 +665,7 @@ function renderCampaign() {
   const works = game.camps.filter(camp => camp.construction);
   const wars = contacts.filter(n => n.status === 'En guerra').length;
   element('overview').innerHTML = [
+    `<a href="#science">${escape(eraName(game.tech))}</a>`,
     ...(game.camps.length ? [`<span>${people} habitantes${away ? ' · ' + away + ' fuera del campamento' : ''}</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
     ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
     ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} días</a>`] : []),
@@ -675,7 +692,8 @@ function renderCampaign() {
         ${stage === 'battle' ? `<span class="battle-status">
           <span><b class="own-force">${people-battle.wounded}</b> Fuerza propia · Moral ${battle.morale}%</span>
           <span><b class="enemy-force">${battle.enemyGuard}</b> Guardia rival · Moral ${battle.enemyMorale}%</span>
-          <span>Rondas completadas ${battle.round} · Defensa del terreno +${battle.terrain}</span>
+          <span>Preparación +${battle.preparation}${battle.spears ? (battle.protected ? ' · Herida evitada' : ' · Lanzas en guardia') : ''}${battle.archery ? ' · Arco' : ''}</span>
+          <span>Rondas completadas ${battle.round} · Terreno +${battle.terrain} · Fortificación +${battle.fortification}</span>
           ${battle.chargeRound === null ? '<button type="button" class="quiet" data-charge="' + m.to + '">Asaltar · +2 presión / −18 moral</button>' : `<span>Asalto · ronda ${battle.chargeRound}</span>`}</span>` : ''}
         <span class="raid-controls"><button type="button" class="quiet" data-raid="${m.to}">Localizar incursión ↗</button>
           ${stage === 'battle' ? `<button type="button" class="quiet" data-retreat="${m.to}">Ordenar retirada</button>` : ''}</span></div>`;
@@ -685,6 +703,7 @@ function renderCampaign() {
   }).join('');
   timebar.render(game);
   renderEconomy(game,world);
+  renderResearchPlan(game,world);
   renderDevelopment(game, world, urbanOwner(game,selectedId)?.id ?? selectedId);
   choose(element('envoy'), game.camps);
   const base = world.cells[Number(element('envoy').value)];
@@ -700,8 +719,12 @@ function renderCampaign() {
 
 function currentContact() {
   const campId = element('envoy').value;
-  return neighbors(game, world, campId === '' ? undefined : Number(campId))
+  return observedNeighbors(game, world, campId === '' ? undefined : Number(campId))
     .find(n => String(n.id) === element('neighbor').value);
+}
+
+function lastSeen(n) {
+  return n.remembered ? `<p>Última observación · ${n.observedHour == null ? 'fecha desconocida' : dateLabel(n.observedHour)}. Envía exploradores para actualizarla.</p>` : '';
 }
 
 function renderContact() {
@@ -709,7 +732,14 @@ function renderContact() {
   element('locate').disabled = !n;
   const panel = element('contact');
   const military = element('foreign-actions').parentElement.id === 'war';
-  const fronts = knownNeighbors().filter(other => other.status === 'En guerra');
+  const source = game.camps.find(c => c.id === Number(element('envoy').value));
+  element('watch-panel').hidden = !source;
+  if (source) {
+    element('watch-camp').textContent = source.name;
+    element('watch').value = String(source.watch ?? 0);
+    element('watch-note').textContent = `Cada pareja deja de producir y reduce 1 punto de presión en el primer hostigamiento del día si hay raciones. Práctica de milicia · ${source.practice?.defense ?? 0}/5 días. Usa «Desde» para cambiar de localidad.`;
+  }
+  const fronts = knownNeighbors().filter(other => other.status === 'En guerra' && game.politics[other.id]?.target != null);
   element('fronts').innerHTML = fronts.length ? fronts.map(other => {
     const target = game.camps.find(c => c.id === game.politics[other.id].target);
     return `<button class="quiet small" data-front="${other.id}">${escape(other.name)} · Frente de ${escape(target?.name ?? 'tu pueblo')}</button>`;
@@ -718,14 +748,14 @@ function renderContact() {
     panel.innerHTML = game.camps.length ? '<p class="empty">Selecciona terreno oscuro en el mapa y envía exploradores para encontrar otras comunidades.</p>' : '<p class="empty">Funda un campamento para enviar una expedición a otra comunidad.</p>';
     return;
   }
-  const source = game.camps.find(c => c.id === Number(element('envoy').value));
   const pending = game.missions.find(m => m.kind === 'contact' && m.to === n.id);
   const report = game.politics[n.id]?.lastRaid;
   const keys = military ? ['attack','declare','defend','peace'] :
     n.status === 'Sin contacto' ? ['explore'] : ['pact','leave','trade','peace'];
+  const kit = raidKits[bestKit(game.tech)];
   const actions = keys.map(key => n.actions.find(a => a.key === key)).filter(Boolean)
     .flatMap(a => a.key === 'attack' && game.tech.includes('copperwork')
-      ? [a, {...a, copperKit:true, name:'Incursión con equipo de cobre (+1 presión)'}] : [a])
+      ? [a, {...a, copperKit:true, name:`Equipo de taller · ${kit.name} (+${kit.pressure} presión)`}] : [a])
     .map(action => ({
     ...action, ...contactQuote(game, world, Number(element('envoy').value), n.id, action.key, action.copperKit)
   })).map(action => `<div class="row-card">
@@ -735,7 +765,7 @@ function renderContact() {
     ${action.reason ? `<small>${escape(action.reason)}</small>` : ''}
   </div>`).join('');
   panel.innerHTML = `<div class="notice"><strong>${escape(n.name)} · ${escape(n.status)}</strong>
-    ${escape(n.description)}</div>
+    ${escape(n.description)}${lastSeen(n)}</div>
     ${military ? `<p class="readiness"><strong>${escape(source.name)}</strong> · ${source.population} residentes · ${source.stock.food} alimento · ${source.stock.wood} madera · ${source.stock.copper} cobre</p>` : ''}
     ${military && report ? `<p class="readiness"><b>Última incursión · ${dateLabel((report.turn-1)*24).split(' · ')[1]}</b> ${escape(report.message)}</p>` : ''}
     ${pending ? `<p class="readiness">${escape(pending.title)} · ${pending.key === 'attack' ? raidEta(pending, game.hour) : `${pending.stage === 'return' ? 'Regreso' : pending.stage === 'travel' ? 'Llegada' : 'Respuesta'} en ${pending.due-game.hour} h`}</p>` : ''}
@@ -780,6 +810,10 @@ element('fronts').addEventListener('click', event => {
   element('envoy').value = game.politics[button.dataset.front].target;
   renderContact();
 });
+element('watch').onchange = event => {
+  const campId = Number(element('envoy').value);
+  if (!apply(()=>setWatch(game,campId,Number(event.target.value)), 'Guardia local actualizada.')) renderContact();
+};
 element('envoy').addEventListener('change', renderContact);
 element('neighbor').addEventListener('change', renderContact);
 element('locate').addEventListener('click', () => showOnMap(Number(element('neighbor').value)));

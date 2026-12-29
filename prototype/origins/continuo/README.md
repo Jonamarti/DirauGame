@@ -41,6 +41,12 @@ En Economía, cada localidad puede financiar la ayuda a la natalidad. Cada 30 d�
 
 Los productores son los adultos presentes menos todas las personas destinadas a estudio y obra, incluida la primera de cada equipo. Los viajeros ya están descontados al partir. La producción se multiplica por productores / 24 y se redondea hacia abajo por recurso.
 
+### Cuando faltan alimentos o vivienda
+
+Economía muestra las plazas disponibles después de reservar los regresos y proyecta 30 cierres. Mantiene fija la producción de hoy y suma únicamente las entregas ya en camino. Una entrega a medianoche se contabiliza después de las comidas de ese cierre. La previsión incluye nacimientos y ayudas, pero no anticipa futuras salidas, guerras ni cambios de empleo.
+
+La moderación voluntaria sustituye a la ayuda y viceversa. Cada día de moderación programa una tasa de 30 por mil para 270 días después, frente a los 40 normales o 50 con ayuda. Cambiar de política respeta los días ya programados. El límite de vivienda y las reservas mínimas interrumpen la acumulación de nacimientos sin quitar habitantes. Una escasez inmediata requiere suministro o producción adicional, pues la moderación no reduce la demanda de quienes ya viven allí.
+
 ## Parcelas y barrios
 
 El núcleo inicial dispone de 24 plazas. Cada obra reserva una parcela y cada conjunto de cabañas terminado añade 16 plazas. Construcción muestra el suelo compartido, el número total de edificios de cada clase y el cupo independiente en la celda propuesta. Pulsa las coordenadas para verla en el atlas.
@@ -59,9 +65,19 @@ Prueba con `dirau-115` en (94, 64). Al construir ocho conjuntos de viviendas sin
 
 ## Desarrollo y relaciones
 
-Cada localidad puede mantener una obra. El catálogo muestra los edificios cuya tecnología ya se conoce. Al asignar más personas se acorta el trabajo y se reduce la mano de obra disponible para producir. Las seis tecnologías del grafo tienen fases de experimentación y difusión. El conocimiento adquirido se comparte en toda la campaña.
+Cada localidad puede mantener una obra. El catálogo muestra los edificios cuya tecnología ya se conoce. Al asignar más personas se acorta el trabajo y se reduce la mano de obra disponible para producir. Las quince tecnologías del grafo tienen fases de experimentación y difusión. El conocimiento adquirido se comparte en toda la campaña.
 
 Las delegaciones viajan, negocian durante 48 horas y regresan. La respuesta se resuelve con las condiciones del momento y la carga vuelve con la delegación. Las comunidades permiten exploración, trueque, alianzas, guerra, incursiones y paz. En Guerra, una incursión directa envía cuatro residentes, deja al menos cuatro adultos en el asentamiento y requiere dos de madera, dos raciones operativas y una ración por cada 24 horas de viaje de ida y vuelta o fracción. La incursión básica no exige cobre ni declaración previa. Con Cobre trabajado aparece una segunda opción. Carga una unidad de cobre al salir y la consume al entrar en combate. Las alianzas y treguas impiden el ataque. La guerra comienza al llegar y la guardia local entra en combate. La agenda permite localizar a los expedicionarios en el mapa real. El informe queda en Guerra. No se dan órdenes tácticas individuales.
+
+### Investigación continua
+
+En Economía, abre Investigación automática, elige pueblo, rama, uno o dos adultos y una reserva mínima equivalente a 2, 5 o 10 días de raciones. El plan inicia un estudio al activarlo si hay medios y vuelve a evaluar el siguiente después del cierre diario, incluidas las consecuencias diplomáticas. Los materiales se cargan una vez en el libro. Los investigadores consumen las raciones normales y salen del equipo productivo. La reserva se comprueba al gastar y no inmoviliza alimento frente a otras órdenes. Una orden manual en curso termina antes de aplicar el nuevo plan. Volver a manual conserva el trabajo contratado.
+
+Agricultura, producción y defensa persiguen su rama y los requisitos de acceso. Necesidades actuales prioriza alimento si queda para menos de cinco días, después defensa si hay guerra y producción en paz. La prioridad de rama vale 100, las demás 50 en el plan general. Los requisitos heredan un punto menos por salto. Se elige entre opciones asequibles por prioridad, duración base y orden estable de catálogo. Los bloqueos se vuelven a comprobar a diario. No se usa un generador aleatorio.
+
+El grafo admite rutas alternativas y requisitos simultáneos. Piedra, agricultura temprana, Bronce, Hierro y Acero dependen de conocimientos, sin fecha mínima ni penalización de calendario. Se puede llegar al Hierro mediante Carpintería, Hornos y Cobre trabajado sin pasar por Bronce. La notificación de fin recoge también los estudios completados en saltos largos. Las obras terminadas indican localidad y coordenadas.
+
+La práctica local se acumula por jornada abastecida con cultivo y productores, con cobertizo o taller y productores, o con guardia activa. A los cinco días, las técnicas relacionadas ahorran una jornada de investigación, con mínimo de dos. Es experiencia colectiva. Aún no existen salarios, rangos ni carreras individuales. La elección de áreas y la valoración de oportunidades toman como referencia los dominios y rutas de aprendizaje de [Dynasty Game](https://github.com/Jonamarti/dynasty_game/tree/HEAD/src/sim/knowledge).
 
 ## Incursiones sobre el atlas
 
@@ -70,9 +86,17 @@ Para probarlo con la semilla `dirau-115`, funda Vega en (158, 26), abre Guerra y
 - El reloj de la interfaz se detiene al contacto y al cierre de cada ronda, incluso al saltar 30 días. El motor sin interfaz permite resolver todo el intervalo solicitado.
 - La marcha y la exploración usan el esfuerzo acumulado de la ruta logística. La duración de cada tramo es proporcional a su coste. Cambiar entre cauce y tierra añade dos puntos. La carga, las misiones y la cámara usan la misma posición. La milicia observa un radio de cuatro celdas, dos en bosque y seis desde altura 60. Es un radio local, sin oclusión por rayos.
 - La guardia inicial es 8 más la parte entera de la altura dividida entre 15, con máximo de 12. No se recupera ni hostiga a distancia durante el encuentro. La defensa suma un punto por cobertura de bosque o montaña, otro al subir 12 o más en el último paso y otro si se entra desde un río.
-- Hay hasta tres rondas de seis horas. Presión propia = 2 × efectivos + herramientas (1) + equipo de cobre (1) + parte entera de moral / 20. Defensa = guardia + terreno + parte entera de moral rival / 20. Un asalto por encuentro suma dos de presión y cuesta 18 de moral adicional. El margen es presión menos defensa.
+- Hay hasta tres rondas de seis horas. Presión propia = 2 × efectivos + herramientas (1) + equipo de taller (1 a 4) + parte entera de moral / 20. Defensa = guardia + terreno + fortificación + parte entera de moral rival / 20. Un asalto por encuentro suma dos de presión y cuesta 18 de moral adicional. El margen es presión menos defensa.
 - La moral inicial es 80 y 65. Cada ronda se pierden 9 y 8 respectivamente, más cuatro por punto de margen adverso. Margen ≤ 0 causa una herida propia y ≥ 0 una rival. Con margen ≤ −6 o ≥ 5 hay además una muerte en el bando perjudicado, sin superar sus efectivos. Se resuelve simultáneamente. Con moral propia ≤ 25 o sin efectivos se vuelve, incluso en empate. Si la rival cae a 20 o pierde su guardia, se cargan hasta cuatro raciones. Los heridos dejan de combatir y se reincorporan al regresar. La guardia es agregada y el hostigamiento entre encuentros sigue siendo abstracto.
 - La partida guarda los plazos, la orden de asalto y el estado de cada encuentro. La carga reproduce las rondas desde el estado inicial y rechaza resultados incoherentes.
+
+### Guardia y material de combate
+
+Guerra permite asignar cero, dos o cuatro adultos a la guardia del asentamiento seleccionado en Desde. Cada pareja abastecida absorbe un punto de presión en el primer hostigamiento con amenaza efectiva del día. Esos adultos quedan excluidos del resto de trabajos y viajes. La guardia protege el asentamiento sin reclamar celdas adicionales.
+
+Una incursión fija su preparación al salir. Lanzas evita la primera herida no mortal del encuentro y Arco reduce la moral inicial rival de 65 a 57. La opción equipada utiliza la mejor técnica disponible. Para Cobre, Bronce, Hierro y Acero el coste experimental es 1, 1, 2 y 3 unidades de cobre de taller y la presión adicional es 1, 2, 3 y 4. Faltan inventarios de estaño, mineral de hierro y acero y la cadena de forja. Las armas son abstractas.
+
+Tras una incursión, si sigue en guerra, la comunidad puede invertir cuatro de madera de sus propias reservas en una fortificación. Reserva un cierre para pagar y otro para terminar. El combate interrumpe la obra y durante la obra no hostiga. Cada incursión permite una mejora hasta +4 de defensa. Sólo se conoce el estado actualizado dentro de la visión.
 
 ### Escala y siguiente ampliación
 
@@ -86,7 +110,9 @@ El contorno y los 25 centros de v4 permanecen fijos. El mundo ocupa 200 × 130 c
 
 La aptitud es una recomendación de 0 a 100. Pondera alimento (43 %), agua (33 %), madera (17 %) y cobre (7 %), con descuentos por inundación, salinidad y relieve. La capa de cobre permite buscar oportunidades que la puntuación general penaliza. Se puede ocupar cualquier celda libre fuera del mar y de los cauces si se dispone de provisiones. La fundación ocupa una sola celda y deja intactas las fronteras.
 
-La capa «Territorio» emplea el color de la tribu y se puede ocultar en las tres vistas del atlas. Un contorno continuo indica control local. El área de influencia exterior se ve más clara y con borde discontinuo. La ficha identifica el campamento de referencia. Los límites son una estimación del alcance actual. No conceden derechos de uso o soberanía regional ni alteran los guardados.
+La capa Territorio dibuja sólo el control civil, que permite ampliar barrios en celdas contiguas. La visión indica qué se puede observar ahora. Fuera de visión queda el terreno atenuado con un marcador gris para las comunidades conocidas y su último estado fechado. Se conservan las observaciones de los viajes aunque se salten varias horas. Un guardado antiguo sin fecha muestra información desconocida. Para actualizar datos y volver a actuar sobre una comunidad, envía exploradores y detén el reloj al llegar. La geografía permanece fija. Los asentamientos propios tienen información directa.
+
+El alcance exterior, antes llamado influencia, se mantiene como cálculo interno de apoyo entre poblaciones. No se presenta como un tercer tipo de posesión.
 
 Los vecinos se muestran en malva y compiten por las mismas celdas. La fórmula es común. Con p habitantes abastecidos se calcula g = máximo(0, √p − 1). El presupuesto de control es 2 + ⌊1,55g⌋ y el de influencia 5 + ⌊3,1g⌋. Cargas y caminos aplica un factor 1,15 antes de redondear hacia abajo y limitar a 16 y 30 puntos respectivamente. Se estima en 24 el censo de las comunidades sin población simulada. Cada centro conserva su control local. La proyección penaliza ascensos, bosque, montaña y cruces fluviales. La logística usa sus propios costes. Dos campamentos próximos pueden convertir parte de su influencia compartida en control en el corredor que los comunica. La ficha identifica las celdas reforzadas. Esta cooperación no amplía el perímetro exterior. En áreas solapadas se prioriza el control, luego el menor esfuerzo y por último el menor identificador de asentamiento.
 

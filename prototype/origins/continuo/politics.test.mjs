@@ -78,8 +78,9 @@ test('guerra, defensas y paz cambian las reservas y dejan recuperar a la comunid
   assert.ok(state(attack).strain > 0);
   const defending = apply(tick(attack), 'defend');
   assert.equal(state(defending).defenses, 1);
-  const losses = tick(tick(attack));
-  const reduced = tick(defending);
+  // The guard spends two days reinforcing before it can raid again.
+  const losses = tick(tick(tick(tick(attack))));
+  const reduced = tick(tick(tick(defending)));
   assert.ok(reduced.camps[0].stock.food > losses.camps[0].stock.food);
   const peace = apply(reduced, 'peace');
   assert.equal(current(peace).status, 'Tregua');
@@ -130,4 +131,38 @@ test('las heridas y la retirada no eliminan supervivientes y las rondas cerradas
   assert.equal(last.outcome, 'retreat');
   assert.ok(raidPeople - last.fallen > 0);
   assert.throws(() => raidRound(last), /ya terminó/);
+});
+
+test('la formación de lanzas evita una sola herida por encuentro', () => {
+  const first = raidRound(initialBattle(11,0,0,true));
+  assert.equal(first.wounded,0);
+  assert.equal(first.protected,true);
+  assert.equal(raidRound(first).wounded,1);
+});
+
+test('la guardia reduce el hostigamiento cuando está abastecida', () => {
+  const war = apply(apply(ready, 'explore'),'declare');
+  const losses = watch => {
+    const result = tick(tick({...war,camps:war.camps.map(c=>({...c,watch}))}));
+    return war.camps[0].stock.food - result.camps[0].stock.food;
+  };
+  assert.equal(losses(4),losses(0)-2);
+});
+
+test('la comunidad invierte madera en refuerzos después de una incursión y tarda dos días', () => {
+  const war = apply(apply(ready,'explore'),'declare');
+  const alert = {...war,politics:{[community.id]:{...state(war),lastRaid:{turn:war.turn,message:'Incursión'}}}};
+  const first = tick(alert);
+  assert.equal(state(first).stock.wood,state(tick(war)).stock.wood-4);
+  assert.equal(state(first).fortifying,true);
+  assert.equal(state(first).fortification ?? 0,0);
+  const completed = tick(first);
+  assert.equal(state(completed).fortification,1);
+  assert.equal(state(completed).fortifying,false);
+  const engaged = tick({...first,missions:[{to:community.id,stage:'battle'}]});
+  assert.equal(state(engaged).fortifying,true);
+  assert.equal(state(engaged).fortification ?? 0,0);
+  const start = initialBattle(8,0,0);
+  assert.equal(raidRound(start).margin-raidRound({...start,fortification:1}).margin,1);
+  assert.throws(()=>restorePolitics({[community.id]:{...state(completed),fortification:5}},world));
 });

@@ -2,17 +2,19 @@ import {clock, schedule, advance} from '../v4/clock.mjs';
 import {advanceTurn, createGame, restoreGame, resolveShipments, restoreShipments} from './game.mjs';
 import {resolveMissions, restoreMissions} from './missions.mjs';
 import {civil} from './civil.mjs';
-import {rememberExploration, restoreSeen} from './visibility.mjs';
+import {rememberExploration, restoreSeen, restoreSightings} from './visibility.mjs';
 
 export function start(seed, tribe = 0) {
-  return {...createGame(seed, tribe), hour:0, missions:[], shipments:[], seen:[]};
+  return {...createGame(seed, tribe), hour:0, missions:[], shipments:[], seen:[], neighborSightings:[]};
 }
 export function loadCampaign(text, world) {
   const raw = JSON.parse(text);
   civil(raw.hour);
   if (raw.turn !== 1 + Math.floor(raw.hour / 24)) throw Error('Fecha incoherente.');
   const game = {...restoreGame(text, world), hour: raw.hour};
-  return {...game, missions:restoreMissions(raw.missions, game, world), shipments:restoreShipments(raw.shipments, game, world), seen:restoreSeen(raw.seen, world)};
+  const seen = restoreSeen(raw.seen, world);
+  return {...game, missions:restoreMissions(raw.missions, game, world), shipments:restoreShipments(raw.shipments, game, world),
+    seen, neighborSightings:restoreSightings(raw.neighborSightings, world, seen, raw.hour)};
 }
 
 // Rebuild the v4 agenda from persistent deadlines. At midnight close the
@@ -29,12 +31,14 @@ export function elapse(game, world, hours) {
     const delta = due - agenda.now;
     schedule(agenda,delta,0,'boundary');
     advance(agenda,delta,() => {
-      next = rememberExploration({...next, hour:due}, world, next.hour);
+      const beforeEvents = rememberExploration({...next, hour:due}, world, next.hour);
+      next = beforeEvents;
       if (due === midnight) next = advanceTurn(next, world);
       if (next.shipments.some(s => s.due === due)) next = resolveShipments(next, world);
       if (next.missions.some(m => m.due === due)) next = resolveMissions(next, world);
+      if (next !== beforeEvents) next = rememberExploration(next, world);
     });
     if (due === midnight && next.camps.some(c => c.shortage)) break;
   }
-  return rememberExploration(next, world);
+  return next;
 }
