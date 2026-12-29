@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cancelCraft, craftQuote, resolveCraft, startCraft, validateCraft } from './craft.mjs';
+
+function fixture() {
+  const labor = { mode: 'manual', farmers: 0, gatherers: 0, loggers: 0, miners: 0, artisans: 1, porters: 0 };
+  return { hour: 21, turn: 1, tech: ['tools'], camps: [
+    { id: 8, population: 1, labor, buildings: ['woodshed'], stock: { wood: 2 } },
+  ] };
+}
+
+test('Cobertizo · faltan materiales, instalación o adultos libres', () => {
+  for (const change of [{ stock: { wood: 1 } }, { buildings: [] }, { watch: 1 },
+    { children: [0] }, { population: 0 }, { labor: { mode: 'balanced' } }]) {
+    const game = fixture();
+    Object.assign(game.camps[0], change);
+    const before = structuredClone(game);
+    assert.ok(craftQuote(game, 8).reason);
+    assert.throws(() => startCraft(game, 8));
+    assert.deepEqual(game, before);
+  }
+  assert.throws(() => startCraft(fixture(), 99));
+  assert.throws(() => cancelCraft(fixture(), 8));
+});
+
+test('Cobertizo · reserva exacta y cancelación sin duplicar la madera', () => {
+  const game = fixture();
+  const active = startCraft(game, 8);
+  assert.equal(game.camps[0].stock.wood, 2);
+  assert.equal(active.camps[0].stock.wood, 0);
+  assert.throws(() => startCraft(active, 8));
+  const cancelled = cancelCraft({ ...active, hour: 22 }, 8);
+  assert.deepEqual(cancelled.camps, game.camps);
+  assert.equal(cancelled.ledger.reduce((sum, e) => sum + e.delta, 0), 0);
+  assert.throws(() => cancelCraft(cancelled, 8));
+  assert.equal(craftQuote(cancelled, 8).reason, '');
+});
+
+test('Cobertizo · un tablón al cumplirse doce horas, una sola vez', () => {
+  const active = startCraft(fixture(), 8);
+  validateCraft(active);
+  assert.deepEqual(active.camps[0].craft, { start: 21, due: 33 });
+  const early = { ...active, hour: 32, turn: 2 };
+  assert.equal(resolveCraft(early), early);
+  assert.equal(early.camps[0].stock.boards, undefined);
+  const completed = resolveCraft({ ...early, hour: 33 });
+  assert.equal(resolveCraft(completed), completed);
+  assert.deepEqual(completed.camps[0].stock, { wood: 0, boards: 1 });
+  assert.equal(completed.camps[0].craft, undefined);
+  assert.deepEqual(completed.ledger.map(e => [e.good, e.delta]), [['wood', -2], ['boards', 1]]);
+  for (const craft of [null, { start: 21, due: 34 }, { start: 22, due: 34 }, { start: 9, due: 21 }]) {
+    assert.throws(() => validateCraft({ ...active, camps: [{ ...active.camps[0], craft }] }));
+  }
+});
+
+test('Cobertizos independientes · mismo vencimiento con cancelación local', () => {
+  const game = fixture();
+  game.camps.push({ ...fixture().camps[0], id: 9 });
+  const active = startCraft(startCraft(game, 8), 9);
+  const close = state => resolveCraft({ ...state, hour: 33, turn: 2 });
+  const both = close(active);
+  assert.deepEqual(both.camps.map(camp => camp.stock.boards), [1, 1]);
+  assert.deepEqual(both.ledger.map(entry => entry.site), [8, 9, 8, 9]);
+  const one = close(cancelCraft(active, 8));
+  assert.deepEqual(one.camps[0], game.camps[0]);
+  assert.deepEqual(one.camps[1], both.camps[1]);
+});

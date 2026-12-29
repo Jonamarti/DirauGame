@@ -171,8 +171,17 @@ export function validateDemography(camp) {
   }
 }
 
+export function awayPorters(game, camp) {
+  if (!game.shipments?.length && !game.returns?.length) return 0;
+  let people = 0;
+  for (const trips of [game.shipments, game.returns]) {
+    for (const trip of trips ?? []) if (trip.from === camp.id) people += trip.people ?? 0;
+  }
+  return people;
+}
+
 export function workOccupants(game, camp) {
   const builders = camp.construction ? camp.construction.people ?? 1 : 0;
   const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
-  return builders + researchers + (camp.watch ?? 0);
+  return Number(Boolean(camp.craft)) + awayPorters(game, camp) + builders + researchers + (camp.watch ?? 0);
 }

@@ -1,4 +1,4 @@
-export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre' };
+export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones' };
 export const LEDGER_DAYS = 90;
 
 export function addMovement(entries, turn, site, good, delta, kind, label, peer = null) {
@@ -61,7 +61,7 @@ export function summarizeLedger(game, world, { scope = 'all', id, days = 1, end 
 
   for (const { id: site, stock } of game.camps) {
     if (!includes(site)) continue;
-    for (const row of rows) row.closing += stock[row.key];
+    for (const row of rows) row.closing += stock[row.key] ?? 0;
   }
   for (const shipment of game.shipments ?? []) {
     if (includes(shipment.from)) byGood[shipment.good].inTransit += shipment.quantity;

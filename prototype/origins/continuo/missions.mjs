@@ -42,7 +42,7 @@ function changeCamp(game, id, population, stock, sign) {
   return {
     ...game,
     camps: game.camps.map(camp => camp.id === id ? {
-      ...camp, population: camp.population + sign * population, stock: stockWith(camp.stock, stock, sign),
+      ...camp, population: camp.population + sign * population, stock: { ...camp.stock, ...stockWith(camp.stock, stock, sign) },
     } : camp),
   };
 }

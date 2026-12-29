@@ -1,3 +1,5 @@
+import { startCraft, cancelCraft } from './craft.mjs';
+import { awayPorters } from './demography.mjs';
 import {mountPopulation} from './population-ui.mjs';
 import {mountResearchPlan} from './research-ui.mjs';
 import {eraName, TECHNOLOGIES} from './development.mjs';
@@ -16,7 +18,7 @@ import { INITIAL_POPULATION, urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
   TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
-  campFoodNeed, campProduction, transportCost, saveGame,
+  campFoodNeed, campProduction, shipmentQuote, transportCost, saveGame,
 } from './game.mjs';
 
 const element = (id) => document.getElementById(id);
@@ -35,7 +37,9 @@ const renderDevelopment = mountDevelopment(element('development'), apply);
 const renderPopulation = mountPopulation(element('camps'), apply);
 const renderResearchPlan = mountResearchPlan(element('research-plan'),apply);
 const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
-  apply(() => setLabor(game, id, plan), 'Reparto de trabajo actualizado.'));
+  apply(() => setLabor(game, id, plan), 'Reparto de trabajo actualizado.'),
+  (id, cancel) => apply(() => cancel ? cancelCraft(game, id) : startCraft(game, id),
+    cancel ? 'Madera devuelta.' : 'Encargo iniciado.'));
 let game = start(DEFAULT_SEED);
 let world;
 let selectedId;
@@ -213,7 +217,7 @@ function renderTerritory(contacts) {
     : visible[selectedId] === 2 ? 'En visión · Sin control civil' : 'Última exploración · Sin visión actual';
   if (zone === 2 && coverage.reinforced[selectedId]) info.textContent += ' · Refuerzo entre asentamientos';
   map.update(world, game.camps, selectedId, game.routes, contacts,
-    element('show-zones').checked ? coverage : null, game.missions.concat(game.shipments.map(s => ({...s, stage:"travel"}))), game.hour, vision(), starting() ? tribalOrigin(game,world) : null);
+    element('show-zones').checked ? coverage : null, game.missions.concat(game.shipments.concat(game.returns ?? []).map(s => ({...s, stage:"travel"}))), game.hour, vision(), starting() ? tribalOrigin(game,world) : null);
 }
 element('show-zones').addEventListener('change', () => renderTerritory(knownNeighbors()));
 
@@ -481,9 +485,12 @@ function renderLogistics() {
   }
 
   const campNames = new Map(game.camps.map(({ id, name }) => [id, name]));
-  const routes = game.routes.map(({ id, from, to, good, quantity, path, effort }) => {
+  const routes = game.routes.map(route => {
+    const { id, from, to, good, quantity, path, effort } = route;
+    const quote = shipmentQuote(game, route);
+    const capacity = quote.reason ? 'Faltan ' + quote.reason : quote.quantity + ' unidades';
     const cost = transportCost(effort, quantity, game.tech);
-    return `<li class="row-card route-row"><div><strong>${escape(campNames.get(from))} → ${escape(campNames.get(to))}</strong><p>${GOODS[good]} · hasta ${quantity} por día</p><p>${path.length - 1} pasos · ${effort} de esfuerzo · ${cost} de madera al enviar la carga completa</p></div><button type="button" class="quiet" data-route-id="${id}" aria-label="Cancelar ruta de ${GOODS[good]}">Cancelar</button></li>`;
+    return `<li class="row-card route-row"><div><strong>${escape(campNames.get(from))} → ${escape(campNames.get(to))}</strong><p>${GOODS[good]} · hasta ${quantity} por día</p><p>${path.length - 1} pasos · ${effort} de esfuerzo · ${cost} de madera al enviar la carga completa</p><p>Con reservas actuales y sin otras rutas · ${capacity}</p></div><button type="button" class="quiet" data-route-id="${id}" aria-label="Cancelar ruta de ${GOODS[good]}">Cancelar</button></li>`;
   });
   element('routes').innerHTML = routes.length
     ? `<ul class="list">${routes.join('')}</ul>`
@@ -657,9 +664,10 @@ function choose(select, entries) {
 
 function renderCampaign() {
   const away = game.missions.reduce((sum,m) => sum + m.people,0);
+  const outside = away + game.camps.reduce((sum,c) => sum + awayPorters(game,c),0);
   const people = game.camps.reduce((sum,c) => sum + c.population, 0) + away;
   const reserves = Object.keys(GOODS).map(key =>
-    `<span><strong>${game.camps.reduce((sum,c) => sum + c.stock[key], 0)}</strong> ${GOODS[key].toLowerCase()}</span>`);
+    `<span><strong>${game.camps.reduce((sum,c) => sum + (c.stock[key] ?? 0), 0)}</strong> ${GOODS[key].toLowerCase()}</span>`);
   const contacts = knownNeighbors();
   element('welcome').hidden = !starting();
   if (starting()) element('locate-origin').textContent = 'Ver mi tribu · ' + coordinates(tribalOrigin(game,world));
@@ -667,13 +675,15 @@ function renderCampaign() {
   const wars = contacts.filter(n => n.status === 'En guerra').length;
   element('overview').innerHTML = [
     `<a href="#science">${escape(eraName(game.tech))}</a>`,
-    ...(game.camps.length ? [`<span>${people} habitantes${away ? ' · ' + away + ' fuera del campamento' : ''}</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
+    ...(game.camps.length ? [`<span>${people} habitantes${outside ? ' · ' + outside + ' fuera del campamento' : ''}</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
     ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
     ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} días</a>`] : []),
     ...(wars ? [`<a href="#war" class="negative">En guerra · ${wars}</a>`] : []),
   ].join('');
   const stages = {travel:'Viaje', survey:'Reconocimiento', work:'Obra', talks:'Negociación', return:'Regreso'};
-  const agenda = game.missions.concat(game.shipments).sort((a,b) =>
+  const agenda = game.missions.concat(game.shipments, (game.returns ?? []).map(leg => ({
+    ...leg, title: 'Porteadores a ' + game.camps.find(c => c.id === leg.from).name, stage: 'return',
+  }))).sort((a,b) =>
     Number(b.kind === 'foundation') - Number(a.kind === 'foundation') || a.due-b.due);
   element('agenda').hidden = !agenda.length;
   element('agenda').innerHTML = agenda.map(m => {
@@ -699,7 +709,7 @@ function renderCampaign() {
         <span class="raid-controls"><button type="button" class="quiet" data-raid="${m.to}">Localizar incursión ↗</button>
           ${stage === 'battle' ? `<button type="button" class="quiet" data-retreat="${m.to}">Ordenar retirada</button>` : ''}</span></div>`;
     }
-    const details = m.good ? `${m.quantity} de ${GOODS[m.good]} en tránsito` : `${stages[m.stage]} · ${m.people} personas`;
+    const details = m.good ? `${m.quantity} de ${GOODS[m.good]} en tránsito${m.people ? ` · ${m.people} porteadores · regreso ${dateLabel(m.due + m.due - m.start)}` : ""}` : `${stages[m.stage]} · ${m.people} personas`;
     return `<div><strong>${escape(m.title)}</strong> · ${details} · ${dateLabel(m.due)} · faltan ${m.due-game.hour} h</div>`;
   }).join('');
   timebar.render(game);

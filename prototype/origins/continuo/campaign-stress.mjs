@@ -28,16 +28,21 @@ for (const size of [1, 8, 24]) {
   }
   const units = game.missions.length;
   assert.ok(units);
+  const cpu = process.cpuUsage();
   const before = performance.now();
   const first = elapse(game,world,24*365);
   const resumed = loadCampaign(saveGame(first),world);
   const second = elapse(resumed,world,24*365);
   const ms = Math.round(performance.now()-before);
+  const { user, system } = process.cpuUsage(cpu);
+  const crafts = second.camps.filter(camp => camp.craft).length;
+  const trips = second.shipments.length + (second.returns?.length ?? 0);
+  const deadlines = crafts + trips + second.missions.length;
   assert.deepEqual(second,elapse(first,world,24*365));
   assert.equal(second.hour,24*730);
   assert.equal(second.missions.length,0);
   assert.ok(second.camps.every(c => Object.values(c.stock).every(v=>v>=0)));
   const population = second.camps.reduce((sum,c)=>sum+c.population,0);
   assert.ok(population <= size*24 && population >= size*24-units*4);
-  console.log({size,units,population,ms,saveBytes:Buffer.byteLength(saveGame(second)),rssMiB:Math.round(process.memoryUsage().rss/1048576)});
+  console.log({size,units,population,ms,cpuMs:(user+system)/1000,crafts,trips,deadlines,saveBytes:Buffer.byteLength(saveGame(second)),rssMiB:Math.round(process.memoryUsage().rss/1048576)});
 }

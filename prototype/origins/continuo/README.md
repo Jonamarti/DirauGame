@@ -29,7 +29,7 @@ La tribu observa diez celdas a su alrededor. Las zonas desconocidas quedan oscur
 
 ## Tiempo y economía
 
-La barra permite pausar, cambiar la velocidad, avanzar una hora o un día y saltar al próximo evento conocido. Sin eventos previstos, el salto es de cinco días. El selector Más también permite avanzar 30 días de una vez. El calendario gregoriano comienza el 1 de enero del año 1. Los plazos de viaje se miden en horas. A medianoche se contabiliza el día anterior, se despachan suministros y avanzan obras, estudios y relaciones. Después se resuelven las llegadas y misiones de esa hora. Una escasez interrumpe el avance por lotes.
+La barra permite pausar, cambiar la velocidad, avanzar una hora o un día y saltar al próximo evento conocido. Sin eventos previstos, el salto es de cinco días. El selector Más también permite avanzar 30 días de una vez. El calendario gregoriano comienza el 1 de enero del año 1. Los plazos de viaje se miden en horas. A medianoche se contabiliza el día anterior, se despachan suministros y avanzan obras, estudios y relaciones. Después se resuelven los encargos de taller, las entregas y regresos y las misiones de esa hora. Una escasez interrumpe el avance por lotes.
 
 Los almacenes usan unidades enteras. Las rutas buscan el camino terrestre de menor esfuerzo y consumen madera. Cada viaje de mercancías tarda seis horas más una por cada tres puntos de esfuerzo o fracción. El historial conserva 90 días. Se puede consultar la campaña, una región o una localidad en períodos de uno, siete o treinta días. El detalle separa previsiones de movimientos efectivos. Los traslados dentro del ámbito elegido se distinguen del intercambio con el exterior.
 
@@ -41,14 +41,28 @@ En Economía, cada localidad puede financiar la ayuda a la natalidad. Cada 30 d�
 
 ## Censo y reparto de oficios · #229
 
-En **Economía → Censo y reparto de oficios**, selecciona una localidad. Los presentes se dividen en menores, adultos reservados para obra, estudio o guardia y adultos disponibles para producir. Los residentes incluyen también a quienes van a regresar, separando a los heridos de los demás ausentes. Las bajas mortales quedan fuera. Los colonos en viaje dejan el censo de origen al partir, salvo si se cancela la fundación y regresan. Al volver, los heridos se reincorporan de inmediato.
+En **Economía → Censo y reparto de oficios**, selecciona una localidad. Los presentes se dividen en menores, adultos reservados para obra, estudio, taller o guardia y adultos disponibles para producir. Los residentes incluyen también a quienes van a regresar, separando a los heridos de los demás ausentes. Las bajas mortales quedan fuera. Los colonos en viaje dejan el censo de origen al partir, salvo si se cancela la fundación y regresan. Al volver, los heridos se reincorporan de inmediato.
 
 Para reproducir el caso de Albor, completa los tres primeros pasos de la prueba de suministros. En Mina elige Manual, asigna ocho agricultores y deja los demás oficios a cero. Aplica el reparto. Obtienes dos raciones por día para ocho personas. En Guerra, asigna cuatro a la guardia. Quedan cuatro agricultores y falta una ración diaria. Comprueba la reserva prevista, programa el envío de Vega y retira la ruta tras el primer despacho. Al liberar la guardia vuelves a producir dos raciones diarias. La prueba `labor-campaign.test.mjs` también envía exploradores y compara el avance por horas con una recarga en tránsito.
 
 - El modo equilibrado conserva la rotación de generalistas y los rendimientos anteriores, multiplicados por adultos disponibles / 24. Las partidas sin `camp.labor` usan este modo.
 - Las prioridades automáticas y los cupos manuales se ajustan al censo con el método de Webster. El desempate sigue el orden de los oficios. Se guarda la proporción original para recuperar los puestos al regresar. Si todos los cupos eran cero, se usan pesos iguales.
 - En estos repartos, doce agricultores o recolectores producen el alimento base de la parcela. Seis agricultores aportan además la bonificación alimentaria completa. Seis leñadores o seis mineros obtienen el rendimiento de referencia de su recurso. La escasez del día anterior reduce el cobre. Se redondea hacia abajo al cierre, sin conservar fracciones.
-- La comparación previa muestra la reserva tras las raciones locales. Consulta el balance para los transportes. Siguen pendientes artesanos, porteadores, trabajo por horas, aprendizaje y límites de explotación. La práctica colectiva todavía se calcula por instalaciones y productores disponibles.
+- La comparación previa muestra la reserva tras las raciones locales. Consulta el balance para los transportes. Siguen pendientes trabajo por horas, aprendizaje y límites de explotación. La práctica colectiva todavía se calcula por instalaciones y productores disponibles.
+
+### Taller y transporte
+
+[Campaña reproducible de Vega a Mina](CICLO.md) · [Pruebas, límites y rendimiento](EVIDENCIA-229.md)
+
+En **Economía → Censo y reparto de oficios**, selecciona **Automático · Taller y transporte** o reparte los adultos disponibles en manual. Los pesos automáticos de agricultura, recolección, tala, minería, artesanía y transporte son 6, 6, 4, 2, 3 y 3. En manual se añaden a los cupos guardados los especialistas ya comprometidos y se descuentan antes de repartir los libres. La guardia, las expediciones, las obras y el estudio solo pueden tomar adultos libres. El modo equilibrado permite a los generalistas salir tras contabilizar el día. Las prioridades exclusivas de alimento, madera y cobre carecen de porteadores. Cambiar el reparto conserva todos los encargos activos.
+
+**Fabricar tablón** requiere investigar Herramientas y construir un Cobertizo forestal. El conocimiento permite construirlo. Cada localidad admite un lote simultáneo aunque tenga varios cobertizos. Un adulto y dos unidades de madera quedan comprometidos durante 12 horas. La salida de madera se anota al reservar, con asiento inverso si se cancela antes del vencimiento. Al terminar se acredita un tablón y se libera al artesano. Es el único bien añadido y se puede transportar. No otorga bonificaciones.
+
+En **Rutas de suministro** se indica la capacidad de cada ruta aislada con el inventario actual. A medianoche se atienden en orden de registro tras producción y raciones. Cada expedición toma la mayor carga entera posible según pedido, existencias, madera de transporte y cinco unidades por porteador libre. Requiere el techo de carga / 5 adultos. El coste en madera es techo(esfuerzo / 24) × techo(carga / 8), con divisores 32 y 12 si hay caminos. Los bienes salen una vez y pasan a destino tras 6 + techo(esfuerzo / 3) horas. El regreso recorre el camino inverso durante el mismo plazo. Cancelar elimina los próximos despachos. Los viajes en curso continúan. La agenda y el mapa muestran ambos trayectos.
+
+El personal de porte conserva residencia, plaza y ración en origen. El censo físico lo contabiliza como ausente hasta su regreso. La demografía sigue usando la población administrativa de la localidad. Los vencimientos horarios, carga, personas y camino permiten reconstruir la posición y la agenda al cargar. La versión 2 admite campos opcionales. Un inventario antiguo sin tablones equivale a cero, los cupos manuales antiguos conservan cuatro oficios y las cargas anteriores sin dotación terminan sin crear trabajadores. No se toca la recuperación de expediciones fundacionales de la PR #228.
+
+Los pesos, la receta y la capacidad son valores de prueba en `labor.mjs`, `craft.mjs` y `logistics.mjs`. No tienen valor histórico ni fijan el equilibrio final.
 
 ### Cuando faltan alimentos o vivienda
 

@@ -1,13 +1,14 @@
 import { availableWorkers, INITIAL_POPULATION } from './development.mjs';
-import { workOccupants } from './demography.mjs';
+import { workOccupants, awayPorters } from './demography.mjs';
 
 export function census(game, camp) {
-  const present = camp.population ?? INITIAL_POPULATION;
+  const traveling = awayPorters(game, camp);
+  const present = (camp.population ?? INITIAL_POPULATION) - traveling;
   const children = camp.children?.length ?? 0;
   const builders = camp.construction ? camp.construction.people ?? 1 : 0;
   const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
   const militia = camp.watch ?? 0;
-  let absent = 0;
+  let absent = traveling;
   let incapacitated = 0;
 
   for (const mission of game.missions ?? []) {
@@ -22,7 +23,7 @@ export function census(game, camp) {
     residents: present + absent + incapacitated,
     present, children, absent, incapacitated,
     available: availableWorkers(game, camp),
-    occupied: workOccupants(game, camp),
+    occupied: workOccupants(game, camp) - traveling,
     builders, researchers, militia,
   };
 }

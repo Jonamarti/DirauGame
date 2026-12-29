@@ -1,7 +1,10 @@
-import { campProduction, campFoodNeed } from './game.mjs';
+import { craftQuote } from './craft.mjs';
+import { freeJobs, dispatchWorkers, reservations } from './jobs.mjs';
+import { PORTER_CAPACITY } from './logistics.mjs';
+import { campProduction, campFoodNeed, setLabor } from './game.mjs';
 import { census } from './census.mjs';
 import { civil } from './civil.mjs';
-import { laborPlan, validateLabor } from './labor.mjs';
+import { validateLabor } from './labor.mjs';
 import { GOODS, LEDGER_DAYS, summarizeLedger } from './ledger.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -15,10 +18,11 @@ const amount = (quantity) => quantity < 0 ? `−${-quantity}` : String(quantity)
 
 const occupations = {
   farmers: 'Agricultura', gatherers: 'Recolección', loggers: 'Tala', miners: 'Minería',
+  artisans: 'Artesanos', porters: 'Porteadores',
 };
 const modes = {
   balanced: 'Automático · Equilibrado', food: 'Automático · Alimento', wood: 'Automático · Madera',
-  copper: 'Automático · Cobre', manual: 'Manual · Por cantidades',
+  copper: 'Automático · Cobre', industry: 'Automático · Taller y transporte', manual: 'Manual · Por cantidades',
 };
 const censusLabels = {
   residents: 'Residentes', present: 'Presentes', children: 'Menores',
@@ -28,7 +32,7 @@ const censusLabels = {
 const stats = (labels, values, attribute) => Object.entries(labels).map(([key, label]) =>
   `<div><dt>${label}</dt><dd data-${attribute}="${key}">${values[key]}</dd></div>`).join('');
 
-function mountLabor(root, onLabor) {
+function mountLabor(root, onLabor, onCraft) {
   root.innerHTML = `<summary>Censo y reparto de oficios</summary>
     <p id="economy-labor-empty" class="empty">Funda un campamento para repartir los oficios.</p>
     <form id="economy-labor-form" novalidate hidden>
@@ -47,6 +51,9 @@ function mountLabor(root, onLabor) {
       <div id="economy-labor-preview"></div>
       <p id="economy-labor-status" role="status"></p>
       <button id="economy-labor-apply" type="submit" aria-describedby="economy-labor-status">Aplicar reparto</button>
+      <h3>Taller y transporte</h3>
+      <p id="economy-labor-output"></p>
+      <button id="economy-labor-craft" type="button" aria-describedby="economy-labor-output"></button>
     </form>`;
   const find = (suffix) => root.querySelector('#economy-labor-' + suffix);
   const form = find('form');
@@ -83,14 +90,15 @@ function mountLabor(root, onLabor) {
     }
 
     const current = campProduction(game, world, camp);
-    const proposed = campProduction(game, world, camp, plan);
+    const proposal = setLabor(game, camp.id, plan);
+    const proposed = campProduction(proposal, world, proposal.camps.find(c => c.id === camp.id));
     const foodNeed = campFoodNeed(camp);
     const foodAfterRations = camp.stock.food + proposed.food - foodNeed;
     preview.innerHTML = `<h3>Previsión del próximo cierre</h3>
       ${plan.mode === 'balanced' ? '<p class="economy-note">Los adultos rotan entre oficios durante la jornada. En manual, cada persona mantiene un oficio.</p>' : ''}
       ${plan.mode !== 'balanced' ? '<p class="economy-note">Agricultores y recolectores obtienen alimento del terreno. Solo los agricultores aprovechan las mejoras alimentarias.</p>' : ''}
-      ${manual || plan.mode === 'balanced' ? '' : `<dl class="economy-stats" aria-label="Personas por oficio">${stats(occupations, laborPlan(camp, available, plan), 'occupation')}</dl>`}
-      <dl class="economy-stats" aria-label="Producción diaria vigente y propuesta">${Object.entries(GOODS).map(([key, label]) =>
+      ${manual || plan.mode === 'balanced' ? '' : `<dl class="economy-stats" aria-label="Personas por oficio">${stats(occupations, freeJobs(game, camp, plan), 'occupation')}</dl>`}
+      <dl class="economy-stats" aria-label="Producción diaria vigente y propuesta">${Object.keys(current).map(key => [key, GOODS[key]]).map(([key, label]) =>
         `<div><dt>${label} producido</dt><dd>${current[key]} → <strong>${proposed[key]}</strong></dd></div>`).join('')}</dl>
       <p class="economy-note">Raciones necesarias: ${foodNeed}. Reserva de alimento sin movimientos de almacén: ${camp.stock.food}
         → ${Math.max(0, foodAfterRations)}.${foodAfterRations < 0 ? ` Faltarían ${-foodAfterRations} raciones.` : ''}</p>
@@ -113,7 +121,20 @@ function mountLabor(root, onLabor) {
     find('reserved').textContent = `Reservas de adultos · Obra ${count.builders} · Estudio ${count.researchers} · Guardia ${count.militia}.`;
     for (const [, input] of inputs) input.max = available;
     if (camp.id !== previous?.id || camp.labor !== previous.labor) dirty = false;
-    activePlan = { mode: camp.labor?.mode ?? 'balanced', ...laborPlan(camp, available) };
+    activePlan = { mode: camp.labor?.mode ?? 'balanced', ...freeJobs(game, camp) };
+    const quote = craftQuote(game, camp.id);
+    const busy = reservations(game, camp);
+    const workers = dispatchWorkers(game, camp);
+    const button = find('craft');
+    button.textContent = camp.craft ? 'Cancelar encargo' : 'Fabricar tablón';
+    button.setAttribute('aria-disabled', String(!camp.craft && !!quote.reason));
+    const progress = camp.craft
+      ? `${busy.artisans} artesano ocupado · ${quote.wood} de madera comprometida · termina en ${camp.craft.due - game.hour} h.`
+      : quote.reason || 'Taller disponible.';
+    find('output').textContent = `Madera libre ${camp.stock.wood} · Tablones ${camp.stock.boards ?? 0}. `
+      + `${quote.wood} de madera → ${quote.boards} tablón en ${quote.hours} h. Artesanos libres ${activePlan.artisans}. ${progress} `
+      + `Porteadores al cierre ${workers} · fuera ${busy.porters} · capacidad ${workers * PORTER_CAPACITY} unidades. `
+      + (workers ? '' : 'Sin porteadores disponibles.');
     if (!dirty) {
       mode.value = activePlan.mode;
       for (const [key, input] of inputs) input.value = activePlan[key];
@@ -121,6 +142,9 @@ function mountLabor(root, onLabor) {
     showPreview();
   }
 
+  find('craft').addEventListener('click', () => {
+    if (camp.craft || !craftQuote(game, camp.id).reason) onCraft(camp.id, Boolean(camp.craft));
+  });
   locality.addEventListener('change', showCamp);
   mode.addEventListener('change', () => {
     dirty = true;
@@ -155,7 +179,7 @@ function mountLabor(root, onLabor) {
   };
 }
 
-export function mountEconomy(root, onLabor) {
+export function mountEconomy(root, onLabor, onCraft) {
   root.classList.add('economy');
   root.innerHTML = `
     <details id="economy-labor"></details>
@@ -184,7 +208,7 @@ export function mountEconomy(root, onLabor) {
   const dates = find('economy-dates');
   const rows = find('economy-rows');
   const details = find('economy-detail');
-  const renderLabor = mountLabor(find('economy-labor'), onLabor);
+  const renderLabor = mountLabor(find('economy-labor'), onLabor, onCraft);
   let game, world;
   let offset = 0;
   let selected = 'food';

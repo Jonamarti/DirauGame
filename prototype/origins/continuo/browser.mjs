@@ -1,3 +1,6 @@
+import { start, elapse } from './calendar.mjs'
+import { planFoundation } from './missions.mjs'
+import { research, build, saveGame } from './game.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -44,6 +47,58 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     args: ['--no-sandbox'],
   })
   t.after(() => browser.close())
+  const atlas = generate('dirau-115')
+  const found = (game, id) => {
+    const next = planFoundation(game, atlas, id)
+    return elapse(next, atlas, next.missions[0].complete - next.hour)
+  }
+  const vega = 5157
+  let fixture = found(elapse(found(start(atlas.seed), vega), atlas, 48), 4546)
+  fixture = elapse(research(fixture, atlas, vega, 'tools', 1), atlas, 48)
+  fixture = elapse(build(fixture, atlas, vega, 'woodshed', 1), atlas, 48)
+  for (const width of [320, 360, 390, 1280]) {
+    await t.test(`taller, salida y retorno a ${width} px`, async t => {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 600 })
+      t.after(() => page.close())
+      page.setDefaultTimeout(5000)
+      await page.addInitScript(([key, data]) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, data)
+      }, [SAVE_KEY, saveGame(fixture)])
+      await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`)
+      await page.click('#tab-economy')
+      await page.click('#economy-labor summary')
+      await page.selectOption('#economy-labor-mode', 'industry')
+      await page.click('#economy-labor-apply')
+      const craft = page.locator('#economy-labor-craft')
+      await craft.click()
+      assert.ok((await readState(page)).camps[0].craft)
+      await craft.click()
+      assert.equal((await readState(page)).camps[0].stock.wood, fixture.camps[0].stock.wood)
+      await craft.click()
+      await page.selectOption('#economy-labor-mode', 'manual')
+      await page.focus('#economy-labor-porters')
+      await page.evaluate(() => document.querySelector('#hour-step').click())
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'economy-labor-porters')
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+      await page.reload()
+      await page.click('#next-milestone')
+      assert.equal((await readState(page)).camps[0].stock.boards, 1)
+      await page.click('#tab-economy')
+      await page.selectOption('#route-good', 'boards')
+      await page.fill('#route-amount', '1')
+      await page.click('.route-submit')
+      const hours = 24 - (await readState(page)).hour % 24
+      for (let h=0; h<hours; h++) await page.click('#hour-step')
+      assert.equal((await readState(page)).shipments[0].people, 1)
+      await page.click('[data-route-id]')
+      await page.reload()
+      await page.click('#next-milestone')
+      assert.equal((await readState(page)).camps[1].stock.boards, 1)
+      assert.equal((await readState(page)).returns[0].people, 1)
+      await page.click('#next-milestone')
+      assert.deepEqual((await readState(page)).returns, [])
+    })
+  }
 
   for (const width of [320, 360, 390, 1280]) {
     await t.test(`paquete a ${width} px`, async t => {

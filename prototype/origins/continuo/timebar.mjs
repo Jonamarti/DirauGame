@@ -16,7 +16,8 @@ function nextMilestone(game) {
     Infinity,
   );
   const turns = Math.min(study, construction);
-  const due = Math.min(...(game.missions ?? []).concat(game.shipments ?? []).map(m => m.due));
+  const due = Math.min(...(game.missions ?? []).concat(game.shipments ?? [], game.returns ?? []).map(m => m.due),
+    ...game.camps.map(camp => camp.craft?.due ?? Infinity));
   if (Number.isFinite(due) && due <= now(game) + turns * 24 - now(game)%24) {
     return {hours:due-now(game), label:'▷|', hint:'Avanzar al siguiente evento'};
   }

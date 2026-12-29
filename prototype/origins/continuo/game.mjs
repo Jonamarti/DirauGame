@@ -1,4 +1,6 @@
-import { laborPlan, laborProduction, validateLabor } from './labor.mjs';
+import { PORTER_CAPACITY, travelHours, portersNeeded, returnLeg } from './logistics.mjs';
+import { dispatchWorkers, freeJobs, reservations } from './jobs.mjs';
+import { laborProduction, validateLabor } from './labor.mjs';
 import {validatePlan, previewPlan} from './research-plan.mjs';
 import {adultPopulation, workOccupants, validateDemography} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
@@ -80,6 +82,11 @@ export function setLabor(game, id, plan) {
   const camp = game.camps.find(site => site.id === id);
   if (!camp) throw Error('Localidad desconocida.');
   const labor = validateLabor(plan, availableWorkers(game, camp));
+  if (labor.mode === 'manual') {
+    for (const [key, count] of Object.entries(reservations(game, camp))) {
+      if (count) labor[key] = (labor[key] ?? 0) + count;
+    }
+  }
   return { ...game, camps: game.camps.map(site =>
     site === camp ? { ...camp, labor } : site) };
 }
@@ -95,7 +102,7 @@ export function campProduction(game, world, camp, plan = camp.labor) {
     return laborProduction({
       food: base.food, wood: base.wood + bonus.wood,
       copper: (campCell.copper * 0.055 + bonus.copper) * fed,
-    }, laborPlan(camp, available, plan), bonus.food);
+    }, freeJobs(game, camp, plan), bonus.food);
   }
   // Generalists rotate within the day, retaining the original campaign yields.
   const workers = available / INITIAL_POPULATION;
@@ -275,6 +282,17 @@ export function transportCost(effort, quantity, tech = []) {
   return Math.ceil(effort / (roads ? 32 : 24)) * Math.ceil(quantity / (roads ? 12 : 8));
 }
 
+// Isolated quote at current stocks. Actual closes pass the remaining pool after earlier routes.
+export function shipmentQuote(game, route, source = game.camps.find(c => c.id === route.from),
+  available = dispatchWorkers(game, source)) {
+  let quantity = Math.min(route.quantity, source.stock[route.good] ?? 0, available * PORTER_CAPACITY);
+  while (quantity > 0 && transportCost(route.effort, quantity, game.tech)
+    + (route.good === 'wood' ? quantity : 0) > source.stock.wood) quantity--;
+  const reason = quantity ? '' : !available ? 'porteadores'
+    : !source.stock[route.good] ? 'existencias' : 'madera de transporte';
+  return { quantity, reason, cost: transportCost(route.effort, quantity, game.tech) };
+}
+
 export function setRoute(game, world, from, to, good, quantity) {
   const ids = new Set(game.camps.map((camp) => camp.id));
   if (!ids.has(from) || !ids.has(to) || from === to) {
@@ -299,26 +317,32 @@ export function removeRoute(game, id) {
   return { ...game, routes: game.routes.filter((route) => route.id !== id) };
 }
 
-const travelHours = (effort) => 6 + Math.ceil(effort / 3);
-
 export function resolveShipments(game) {
   const shipments = game.shipments ?? [];
   const arriving = shipments.filter(({ due }) => due <= game.hour);
-  if (!arriving.length) return game;
+  const returns = (game.returns ?? []).filter(({ due }) => due > game.hour);
+  const home = (game.returns ?? []).filter(({ due }) => due <= game.hour);
+  if (!arriving.length && !home.length) return game;
 
   const camps = new Map(game.camps.map((camp) => [camp.id, camp]));
   const entries = [];
   const events = [];
+  for (const { from, people } of home) {
+    events.push(`${camps.get(from).name}: regresaron ${people} porteadores.`);
+  }
   for (const shipment of arriving) {
     const { to, from, good, quantity, title } = shipment;
     const camp = camps.get(to);
     if (!camp) throw new Error('El destino de la carga no existe.');
-    camps.set(to, { ...camp, stock: { ...camp.stock, [good]: camp.stock[good] + quantity } });
+    camps.set(to, { ...camp, stock: { ...camp.stock, [good]: (camp.stock[good] ?? 0) + quantity } });
+    // Older saves already dispatched the cargo without any crew reservation.
+    if (shipment.people) returns.push(returnLeg(shipment));
     addMovement(entries, game.turn, to, good, quantity, 'transfer', title, from);
     events.push(`${title}: llegaron ${quantity} de ${goodName(good)}.`);
   }
   return appendLedger({
     ...game,
+    returns,
     shipments: shipments.filter(({ due }) => due > game.hour),
     camps: [...camps.values()],
     events: [...events, ...game.events].slice(0, 24),
@@ -334,7 +358,8 @@ export function restoreShipments(raw, game, world) {
     const { from, to, good, quantity, start, due, path, title } = shipment ?? {};
     const id = `${from}-${to}-${good}-${start}`;
     const journey = sites.has(from) && sites.has(to) ? transportPath(world, from, to) : null;
-    if (!journey || !validGood(good) || !validQuantity(quantity) || !Number.isSafeInteger(start)
+    if ((shipment?.people !== undefined && shipment.people !== portersNeeded(quantity))
+      || !journey || !validGood(good) || !validQuantity(quantity) || !Number.isSafeInteger(start)
       || start < 0 || start > game.hour || start % 24 !== 0 || due !== start + travelHours(journey.effort)
       || due <= game.hour || !Array.isArray(path) || path.length !== journey.path.length
       || !path.every((cell, index) => cell === journey.path[index]) || typeof title !== 'string'
@@ -342,6 +367,28 @@ export function restoreShipments(raw, game, world) {
     seen.add(id);
   }
   return raw;
+}
+
+export function restoreReturns(raw, game, world) {
+  if (raw === undefined) return undefined;
+  const invalid = () => { throw Error('Los regresos de porteadores no son válidos.'); };
+  if (!Array.isArray(raw)) invalid();
+  const sites = new Set(game.camps.map(({ id }) => id));
+  const seen = new Set();
+  return raw.map(leg => {
+    const { from, to, start, due, path, people, cargoGood } = leg ?? {};
+    const journey = sites.has(from) && sites.has(to) ? transportPath(world, from, to) : null;
+    if (!journey || !validGood(cargoGood) || !Number.isSafeInteger(people)
+      || people < 1 || people > portersNeeded(MAX_AMOUNT)) invalid();
+    const hours = travelHours(journey.effort);
+    const id = `${from}-${to}-${cargoGood}-${start}`;
+    if (!Number.isSafeInteger(start) || start < hours || (start - hours) % 24 !== 0
+      || start > game.hour || due !== start + hours || due <= game.hour
+      || !Array.isArray(path) || path.length !== journey.path.length
+      || !path.every((cell, index) => cell === journey.path.at(-1 - index)) || seen.has(id)) invalid();
+    seen.add(id);
+    return { from, to, start, due, path, people, cargoGood };
+  });
 }
 
 export function advanceTurn(game, world) {
@@ -353,8 +400,9 @@ export function advanceTurn(game, world) {
   const camps = game.camps.map((camp) => {
     const yieldThisTurn = campProduction(game, world, camp);
     const foodNeed = campFoodNeed(camp);
-    const stock = Object.fromEntries(Object.keys(GOODS).map((good) => [good, camp.stock[good] + yieldThisTurn[good]]));
+    const stock = { ...camp.stock };
     for (const [good, quantity] of Object.entries(yieldThisTurn)) {
+      stock[good] += quantity;
       movement(camp.id, good, quantity, 'production', 'Producción local');
     }
     const shortage = Math.max(0, foodNeed - stock.food);
@@ -367,29 +415,29 @@ export function advanceTurn(game, world) {
   const arrivals = [];
   const civilClock = Number.isSafeInteger(game.hour);
   const shipments = [...(game.shipments ?? [])];
+  // One allocation per origin. Later routes cannot reuse crews sent earlier this midnight.
+  const remaining = new Map();
   for (const route of game.routes) {
     const source = byId.get(route.from);
     const target = byId.get(route.to);
-    let quantity = Math.min(route.quantity, source.stock[route.good]);
-    while (quantity > 0 && transportCost(route.effort, quantity, game.tech) + (route.good === 'wood' ? quantity : 0) > source.stock.wood) {
-      quantity--;
-    }
-
-    const cost = transportCost(route.effort, quantity, game.tech);
-    source.stock[route.good] -= quantity;
-    source.stock.wood -= cost;
+    const available = remaining.get(source.id) ?? dispatchWorkers(game, source);
+    const { quantity, cost, reason } = shipmentQuote(game, route, source, available);
     const title = `${source.name} → ${target.name}`;
     if (!quantity) {
-      events.push(`${title}: sin envío de ${goodName(route.good)} por falta de existencias o de madera.`);
+      events.push(`${title}: sin envío de ${goodName(route.good)} por falta de ${reason}.`);
       continue;
     }
 
+    const people = portersNeeded(quantity);
+    remaining.set(source.id, available - people);
+    source.stock[route.good] -= quantity;
+    source.stock.wood -= cost;
     movement(source.id, route.good, -quantity, 'transfer', title, target.id);
     movement(source.id, 'wood', -cost, 'consumption', `Transporte · ${title}`);
     if (civilClock) {
       const hours = travelHours(route.effort);
       shipments.push({
-        from: source.id, to: target.id, good: route.good, quantity, start: game.hour,
+        from: source.id, to: target.id, good: route.good, quantity, people, start: game.hour,
         due: game.hour + hours, path: route.path, title,
       });
       events.push(`${title}: salieron ${quantity} de ${goodName(route.good)}. Llegada en ${hours} h.`);
@@ -401,7 +449,7 @@ export function advanceTurn(game, world) {
   }
 
   for (const { target, good, quantity } of arrivals) {
-    target.stock[good] += quantity;
+    target.stock[good] = (target.stock[good] ?? 0) + quantity;
   }
   for (const camp of camps) {
     const receivedForMeals = Math.min(camp.shortage, camp.stock.food);
@@ -441,7 +489,7 @@ export function restoreGame(snapshot, world) {
   for (const camp of saved.camps) {
     if (!camp || !onLand(cellAt(world, camp.id)) || world.cells[camp.id].river || seen.has(camp.id)
       || typeof camp.name !== 'string' || camp.name.length < 1 || camp.name.length > 40
-      || !camp.stock || !Object.keys(GOODS).every((good) => validNatural(camp.stock[good]))
+      || !camp.stock || !Object.keys(GOODS).every((good) => (good === 'boards' && camp.stock.boards === undefined) || validNatural(camp.stock[good]))
       || !validNatural(camp.shortage) || (saved.version === 1 && camp.shortage > FOOD_NEED)) {
       throw new Error('El guardado contiene un campamento no válido.');
     }

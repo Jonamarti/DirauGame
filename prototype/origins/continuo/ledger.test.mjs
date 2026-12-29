@@ -75,7 +75,7 @@ test('las cargas pasan al tránsito, se restauran y se contabilizan al llegar au
   const closed = advanceTurn(scheduled, world);
   assert.equal(closed.shipments.length, 1);
   assert.deepEqual(closed.shipments[0], {
-    from: 0, to: 1, good: 'food', quantity: 4, start: 24, due: 31, path: [0, 1], title: 'Vega → Mina',
+    from: 0, to: 1, good: 'food', quantity: 4, people: 1, start: 24, due: 31, path: [0, 1], title: 'Vega → Mina',
   });
   assert.equal(closed.camps[1].stock.food, 6);
   assert.equal(good(closed, world, 'food').closing, 18);

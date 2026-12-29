@@ -39,7 +39,7 @@ export function mountPopulation(root, apply) {
     const deficit = forecast.deficit ? ` Primer déficit previsto en ${days(forecast.deficit.day)} (${forecast.deficit.amount} de alimento).` : '';
     return `<div class="births">
       <p><strong>Población y sostenimiento</strong> · ${outlook.freeHousing} de ${camp.capacity} plazas libres${reserved ? ` · ${reserved} reservadas para regresos` : ''}</p>
-      <p>${adults - assigned} adultos dedicados a producción · ${assigned} en obras, investigación o guardia · ${children} menores${nextAdult}</p>
+      <p>${adults - assigned} adultos disponibles · ${assigned} en obras, investigación, guardia, taller o portes · ${children} menores${nextAdult}</p>
       <p>${dailyFood} producidos y ${need} consumidos al día · saldo local ${signed(forecast.localBalance)} de alimento al día.</p>
       <p>Existencias ${camp.stock.food} de alimento · reserva mínima ${outlook.reserve} (dos días de raciones).</p>
       <p${forecast.deficit ? ' class="shortage"' : ''}>${risk}${deficit} Existencias previstas a ${days(forecast.horizon)} · ${forecast.foodAtHorizon} de alimento.</p>

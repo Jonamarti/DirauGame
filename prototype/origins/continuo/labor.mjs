@@ -1,5 +1,6 @@
-const occupations = ['farmers', 'gatherers', 'loggers', 'miners'];
+const occupations = ['farmers', 'gatherers', 'loggers', 'miners', 'artisans', 'porters'];
 const priorities = {
+  industry: [6, 6, 4, 2, 3, 3],
   balanced: [6, 6, 6, 6],
   food: [9, 9, 3, 3],
   wood: [5, 4, 11, 4],
@@ -8,7 +9,7 @@ const priorities = {
 
 const validCount = (value) => Number.isSafeInteger(value) && value >= 0;
 const sum = (counts) => counts.reduce((total, count) => total + count, 0);
-const byOccupation = (counts) => Object.fromEntries(occupations.map((key, index) => [key, counts[index]]));
+const byOccupation = (counts) => Object.fromEntries(occupations.slice(0, counts.length).map((key, index) => [key, counts[index]]));
 
 export function validateLabor(plan, available) {
   if (!plan || typeof plan !== 'object' || Array.isArray(plan) || typeof plan.mode !== 'string') {
@@ -17,7 +18,9 @@ export function validateLabor(plan, available) {
   if (Object.hasOwn(priorities, plan.mode)) return { mode: plan.mode };
   if (plan.mode !== 'manual') throw new Error('Prioridad de trabajo no válida.');
 
-  const counts = occupations.map((key) => plan[key]);
+  const extended = 'artisans' in plan || 'porters' in plan;
+  const counts = occupations.slice(0, extended ? 6 : 4).map((key, i) =>
+    i >= 4 && !Object.hasOwn(plan, key) ? 0 : plan[key]);
   if (!counts.every(validCount) || !validCount(sum(counts))) {
     throw new Error('Los cupos de los oficios deben ser enteros no negativos.');
   }
@@ -60,7 +63,7 @@ export function laborPlan(camp, available, plan = camp.labor) {
   if (!validCount(available)) throw new Error('Número de adultos disponibles no válido.');
   const normalized = plan === undefined ? undefined : validateLabor(plan);
   const mode = normalized?.mode ?? 'balanced';
-  const weights = mode === 'manual' ? occupations.map((key) => normalized[key]) : priorities[mode];
+  const weights = mode === 'manual' ? occupations.slice(0, 'artisans' in normalized ? 6 : 4).map((key) => normalized[key]) : priorities[mode];
   return apportion(weights.some(Boolean) ? weights : priorities.balanced, available);
 }
 
