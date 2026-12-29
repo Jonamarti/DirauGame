@@ -2,16 +2,17 @@ import {clock, schedule, advance} from '../v4/clock.mjs';
 import {advanceTurn, createGame, restoreGame, resolveShipments, restoreShipments} from './game.mjs';
 import {resolveMissions, restoreMissions} from './missions.mjs';
 import {civil} from './civil.mjs';
+import {rememberExploration, restoreSeen} from './visibility.mjs';
 
 export function start(seed, tribe = 0) {
-  return {...createGame(seed, tribe), hour:0, missions:[], shipments:[]};
+  return {...createGame(seed, tribe), hour:0, missions:[], shipments:[], seen:[]};
 }
 export function loadCampaign(text, world) {
   const raw = JSON.parse(text);
   civil(raw.hour);
   if (raw.turn !== 1 + Math.floor(raw.hour / 24)) throw Error('Fecha incoherente.');
   const game = {...restoreGame(text, world), hour: raw.hour};
-  return {...game, missions:restoreMissions(raw.missions, game, world), shipments:restoreShipments(raw.shipments, game, world)};
+  return {...game, missions:restoreMissions(raw.missions, game, world), shipments:restoreShipments(raw.shipments, game, world), seen:restoreSeen(raw.seen, world)};
 }
 
 // Rebuild the v4 agenda from persistent deadlines. At midnight close the
@@ -28,12 +29,12 @@ export function elapse(game, world, hours) {
     const delta = due - agenda.now;
     schedule(agenda,delta,0,'boundary');
     advance(agenda,delta,() => {
-      next = {...next, hour:due};
+      next = rememberExploration({...next, hour:due}, world, next.hour);
       if (due === midnight) next = advanceTurn(next, world);
       if (next.shipments.some(s => s.due === due)) next = resolveShipments(next, world);
       if (next.missions.some(m => m.due === due)) next = resolveMissions(next, world);
     });
     if (due === midnight && next.camps.some(c => c.shortage)) break;
   }
-  return next;
+  return rememberExploration(next, world);
 }

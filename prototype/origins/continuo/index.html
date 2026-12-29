@@ -32,8 +32,15 @@
       <label class="people">Tribu <select id="tribe"></select></label>
       <div id="overview"></div>
     </div>
+    <div id="arrival" class="notice" role="status" hidden><span></span><button type="button" class="quiet small" aria-label="Cerrar aviso">×</button></div>
     <div id="agenda" class="notice" hidden></div>
     <div class="workbench" id="territory">
+      <div id="welcome" hidden>
+        <div><strong>¿Dónde fundaremos nuestro primer asentamiento?</strong>
+          <p>Tu tribu de 24 personas busca un hogar. Elige un lugar en el mapa y pulsa «Fundar campamento».</p>
+        </div>
+        <button id="locate-origin" class="quiet small" type="button"></button>
+      </div>
       <section class="atlas panel" aria-labelledby="map-title">
         <header class="section-head map-head">
           <div><p class="eyebrow">ATLAS</p><h2 id="map-title">Carta del territorio</h2></div>
@@ -43,7 +50,7 @@
             <label class="sr-only" for="layer">Capa del mapa</label>
             <select id="layer">
               <option value="terrain">Relieve</option>
-              <option value="score">Aptitud</option>
+              <option value="score" selected>Aptitud</option>
               <option value="copper">Cobre</option>
             </select>
           </div>
@@ -52,7 +59,9 @@
           <label><input id="show-zones" type="checkbox" checked> Territorio</label>
           <span><i class="swatch control"></i>Control</span>
           <span><i class="swatch influence"></i>Influencia</span>
+          <span id="foreign-key" hidden>◆ Vecinos</span>
         </div>
+        <div id="fitness-key"><span>Aptitud</span> Baja <i></i> Alta <span>· Oscuro sin explorar</span></div>
         <div class="map-frame">
           <canvas id="map" aria-label="Mapa del territorio. Usa las flechas para cambiar de celda y los botones para ajustar la vista." tabindex="0"></canvas>
           <div class="map-nav" aria-label="Navegación del mapa">
@@ -82,6 +91,7 @@
         </header>
         <p id="zone-info" hidden></p>
         <div id="site"></div>
+        <button id="scout" type="button" class="quiet small" hidden>Enviar dos exploradores</button>
         <details id="site-extra"><summary>Recursos, oportunidades y riesgos</summary><div id="potential"></div></details>
         <form id="camp-form" class="camp-form">
           <label for="camp-name">Nombre del campamento <span class="optional">(opcional)</span></label>

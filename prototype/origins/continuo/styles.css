@@ -303,3 +303,30 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
 #agenda { margin-bottom:.55rem; max-height:6rem; overflow:auto }
 #agenda strong { display:inline }
 #agenda div + div { margin-top:.4rem }
+
+#welcome, #arrival, #fitness-key {
+  display:flex; align-items:center; gap:.6rem; font-size:.8rem; line-height:1.4;
+}
+#welcome, #arrival {
+  grid-column:1/-1; justify-content:space-between; background:#eef1df;
+  border-left:3px solid var(--tribe); border-radius:.35rem; padding:.55rem .8rem;
+}
+#welcome p { margin:.12rem 0 0 }
+#welcome strong { font-size:.94rem }
+#welcome button { flex-shrink:0 }
+#arrival { margin-bottom:.45rem }
+#arrival span { overflow-wrap:anywhere }
+#fitness-key { padding:.28rem 1rem; font-size:.74rem; background:#f5f0e2; color:#454b3f }
+#fitness-key i { width:5rem; height:.5rem; border-radius:.2rem; background:linear-gradient(to right,#c56351,#d6bd65,#5da574) }
+#foreign-key { color:#94506a }
+#scout { margin:0 .7rem .6rem }
+#agenda .foundation { display:flex; align-items:center; gap:.25rem .7rem; flex-wrap:wrap }
+#agenda progress { max-width:9rem; height:.55rem; accent-color:var(--tribe) }
+#agenda .foundation button { min-height:1.65rem; padding:.12rem .45rem }
+@media(max-width:720px) {
+  #welcome { flex-wrap:wrap; gap:.25rem; padding:.4rem .55rem; font-size:.75rem }
+  #welcome strong { font-size:.82rem }
+  #welcome button { min-height:1.7rem; padding:.18rem .45rem }
+  #fitness-key { padding:.22rem .5rem; font-size:.68rem; gap:.3rem; flex-wrap:wrap }
+  #fitness-key i { width:3.3rem }
+}

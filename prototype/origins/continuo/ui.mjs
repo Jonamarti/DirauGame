@@ -1,16 +1,17 @@
 import {start, elapse, loadCampaign} from './calendar.mjs';
 import {dateLabel} from './civil.mjs';
-import {planFoundation, planContact, foundationQuote, contactQuote} from './missions.mjs';
+import {visibility, tribalOrigin} from './visibility.mjs';
+import {foundationHours, expansionPeople, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote} from './missions.mjs';
 import {mountEconomy} from './economy-ui.mjs';
 import { mountTimebar } from './timebar.mjs';
 import { territory } from './territory.mjs';
 import { generate } from './terrain.mjs';
 import { neighbors } from './politics.mjs';
 import { mountDevelopment } from './campaign-ui.mjs';
-import { INITIAL_POPULATION } from './development.mjs';
-import { createMap, neighborMapColors, tribeColors } from './map.mjs';
+import { INITIAL_POPULATION, plotSummary } from './development.mjs';
+import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
-  TRIBES, chooseTribe, recommendedSite, SAVE_KEY, DEFAULT_SEED, GOODS, FOOD_NEED,  setRoute, removeRoute,
+  TRIBES, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
   campFoodNeed, campProduction, transportCost, saveGame,
 } from './game.mjs';
 
@@ -41,7 +42,9 @@ let storageReadable = true;
 const conflictText = 'Guardado protegido: otra pestaña tiene cambios. Exporta esta copia o recarga.';
 
 const timebar = mountTimebar(element('clock'), hours => {
+  const previous = game;
   const next = apply(() => elapse(game, world, hours));
+  if (next) announceFoundations(previous, next);
   if (next?.camps.some(camp => camp.shortage)) {
     feedback('Tiempo en pausa por falta de alimento. Revisa los suministros.', true);
   }
@@ -59,7 +62,7 @@ function openTab(id, focus = false) {
     panels[i].hidden = i !== index;
   });
   if (focus) tabs[index].focus({preventScroll:true});
-  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  if (location.hash !== '#' + id && (id !== 'territory' || location.hash)) history.replaceState(null, '', '#' + id);
   if (element('tabs').getBoundingClientRect().top < 0) element('clock').parentElement.scrollIntoView();
 }
 tabs.forEach((tab, i) => {
@@ -88,33 +91,79 @@ element('manage').addEventListener('click', () => {
 });
 element('settings').addEventListener('close', () => { element('seed').value = game.seed; });
 
-let lastGame, coverage;
+let lastGame, coverage, sightGame, sight;
+function vision() {
+  if (sightGame !== game) {
+    sight = visibility(game,world);
+    sightGame = game;
+  }
+  return sight;
+}
+const starting = () => !game.camps.length && !game.missions.length;
+const knownNeighbors = () => neighbors(game,world).filter(n => vision()[n.id]);
+const coordinates = id => {
+  const cell = world.cells[id];
+  return `(${cell.x+1}, ${cell.y+1})`;
+};
+const foundationStages = {travel:'En camino', survey:'La tribu ha llegado. Reconociendo el terreno', work:'Construyendo el campamento', return:'De regreso'};
+function announceFoundations(before, after) {
+  const messages = [];
+  for (const old of before.missions.filter(m => m.kind === 'foundation')) {
+    const current = after.missions.find(m => m.kind === 'foundation' && m.to === old.to);
+    if (current?.stage === old.stage) continue;
+    if (current) messages.push(old.title + ' · ' + foundationStages[current.stage] + '.');
+    else if (after.camps.some(camp => camp.id === old.to)) messages.push(`Se ha fundado ${old.title} en ${coordinates(old.to)}.`);
+    else messages.push(`La expedición a ${old.title} ha terminado sin fundar.`);
+  }
+  if (!before.camps.length && after.camps.length && element('layer').value === 'score') {
+    element('layer').value = 'terrain';
+    renderLayer();
+  }
+  if (!messages.length) return;
+  const box = element('arrival');
+  box.querySelector('span').textContent = messages.join(' ');
+  box.hidden = false;
+  if (box.getBoundingClientRect().top < 42) feedback(box.querySelector('span').textContent);
+}
+element('arrival').querySelector('button').onclick = () => { element('arrival').hidden = true; };
+element('locate-origin').onclick = () => showOnMap(tribalOrigin(game,world));
+element('agenda').onclick = event => {
+  const target = event.target.closest('[data-destination]');
+  if (target) showOnMap(Number(target.dataset.destination));
+};
+element('scout').onclick = () => apply(() => planScout(game, world, selectedId), 'Exploradores en camino.');
+
 function renderTerritory(contacts) {
-  if (lastGame !== game) {
-    coverage = {...territory(game,world,contacts), color:tribeColors[game.tribe]};
+  if (lastGame?.camps !== game.camps || lastGame?.tech !== game.tech || lastGame?.tribe !== game.tribe) {
+    coverage = {...territory(game,world,neighbors(game,world)), color:tribeColors[game.tribe]};
     lastGame = game;
     document.documentElement.style.setProperty('--tribe', coverage.color);
   }
-  const zone = coverage.zones[selectedId];
+  const foreign = coverage.foreign[selectedId];
+  const neighbor = contacts.find(n => n.id === foreign);
+  const visible = vision();
+  const zone = visible[selectedId] ? coverage.zones[selectedId] : 0;
+  element('foreign-key').hidden = !coverage.foreign.some((id,i) => id >= 0 && visible[i]);
   const source = game.camps.find(c => c.id === coverage.owners[selectedId]);
   const info = element('zone-info');
   info.hidden = !zone;
+  info.style.setProperty('--tribe', foreign >= 0 ? foreignMapColor : coverage.color);
   info.dataset.zone = String(zone);
-  info.textContent = zone ? (zone === 2 ? 'Control de ' : 'Influencia de ') + source.name : '';
+  info.textContent = zone ? (zone === 2 ? 'Control de ' : 'Influencia de ') + ((neighbor ?? source)?.name ?? "otra comunidad") : '';
   if (coverage.reinforced[selectedId]) info.textContent += ' · Refuerzo entre asentamientos';
   map.update(world, game.camps, selectedId, game.routes, contacts,
-    element('show-zones').checked ? coverage : null, game.missions.concat(game.shipments.map(s => ({...s, stage:"travel"}))), game.hour);
+    element('show-zones').checked ? coverage : null, game.missions.concat(game.shipments.map(s => ({...s, stage:"travel"}))), game.hour, vision(), starting() ? tribalOrigin(game,world) : null);
 }
-element('show-zones').addEventListener('change', () => renderTerritory(neighbors(game,world)));
+element('show-zones').addEventListener('change', () => renderTerritory(knownNeighbors()));
 
 element('tribe').replaceChildren(...TRIBES.map(t => option(t.id, t.name)));
 element('tribe').addEventListener('change', event => {
   if (!canWrite()) { event.target.value = game.tribe; return; }
-  game = chooseTribe(game, Number(event.target.value));
+  game = {...chooseTribe(game, Number(event.target.value)), seen:[]};
   selectedId = defaultSite();
   element('camp-name').value = '';
   render();
-  map.focusCell(selectedId);
+  map.focusCell(tribalOrigin(game,world),true);
   store();
 });
 
@@ -125,7 +174,7 @@ const TERRAIN_KEY = [
 ];
 const LAYER_KEYS = {
   terrain: TERRAIN_KEY,
-  score: [['#926046', 'Aptitud baja'], ['#847d53', 'Media'], ['#759a60', 'Alta']],
+  score: [['#c56351', 'Aptitud baja'], ['#d6bd65', 'Media'], ['#5da574', 'Alta']],
   copper: [['#777d6c', 'Cobre escaso'], ['#a7875d', 'Medio'], ['#d8914e', 'Abundante']],
 };
 
@@ -219,8 +268,10 @@ function updateWorld() {
   element('envoy').replaceChildren();
   element('camp-name').value = '';
   render();
-  if (game.camps.length) map.focusCell(selectedId);
-  else map.home();
+  element('arrival').hidden = true;
+  element('layer').value = starting() ? 'score' : 'terrain';
+  renderLayer();
+  map.focusCell(starting() ? tribalOrigin(game,world) : selectedId, starting());
 }
 
 function regionCenter(region) {
@@ -228,7 +279,20 @@ function regionCenter(region) {
 }
 
 function defaultSite() {
-  return game.camps[0]?.id ?? game.missions.find(m => m.kind === "foundation")?.to ?? recommendedSite(game, world);
+  const current = game.camps[0]?.id ?? game.missions.find(m => m.kind === 'foundation')?.to;
+  if (current != null) return current;
+  const origin = world.cells[tribalOrigin(game,world)];
+  const visible = vision();
+  const reserved = new Set(knownNeighbors().map(n => n.id));
+  let best = origin, rating = -Infinity;
+  for (const cell of world.cells) {
+    if (!visible[cell.id] || cell.river || cell.region < 0 || reserved.has(cell.id)) continue;
+    const distance = Math.hypot(cell.x-origin.x, cell.y-origin.y);
+    if (distance > 6 || distance < 2) continue;
+    const value = cell.score - distance + (cell.viable ? 100 : 0);
+    if (value > rating) { best = cell; rating = value; }
+  }
+  return best.id;
 }
 
 function workStatus(camp) {
@@ -242,14 +306,37 @@ function renderSite() {
   const cell = world.cells[selectedId];
   if (!cell) return;
   const camp = game.camps.find((entry) => entry.id === selectedId);
+  const known = vision()[selectedId];
+  const pending = game.missions.find(m => m.to === selectedId && m.kind === 'foundation');
+  const scouting = game.missions.some(m => m.kind === 'scout' && m.to === selectedId);
+  element('coord-x').value = cell.x + 1;
+  element('coord-y').value = cell.y + 1;
+  element('inspect-region').hidden = element('region').value === '';
+  element('site-extra').hidden = !known;
+  element('scout').hidden = !game.camps.length || known === 2 || Boolean(pending) || scouting;
+  if (!element('scout').hidden) {
+    const quote = scoutQuote(game, world, selectedId);
+    element('scout').textContent = quote.cost ? 'Explorar · ' + quote.cost : 'Enviar dos exploradores';
+  }
+  if (!known) {
+    const message = pending ? 'Expedición en marcha.' : scouting ? 'Exploradores en camino.' :
+      'Se desconocen el terreno y sus recursos. Fundar aquí supone viajar a ciegas.';
+    element('site').innerHTML = `<h3>Sin explorar · ${coordinates(selectedId)}</h3><p class="forecast">${message}</p>`;
+    element('potential').replaceChildren();
+    element('camp-form').hidden = Boolean(pending) || (!game.camps.length && !starting());
+    element('camp-name').disabled = element('found-camp').disabled = false;
+    element('found-camp').textContent = 'Fundar campamento';
+    return;
+  }
   const region = world.regions.find((entry) => entry.id === cell.region);
   const water = cell.region < 0 || cell.river;
   let apt = cell.viable ? 'Buena aptitud para fundar' : 'Aptitud limitada para fundar';
   if (water) apt = cell.river ? 'Cauce fluvial' : 'Mar abierto';
   const other = neighbors(game,world).find(n => n.id === selectedId);
   const proposal = foundationQuote(game, world, selectedId);
-  const forecast = campProduction(game, world, camp ?? { id: cell.id, population: INITIAL_POPULATION, shortage: 0, buildings: [] });
-  const need = camp ? campFoodNeed(camp) : FOOD_NEED;
+  const siteCamp = camp ?? {id:cell.id, population:game.camps.length ? expansionPeople : INITIAL_POPULATION, shortage:0, buildings:[]};
+  const forecast = campProduction(game, world, siteCamp);
+  const need = campFoodNeed(siteCamp);
   const balance = forecast.food - need;
   const signedBalance = balance > 0 ? '+' + balance : String(balance).replace('-', '−');
   const resources = [['Alimento', cell.food], ['Madera', cell.wood], ['Cobre', cell.copper], ['Agua', cell.water]];
@@ -265,7 +352,9 @@ function renderSite() {
 
     ${water || other ? '' : `<p class="forecast"><strong>Alimento por día</strong> · Produce ${forecast.food}, consume ${need} · Saldo <strong class="${balance < 0 ? 'negative' : ''}">${signedBalance}</strong></p>`}
     ${other ? `<div class="notice"><strong>${escape(other.name)} · ${escape(other.status)}</strong><a href="#relations">Ver relaciones y acciones ↓</a></div>` : ''}
-    ${!camp && !other && !water ? `<p class="forecast">${escape(proposal.reason || proposal.cost)}</p>` : ''}
+    ${pending ? `<p class="forecast">${foundationStages[pending.stage]} · Faltan ${pending.complete-game.hour} h</p>` : !camp && !other && !water ? `<p class="forecast">${escape(proposal.reason || proposal.cost)}</p>` : ''}
+    ${!water && !other ? `<p class="forecast">${escape(plotSummary(cell,camp))}</p>` : ''}
+    ${known === 1 ? '<p class="forecast">Terreno explorado · Sin visión actual</p>' : ''}
     ${workStatus(camp)}
     ${camp ? '<a class="camp-link" href="#economy">Ver campamento y suministros →</a>' : ''}`;
   element('potential').innerHTML = `
@@ -274,13 +363,10 @@ function renderSite() {
       <div class="notice"><strong>Oportunidad</strong>${escape(cell.opportunity)}</div>
       <div class="notice risk"><strong>Riesgo</strong>${escape(cell.risk)}</div>
     </div>`;
-  element('coord-x').value = cell.x + 1;
-  element('coord-y').value = cell.y + 1;
-  element('camp-form').hidden = Boolean(camp || other || water);
+  element('camp-form').hidden = Boolean(camp || other || water || pending || (!game.camps.length && !starting()));
   element('camp-name').disabled = Boolean(camp || other || proposal.reason) || water;
   element('found-camp').disabled = Boolean(camp || other || proposal.reason) || water;
   element('found-camp').textContent = camp ? `${camp.name} · fundado` : other ? 'Comunidad vecina' : water ? 'Se requiere tierra firme' : 'Fundar campamento';
-  element('inspect-region').hidden = element('region').value === '';
 }
 
 function renderCamps() {
@@ -338,7 +424,7 @@ function selectCell(id, focus = false) {
   if (!world?.cells[id]) return;
   selectedId = id;
   if (game.camps.some(camp => camp.id === id)) element('envoy').value = id;
-  if (neighbors(game,world).some(n => n.id === id)) element('neighbor').value = id;
+  if (knownNeighbors().some(n => n.id === id)) element('neighbor').value = id;
   element('camp-name').value = '';
   renderSite();
   renderCampaign();
@@ -421,6 +507,7 @@ element('layer').addEventListener('change', renderLayer);
 function renderLayer() {
   const key = element('layer').value;
   const items = LAYER_KEYS[key];
+  element('fitness-key').hidden = key !== 'score';
   element('legend').innerHTML = items.map(([color, name]) =>
     `<span class="legend-item"><i class="legend-sample" style="background:${color}"></i>${name}</span>`,
   ).join('');
@@ -455,7 +542,7 @@ element('camp-form').addEventListener('submit', (event) => {
   const name = element('camp-name').value.trim() || (game.camps.length ? '' : TRIBES[game.tribe].home);
   if (apply(() => planFoundation(game, world, selectedId, name), 'Expedición en marcha.')) {
     map.focusCell(selectedId);
-    if (smallScreen.matches) element('territory').scrollIntoView();
+    element('clock').parentElement.scrollIntoView();
   }
 });
 element('camps').addEventListener('click', (event) => {
@@ -487,19 +574,31 @@ function renderCampaign() {
   const people = game.camps.reduce((sum,c) => sum + c.population, 0);
   const reserves = Object.keys(GOODS).map(key =>
     `<span><strong>${game.camps.reduce((sum,c) => sum + c.stock[key], 0)}</strong> ${GOODS[key].toLowerCase()}</span>`);
-  const contacts = neighbors(game,world);
+  const contacts = knownNeighbors();
+  element('welcome').hidden = !starting();
+  if (starting()) element('locate-origin').textContent = 'Ver mi tribu · ' + coordinates(tribalOrigin(game,world));
   const works = game.camps.filter(camp => camp.construction);
   const wars = contacts.filter(n => n.status === 'En guerra').length;
   element('overview').innerHTML = [
-    ...(people ? [`<span>${people} habitantes</span>`, ...reserves] : ['Selecciona tierra firme para fundar.']),
+    ...(people ? [`<span>${people} habitantes</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
     ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
     ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} días</a>`] : []),
     ...(wars ? [`<a href="#relations" class="negative">En guerra · ${wars}</a>`] : []),
   ].join('');
   const stages = {travel:'Viaje', survey:'Reconocimiento', work:'Obra', talks:'Negociación', return:'Regreso'};
-  const agenda = game.missions.concat(game.shipments).sort((a,b) => a.due-b.due);
+  const agenda = game.missions.concat(game.shipments).sort((a,b) =>
+    Number(b.kind === 'foundation') - Number(a.kind === 'foundation') || a.due-b.due);
   element('agenda').hidden = !agenda.length;
   element('agenda').innerHTML = agenda.map(m => {
+    if (m.kind === 'foundation') {
+      const remaining = m.complete-game.hour;
+      const total = m.stage === 'return' ? m.travel : m.travel + foundationHours;
+      const finish = m.stage === 'return' ? 'Regreso' : 'Fundación';
+      return `<div class="foundation"><button type="button" class="quiet" data-destination="${m.to}">${escape(m.title)} ↗</button>
+        <strong>${foundationStages[m.stage]} · ${m.due-game.hour} h</strong>
+        <progress aria-label="Progreso de la expedición" max="${total}" value="${total-remaining}"></progress>
+        <span>${finish} en ${remaining} h · ${dateLabel(m.complete)}</span></div>`;
+    }
     const details = m.good ? `${m.quantity} de ${GOODS[m.good]} en tránsito` : `${stages[m.stage]} · ${m.people} personas`;
     return `<div><strong>${escape(m.title)}</strong> · ${details} · ${dateLabel(m.due)} · faltan ${m.due-game.hour} h</div>`;
   }).join('');
@@ -529,7 +628,7 @@ function renderContact() {
   element('locate').disabled = !n;
   const panel = element('contact');
   if (!n || !game.camps.length) {
-    panel.innerHTML = '<p class="empty">Funda un campamento para enviar una expedición a otra comunidad.</p>';
+    panel.innerHTML = game.camps.length ? '<p class="empty">Selecciona terreno oscuro en el mapa y envía exploradores para encontrar otras comunidades.</p>' : '<p class="empty">Funda un campamento para enviar una expedición a otra comunidad.</p>';
     return;
   }
   const actions = n.actions.filter(action => n.status !== 'Sin contacto' || action.key === 'explore').map(action => ({
@@ -643,7 +742,6 @@ try {
 world ??= generate(game.seed);
 selectedId = defaultSite();
 updateWorld();
-renderLayer();
 
 openTab(panels.find(p => '#' + p.id === location.hash)?.id ?? 'territory');
 

@@ -69,23 +69,31 @@ function between(cell, a, b) {
  * entre ambos centros, hasta 3 sobre cada presupuesto local y a no más de 2 de
  * desvío respecto a la conexión entre campamentos. Nunca crea influencia exterior.
  * Una celda recibe la mayor zona, luego el menor esfuerzo y el menor id.
+ * Las comunidades vecinas proyectan control hasta 6 e influencia hasta 13.
+ * Cada centro conserva su control local. Un solo bando gana cada celda:
+ * owners identifica el campamento propio y foreign la comunidad vecina.
  * La consulta no modifica la partida ni define derechos sobre una región.
  */
 export function territory(game, world, neighbors = []) {
   const { cells } = world;
   const zones = new Uint8Array(cells.length);
   const owners = new Int32Array(cells.length).fill(-1);
+  const foreign = new Int32Array(cells.length).fill(-1);
   const reinforced = new Uint8Array(cells.length);
   const winningCost = new Int16Array(cells.length);
-  const excluded = new Set(neighbors.map(({ id }) => id));
+  const ownCenters = new Set(game.camps.filter(({ population }) => population > 0).map(({ id }) => id));
+  const excluded = new Set(neighbors.map(({ id }) => id).filter((id) => !ownCenters.has(id)));
   const roads = game.tech?.includes('roads') ? 32 / 24 : 1;
   const eligible = id => cells[id]?.region >= 0 && !excluded.has(id);
   const camps = [];
-  function claim(id, owner, effort, zone) {
+  function claim(id, owner, effort, zone, rival = false) {
+    const current = foreign[id] >= 0 ? foreign[id] : owners[id];
     if (zone > zones[id] || (zone === zones[id] && (effort < winningCost[id]
-      || (effort === winningCost[id] && owner < owners[id])))) {
+      || (effort === winningCost[id] && owner < current)))) {
       zones[id] = zone;
-      owners[id] = owner;
+      owners[id] = rival ? -1 : owner;
+      foreign[id] = rival ? owner : -1;
+      if (rival) reinforced[id] = 0;
       winningCost[id] = effort;
     }
   }
@@ -120,5 +128,14 @@ export function territory(game, world, neighbors = []) {
       }
     }
   }
-  return { zones, owners, reinforced };
+  for (const { id: origin } of neighbors) {
+    if (!(cells[origin]?.region >= 0) || ownCenters.has(origin)) continue;
+    const local = 6 * unit;
+    const exterior = 13 * unit;
+    const open = id => cells[id]?.region >= 0 && !ownCenters.has(id) && (id === origin || !excluded.has(id));
+    for (const [id, effort] of reach(world, origin, exterior, open)) {
+      claim(id, origin, effort, effort <= local ? 2 : 1, true);
+    }
+  }
+  return { zones, owners, reinforced, foreign };
 }

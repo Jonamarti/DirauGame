@@ -1,3 +1,4 @@
+import { plotSummary } from './development.mjs';
 import { build, campFoodNeed, campProduction, developmentOptions, research } from './game.mjs';
 import { researchPhase } from './development.mjs';
 
@@ -61,17 +62,18 @@ export function mountDevelopment(root, dispatch) {
 
   function optionCards(id, camp, options, completedKeys) {
     const { verb } = panels[id];
-    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason }) => {
-      const completed = completedKeys.includes(key);
+    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason, used, limit, limitReason }) => {
+      const completed = id === 'science' && completedKeys.includes(key);
       const activeConstruction = id === 'construction' && camp.construction?.key === key;
       const inactiveAction = completed || activeConstruction;
       let note = reason;
-      if (completed) note = id === 'science' ? 'Conocida' : 'Construido';
+      if (completed) note = 'Conocida';
       if (activeConstruction) note = 'En obra';
       return `<li class="row-card route-row development-action">
         <div>
           <strong>${escape(name)}</strong>
           <p>${escape(description)}</p>
+          ${id === 'construction' ? `<p>${used} de ${limit} construidos de este tipo</p><p>${escape(limitReason)}</p>` : ''}
           ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${duration(sections[id].people === 2 ? fastDays : days)}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
@@ -104,12 +106,13 @@ export function mountDevelopment(root, dispatch) {
         <div>
           <strong>Población ${camp.population} de ${camp.capacity}</strong>
           <p><b>Por día</b> · Produce ${food} alimento, ${wood} madera y ${copper} cobre · Consume ${campFoodNeed(camp)} alimento</p>
+          <p>${escape(plotSummary(world.cells[camp.id], camp))}</p>
           <p><b>Existencias</b> · Alimento ${camp.stock.food} · Madera ${camp.stock.wood} · Cobre ${camp.stock.copper}</p>
         </div>
       </div>
       ${inProgress}
       ${!construction && buildings.some(({ reason }) => !reason) ? workers('construction', freeWorkers) : ''}
-      ${optionCards('construction', camp, section.options, camp.buildings)}`;
+      ${optionCards('construction', camp, section.options, [])}`;
   }
 
   function renderScience() {

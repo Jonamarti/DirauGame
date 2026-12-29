@@ -9,8 +9,11 @@ const palette = {
 const highRock = [194, 183, 166];
 const seaDeep = [30, 65, 73];
 const seaShallow = [64, 106, 109];
-const scoreLow = [140, 79, 60];
-const scoreHigh = [104, 151, 92];
+export const aptitudeColors = ['#c56351', '#d6bd65', '#5da574'];
+export const foreignMapColor = '#94506a';
+const scoreLow = [197, 99, 81];
+const scoreMid = [214, 189, 101];
+const scoreHigh = [93, 165, 116];
 const copperLow = [102, 111, 106];
 const copperHigh = [232, 139, 66];
 export const tribeColors = ['#438457', '#b66935', '#80649a', '#b28c33'];
@@ -168,16 +171,22 @@ function boundaryPath(edges, stride) {
 
 function prepareTerritory(world, territory) {
   const { width, height, cells } = world;
-  const { zones, owners } = territory;
-  const fills = [null, new Path2D(), new Path2D()];
-  const edges = [null, [], []];
+  const { zones, owners, foreign } = territory;
+  const fills = [null, new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+  const edges = [null, [], [], [], []];
   const stride = width + 1;
   const cellId = (x, y) => x >= 0 && x < width && y >= 0 && y < height ? cells[y * width + x].id : -1;
-  const zone = (id) => zones[id] ?? 0;
+  const zone = (id) => zones[id] ? zones[id] + ((foreign?.[id] ?? -1) >= 0 ? 2 : 0) : 0;
+  const claimant = (id) => foreign?.[id] >= 0 ? foreign[id] : owners[id];
   function mark(a, b, start, end) {
     const first = zone(a), second = zone(b);
-    if (first === second && (first === 0 || owners[a] === owners[b])) return;
-    edges[Math.max(first, second)].push([start, end]);
+    if (first === second && (first === 0 || claimant(a) === claimant(b))) return;
+    if (first > 0 && second > 0 && (first > 2) !== (second > 2)) {
+      edges[first].push([start, end]);
+      edges[second].push([start, end]);
+    } else {
+      edges[Math.max(first, second)].push([start, end]);
+    }
   }
 
   for (let y = 0; y <= height; y++) {
@@ -195,6 +204,22 @@ function prepareTerritory(world, territory) {
     }
   }
   return { fills, borders: edges.map((set) => set && boundaryPath(set, stride)) };
+}
+
+function prepareFog(world, visibility) {
+  const { width, height, cells } = world;
+  const paths = [new Path2D(), new Path2D()];
+  for (let y = 0; y < height; y++) {
+    let start = 0, mode = visibility[cells[y * width].id];
+    for (let x = 1; x <= width; x++) {
+      const state = x === width ? 2 : visibility[cells[y * width + x].id];
+      if (state === mode) continue;
+      if (mode < 2) paths[mode].rect(start, y, x - start, 1);
+      start = x;
+      mode = state;
+    }
+  }
+  return paths;
 }
 
 function terrainImage(world, data, layer) {
@@ -229,10 +254,15 @@ function terrainImage(world, data, layer) {
         if (layer === 'score' || layer === 'copper') {
           value = (la * cells[a][layer] + lb * cells[b][layer] + lc * cells[c][layer] + ld * cells[d][layer]) / (100 * coverage);
         }
+        // Most inhabitable land lies between scores 35 and 70.
+        if (layer === 'score') value = clamp((value - 0.25) / 0.45, 0, 1);
         for (let k = 0; k < 3; k++) {
           const tint = (la * colors[a * 3 + k] + lb * colors[b * 3 + k] + lc * colors[c * 3 + k] + ld * colors[d * 3 + k]) / coverage;
           let tone = tint;
-          if (layer === 'score') tone = mix(tint, mix(scoreLow[k], scoreHigh[k], value), 0.8);
+          if (layer === 'score') {
+            const ramp = value < 0.5 ? mix(scoreLow[k], scoreMid[k], value * 2) : mix(scoreMid[k], scoreHigh[k], value * 2 - 1);
+            tone = mix(tint, ramp, 0.9);
+          }
           if (layer === 'copper') tone = mix(tint, mix(copperLow[k], copperHigh[k], value), 0.75);
           image.data[i + k] = tone + shade + grain + edge;
         }
@@ -260,6 +290,7 @@ export function createMap(canvas, onSelect) {
   const pointers = new Map();
   let world, terrain, selectedId, width, height, ratio, fit, pending;
   let territory, territoryPaths;
+  let visibility, fog, originId;
   let camps = [];
   let neighbors = [];
   let roads = [];
@@ -371,6 +402,12 @@ export function createMap(canvas, onSelect) {
       ctx.stroke(road);
       ctx.setLineDash([]);
     }
+    if (fog) {
+      ctx.fillStyle = '#12262d86';
+      ctx.fill(fog[1]);
+      ctx.fillStyle = '#263d46';
+      ctx.fill(fog[0]);
+    }
 
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     labels.length = 0;
@@ -385,11 +422,17 @@ export function createMap(canvas, onSelect) {
       const px = x + (mix(from.x, to.x, step % 1) + 0.5) * scale;
       const py = y + (mix(from.y, to.y, step % 1) + 0.5) * scale;
       ctx.beginPath();
-      for (const [index, cell] of points.entries()) {
+      let linked = false;
+      for (const cell of points) {
+        if (!known(cell.id)) {
+          linked = false;
+          continue;
+        }
         const cx = x + (cell.x + 0.5) * scale;
         const cy = y + (cell.y + 0.5) * scale;
-        if (index === 0) ctx.moveTo(cx, cy);
+        if (!linked) ctx.moveTo(cx, cy);
         else ctx.lineTo(cx, cy);
+        linked = true;
       }
       ctx.setLineDash([3, 4]);
       ctx.strokeStyle = '#fff1be';
@@ -428,9 +471,25 @@ export function createMap(canvas, onSelect) {
       ctx.fill();
       labels.push([sx - selectionRadius, sy - selectionRadius, sx + selectionRadius, sy + selectionRadius]);
     }
+    const origin = terrain.cellById.get(originId);
+    if (origin) {
+      const px = x + (origin.x + 0.5) * scale, py = y + (origin.y + 0.5) * scale;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 9);
+      ctx.lineTo(px + 7, py);
+      ctx.lineTo(px, py + 9);
+      ctx.lineTo(px - 7, py);
+      ctx.closePath();
+      ctx.fillStyle = '#f5cb70';
+      ctx.fill();
+      ctx.strokeStyle = '#3f3021';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      label('Tu tribu', px, py - (origin.id === selectedId ? selectionRadius + 14 : 20), 12, 'origin');
+    }
     for (const camp of camps) {
       const cell = terrain.cellById.get(camp.id);
-      if (!cell) continue;
+      if (!cell || !known(cell.id)) continue;
       const px = x + (cell.x + 0.5) * scale, py = y + (cell.y + 0.5) * scale;
       const radius = 6;
       ctx.beginPath();
@@ -448,7 +507,7 @@ export function createMap(canvas, onSelect) {
     }
     for (const neighbor of neighbors) {
       const cell = terrain.cellById.get(neighbor.id);
-      if (!cell) continue;
+      if (!cell || !known(cell.id)) continue;
       const px = x + (cell.x + 0.5) * scale, py = y + (cell.y + 0.5) * scale;
       const color = neighborMapColors[neighbor.status] ?? neighborMapColors['Sin contacto'];
       ctx.beginPath();
@@ -476,32 +535,39 @@ export function createMap(canvas, onSelect) {
     }
     const size = clamp(width * 0.017 + Math.log2(camera.zoom) * 1.5, 9.5, 16);
     for (const region of world.regions) {
+      if (!known(Math.round(region.y) * world.width + Math.round(region.x))) continue;
       label(region.name, x + (region.x + 0.5) * scale, y + (region.y + 0.5) * scale, size, 'region');
     }
+  }
+
+  function known(id) {
+    return !visibility || visibility[id] > 0;
   }
 
   function drawTerritory(scale) {
     const { fills, borders } = territoryPaths;
     const color = territory.color ?? tribeColors[0];
+    const sideColor = (level) => level > 2 ? foreignMapColor : color;
     ctx.save();
-    // A light undercoat distinguishes influence even on woodland of a similar hue.
-    ctx.fillStyle = '#fff9e6';
-    ctx.globalAlpha = 0.32;
-    ctx.fill(fills[1]);
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.27;
-    ctx.fill(fills[1]);
-    ctx.globalAlpha = 0.62;
-    ctx.fill(fills[2]);
-    for (const level of [1, 2]) {
-      const controlled = level === 2;
+    for (const level of [1, 3]) {
+      ctx.fillStyle = '#fff9e6';
+      ctx.globalAlpha = 0.28;
+      ctx.fill(fills[level]);
+      ctx.fillStyle = sideColor(level);
+      ctx.globalAlpha = 0.26;
+      ctx.fill(fills[level]);
+      ctx.globalAlpha = 0.54;
+      ctx.fill(fills[level + 1]);
+    }
+    for (const level of [1, 3, 2, 4]) {
+      const controlled = level % 2 === 0;
       ctx.setLineDash(controlled ? [] : [3.7 / scale, 2.8 / scale]);
       ctx.globalAlpha = controlled ? 0.88 : 0.64;
       ctx.strokeStyle = '#f9ebce';
       ctx.lineWidth = (controlled ? 3.4 : 2.8) / scale;
       ctx.stroke(borders[level]);
       ctx.globalAlpha = controlled ? 1 : 0.92;
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = sideColor(level);
       ctx.lineWidth = (controlled ? 1.8 : 1.4) / scale;
       ctx.stroke(borders[level]);
     }
@@ -515,7 +581,7 @@ export function createMap(canvas, onSelect) {
     const box = [x - ctx.measureText(value).width / 2 - 5, y - size / 2 - 3,
       x + ctx.measureText(value).width / 2 + 5, y + size / 2 + 3];
     if (box[0] < 3 || box[1] < 3 || box[2] > width - 3 || box[3] > height - 3) return;
-    if (labels.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) return;
+    if (kind !== 'origin' && labels.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) return;
     labels.push(box);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -562,10 +628,11 @@ export function createMap(canvas, onSelect) {
     const { x, y, scale } = view();
     const mapX = (point.x - x) / scale, mapY = (point.y - y) / scale;
     let hit, proximity = 11 / scale;
-    for (const markers of [camps, neighbors]) {
+    const origin = originId == null ? [] : [{ id: originId, name: 'Tu tribu' }];
+    for (const markers of [origin, camps, neighbors]) {
       for (const marker of markers) {
         const cell = terrain.cellById.get(marker.id);
-        if (!cell) continue;
+        if (!cell || (!known(cell.id) && cell.id !== originId)) continue;
         const gap = Math.hypot(mapX - cell.x - 0.5, mapY - cell.y - 0.5);
         if (gap < proximity) {
           hit = marker;
@@ -669,7 +736,7 @@ export function createMap(canvas, onSelect) {
   }
 
   return {
-    update(nextWorld, nextCamps = [], nextSelected, routes = [], nextNeighbors = [], nextTerritory = null, nextMissions = [], nextHour = 0) {
+    update(nextWorld, nextCamps = [], nextSelected, routes = [], nextNeighbors = [], nextTerritory = null, nextMissions = [], nextHour = 0, nextVisibility = null, nextOriginId = null) {
       const newWorld = nextWorld !== world;
       if (newWorld) {
         world = nextWorld;
@@ -680,10 +747,14 @@ export function createMap(canvas, onSelect) {
       }
       if (!nextTerritory) {
         territoryPaths = null;
-      } else if (newWorld || territory?.zones !== nextTerritory.zones || territory?.owners !== nextTerritory.owners) {
+      } else if (newWorld || territory?.zones !== nextTerritory.zones || territory?.owners !== nextTerritory.owners
+        || territory?.foreign !== nextTerritory.foreign) {
         territoryPaths = prepareTerritory(world, nextTerritory);
       }
       territory = nextTerritory;
+      if (newWorld || visibility !== nextVisibility) fog = nextVisibility ? prepareFog(world, nextVisibility) : null;
+      visibility = nextVisibility;
+      originId = nextOriginId;
       camps = nextCamps;
       neighbors = nextNeighbors;
       missions = nextMissions;
@@ -704,9 +775,11 @@ export function createMap(canvas, onSelect) {
       const region = world?.regions.find(({ id }) => id === regionId);
       if (region) center(region, 2.15);
     },
-    focusCell(id) {
+    focusCell(id, opening = false) {
       const cell = terrain?.cellById.get(id);
-      if (cell) center(cell, 4);
+      if (!cell) return;
+      if (opening) camera.zoom = clamp(Math.min(width,height) / (25 * fit), 4, 10);
+      center(cell, 4);
     },
     home,
     zoom(factor) {

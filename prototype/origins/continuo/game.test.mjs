@@ -158,7 +158,7 @@ test('la vivienda limita el crecimiento y las expediciones se pagan con existenc
   assert.equal(game.camps[0].capacity, 40);
   assert.equal(game.camps[0].population, 24);
   assert.equal(game.camps[0].construction, null);
-  assert.throws(() => build(game, world, 0, 'housing'), /Ya está construido/);
+  assert.equal(developmentOptions(game, world, 0).buildings.find(({ key }) => key === 'housing').reason, '');
   assert.match(game.events.join(' '), /terminó la obra: Cabañas/);
   game = advanceTurn(game, world);
   assert.equal(game.camps[0].population, 28);

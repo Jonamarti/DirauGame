@@ -56,9 +56,10 @@ test('un camino puede rodear la altura, pero no atraviesa mar ni comunidades', (
   assert.equal(avoided.zones[3], 2);
 
   const blocked = territory(game([camp(0)]), world, [{ id: 7 }]);
-  assert.equal(blocked.zones[7], 0);
+  assert.equal(blocked.zones[7], 2);
+  assert.equal(blocked.foreign[7], 7);
   assert.equal(blocked.owners[7], -1);
-  assert.equal(blocked.zones[3], 0);
+  assert.equal(blocked.owners[3], -1);
 });
 
 test('el control supera la influencia y los empates son independientes del orden', () => {
@@ -79,7 +80,9 @@ test('la proyección permite diagonales y conserva cerradas las esquinas', () =>
   assert.equal(diagonal.zones[12], 2);
   assert.equal(diagonal.zones[18], 1);
   const narrow = grid(2, 2, { 2: { biome: 'Mar', region: -1 } });
-  assert.equal(territory(game([camp(0)]), narrow, [{ id: 1 }]).zones[3], 0);
+  const corner = territory(game([camp(0)]), narrow, [{ id: 1 }]);
+  assert.equal(corner.owners[3], -1);
+  assert.equal(corner.foreign[3], 1);
 });
 
 test('el esfuerzo cambia con la dirección de la pendiente y con el bosque', () => {
@@ -121,9 +124,31 @@ test('la distancia y las barreras impiden refuerzos', () => {
   assert.equal(distant.zones[11], 1);
   assert.ok(distant.reinforced.every(value => value === 0));
   const walled = territory(game([camp(0), camp(18)]), grid(20), [{ id: 9 }]);
-  assert.equal(walled.zones[9], 0);
+  assert.equal(walled.foreign[9], 9);
+  assert.equal(walled.reinforced[9], 0);
   assert.ok(walled.reinforced.every(value => value === 0));
   const rough = grid(20, 1, { 9: { elevation: 70, biome: 'Montaña' } });
   const inaccessible = territory(game([camp(0), camp(18)]), rough);
   assert.ok(inaccessible.reinforced.every(value => value === 0));
+});
+
+test('el vecino compite por zona y esfuerzo sin reclamar un centro propio', () => {
+  const world = grid(28, 1, { 22: { biome: 'Mar', region: -1 } });
+  const session = game([camp(1)]);
+  const neighbors = [{ id: 15 }, { id: 24 }];
+  const result = territory(session, world, neighbors);
+  assert.ok(result.foreign instanceof Int32Array);
+  assert.equal(result.owners[1], 1);
+  assert.equal(result.owners[8], 1);
+  assert.equal(result.zones[8], 2);
+  assert.equal(result.foreign[9], 15);
+  assert.equal(result.zones[9], 2);
+  assert.equal(result.owners[9], -1);
+  assert.equal(result.foreign[21], 15);
+  assert.equal(result.zones[22], 0);
+  assert.equal(result.foreign[23], 24);
+  assert.deepEqual(territory(session, world, neighbors.toReversed()), result);
+  for (const [id, zone] of result.zones.entries()) {
+    assert.equal(Number(result.foreign[id] >= 0) + Number(result.owners[id] >= 0), Number(zone > 0));
+  }
 });
