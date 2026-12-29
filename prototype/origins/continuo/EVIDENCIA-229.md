@@ -51,3 +51,29 @@ La ruta de Playwright corresponde al entorno de la sesión. En instalaciones con
 - El regreso usa el camino inverso y la duración de ida. La duración simétrica es provisional aunque la pendiente sea direccional. El transporte anterior a esta integración no reservaba adultos. Solo las cargas heredadas pueden llegar sin reservarlos. La rama de laboratorio sin reloj civil mantiene su liquidación diaria existente.
 - El producto mínimo sirve para comprobar transformación y suministro. Quedan pendientes el uso industrial de tablones, los vehículos y las cadenas completas. La recuperación de fundaciones antiguas pertenece a la PR #228. Los cambios aquí preservan tablones al modificar el inventario de misiones.
 - Próximo bloque de #229 pendiente de otra sesión. Calcular horas efectivas, productividad, herramientas, alimentación, terreno, estaciones, experiencia y fracciones. Después, aprendizaje y especialización.
+
+## Resultados locales del código ebd8f1d
+
+| Ejecución | Resultado |
+|---|---|
+| Continuo | 123/123 en 2,80 s |
+| Dos años | Tres tamaños con recarga al año y equivalencia exacta |
+| Incursiones | Seis variantes, salida 0 |
+| Preview | 293/293 en 128,68 s |
+| Chromium | 12/12 en 65,33 s |
+
+El parche textual de #228 no se aplicaba directamente al final del registro de pruebas de CI porque partía de 9144b92. La simulación de tres vías con `git merge-tree --write-tree ebd8f1d 4e1d294` produjo el árbol dd92dd1 sin conflictos. En una copia temporal de ese árbol pasaron 6/6 casos de `legacy-foundation.test.mjs`. No se incorporó la PR a la rama.
+
+## Dos años de simulación
+
+Medianas de tres pares alternados base → rama con la misma versión instrumentada de campaign-stress.mjs en ambos árboles, Node 24.22.3 y semilla dirau-115. Para repetir, extraer `git archive ffd1f9a prototype/origins` en una carpeta temporal, copiar allí solo el script de estrés de la rama y alternar ambos comandos en procesos nuevos. Tiempo transcurrido y CPU de proceso (usuario + sistema) cubren dos años con guardado y recarga intermedia. RSS es la memoria residente al muestrear tras comprobar equivalencia, no el pico.
+
+| Localidades | Habitantes | Tiempo ms | CPU ms | RSS MiB | Guardado en bytes en ambos |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 24 | 818 → 795 | 1065 → 1023 | 113 → 114 | 51613 |
+| 8 | 192 | 1080 → 1026 | 1329 → 1246 | 190 → 191 | 389508 |
+| 24 | 576 | 1102 → 1168 | 1245 → 1267 | 201 → 199 | 954141 |
+
+Los escenarios comienzan con 1, 8 y 9 misiones. Al final de cada ejecución hay cero encargos, cero transportes y cero vencimientos pendientes de misión, porte o taller. El cierre diario se programa al avanzar. El banco histórico evalúa el coste de mantener estos sistemas en reposo. El escenario económico cubre un lote, un envío y un regreso, sin medir saturación logística.
+
+En una serie inicial, ocho localidades pasaron de 1106 a 1278 ms. Se eliminó una reconstrucción del stock y un segundo recorrido de encargos. Esa diferencia no se repitió. Para 24 localidades la mediana final sube un 6 % y la CPU un 1,8 %. Los tiempos por par fueron 1293/1295, 1041/946 y 1102/1168 ms. La diferencia cambia de signo entre pares. Conviene seguir observándola sin inferir una causa estable ni introducir umbrales.
