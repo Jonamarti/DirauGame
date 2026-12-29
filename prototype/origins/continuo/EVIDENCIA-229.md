@@ -85,3 +85,18 @@ Sobre `55e2f88`, la activación por localidad conserva el modo diario de partida
 - `shifts.test.mjs` comprueba el acumulador entero y los límites de guardado. `shifts-campaign.test.mjs` verifica el cambio de oficio a mediodía, una guardia parcial, el pronóstico de 30 días y el primer tramo productivo tras el regreso. Compara avance en bloque, por horas y tras restaurar.
 - `node prototype/origins/continuo/campaign-stress.mjs --shifts` activa todas las localidades durante dos años. Con Node 24.22.3 y otras pruebas concurrentes, 1, 8 y 24 localidades terminaron con 24, 192 y 576 habitantes. Se midieron 2 971, 4 375 y 4 058 ms de CPU, 114, 190 y 200 MiB de RSS del proceso y 60 518, 398 772 y 964 068 bytes de guardado. Son mediciones puntuales. Este escenario no satura rutas ni talleres.
 - La siguiente entrega debe limitar la producción por insumos, capacidad y recursos naturales, integrar estaciones y experiencia, y comprobar que la práctica local refleje el oficio ejercido. El aprendizaje y la adaptación siguen abiertos.
+
+## Cierre de P0.1 sobre 39fe716
+
+[Reglas, parámetros y guía de juego](README.md#estación-recursos-y-carreras). Las jornadas se activan en la localidad. Al cargar jornadas anteriores sin historial, las reservas empiezan llenas y el aprendizaje parte de cero. El acumulado de producción previo se mantiene.
+
+| Comprobación | Resultado esperado |
+|---|---|
+| `careers.test.mjs` | Seis rangos según práctica, tecnología y organización. Adaptación solo para incorporaciones y validación de grupos pendientes. |
+| `resources.test.mjs` | Cuatro estaciones, topes ampliables, recuperación de alimento y madera, cobre finito y rechazo de reservas fuera de rango. |
+| `productivity.test.mjs` | Ascenso a oficial en Vega con órdenes de campaña. Previsión, recarga al cambiar de oficio, coste único del taller, bloqueo por agotamiento, porte experto, construcción, estudio y alimentación. |
+| `browser.mjs` | A 320, 360, 390 y 1280 px, abrir el informe de los nueve oficios, consultar estación y reservas y comparar un nuevo reparto sin aplicarlo. Se mantienen los recorridos de taller, transporte, campaña y varias pestañas. |
+
+Con `node prototype/origins/continuo/campaign-stress.mjs --shifts` y Node 24.22.3, dos años con 1, 8 y 24 localidades terminaron con 24, 192 y 576 habitantes. En esa ejecución se midieron 2 624, 4 124 y 5 708 ms de CPU, 113, 192 y 205 MiB de RSS del proceso y 51 930, 381 860 y 901 325 bytes de guardado. Son mediciones puntuales de una campaña con excedentes iniciales. La prueba sin jornadas mantuvo las 576 personas en el caso mayor. El banco de incursiones de referencia sigue en 74, 91 y 107 victorias por 108 casos. No mide el impacto de una milicia especialista frente a hostigamientos.
+
+El siguiente bloque de #229 es P0.2. Elegir un bien con consumo efectivo en una receta, conciliar los inventarios y reservar su capacidad de transporte. La regeneración actual es local y no modela parcelas compartidas. El aprendizaje es colectivo por oficio. El ensayo de navegador usa Chromium de escritorio con tamaños y entrada táctil simulados. Falta la comprobación en Android físico.

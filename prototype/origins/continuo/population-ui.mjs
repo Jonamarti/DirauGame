@@ -44,7 +44,7 @@ export function mountPopulation(root, apply) {
       <p>${dailyFood} producidos y ${need} consumidos al próximo cierre · saldo local ${signed(forecast.localBalance)} de alimento.</p>
       <p>Existencias ${camp.stock.food} de alimento · reserva mínima ${outlook.reserve} (dos días de raciones).</p>
       <p${forecast.deficit ? ' class="shortage"' : ''}>${risk}${deficit} Existencias previstas a ${days(forecast.horizon)} · ${forecast.foodAtHorizon} de alimento.</p>
-      <p>Cálculo con la producción actual y ${forecast.arriving} de alimento confirmado en tránsito. Nuevos envíos y cambios de producción pueden variar el resultado.</p>
+      <p>Cálculo con el reparto actual y ${forecast.arriving} de alimento confirmado en tránsito. Nuevos envíos y cambios de producción pueden variar el resultado.</p>
       <label><input type="checkbox" data-moderation="${camp.id}" ${camp.familyModeration ? 'checked' : ''}> Moderación voluntaria de la natalidad</label>
       <p>Releva la ayuda a la natalidad. Cada día de moderación reduce un 25 % la tasa base ${days(familyPolicyDelay)} después. ${policyNotice}</p>
     </div>`;

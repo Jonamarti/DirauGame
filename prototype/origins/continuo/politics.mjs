@@ -1,3 +1,4 @@
+import { taskFactor } from './careers.mjs';
 import { adultPopulation } from './demography.mjs';
 
 const regionsWithNeighbors = new Set([1, 2, 4, 5, 8, 14, 16, 19, 24]);
@@ -340,7 +341,8 @@ export function advancePolitics(game, world) {
       const expense = Math.min(2, relation.stock.food);
       relation.stock.food -= expense;
       if (camp && expense === 2) {
-        const cover = defended.has(camp.id) || camp.shortage ? 0 : (camp.watch ?? 0) / 2;
+        const trained = camp.watch && taskFactor(camp, game.tech, 'militia', camp.watch) >= 1.05;
+        const cover = defended.has(camp.id) || camp.shortage ? 0 : (camp.watch ?? 0) / 2 + Number(Boolean(trained));
         const threat = Math.max(0, 2 + Math.floor(relation.guard / 3) - relation.defenses * 2);
         if (cover && threat) defended.add(camp.id);
         const pressure = Math.max(0, threat - cover);

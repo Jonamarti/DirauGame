@@ -18,7 +18,7 @@ import { INITIAL_POPULATION, urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
   TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
-  campFoodNeed, campProduction, enableShifts, shipmentQuote, transportCost, saveGame,
+  campFoodNeed, campProduction, enableShifts, shipmentQuote, saveGame,
 } from './game.mjs';
 
 const element = (id) => document.getElementById(id);
@@ -490,7 +490,7 @@ function renderLogistics() {
     const { id, from, to, good, quantity, path, effort } = route;
     const quote = shipmentQuote(game, route);
     const capacity = quote.reason ? 'Faltan ' + quote.reason : quote.quantity + ' unidades';
-    const cost = transportCost(effort, quantity, game.tech);
+    const cost = quote.fullCost;
     return `<li class="row-card route-row"><div><strong>${escape(campNames.get(from))} → ${escape(campNames.get(to))}</strong><p>${GOODS[good]} · hasta ${quantity} por día</p><p>${path.length - 1} pasos · ${effort} de esfuerzo · ${cost} de madera al enviar la carga completa</p><p>Con reservas actuales y sin otras rutas · ${capacity}</p></div><button type="button" class="quiet" data-route-id="${id}" aria-label="Cancelar ruta de ${GOODS[good]}">Cancelar</button></li>`;
   });
   element('routes').innerHTML = routes.length

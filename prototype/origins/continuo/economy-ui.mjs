@@ -1,7 +1,7 @@
 import { craftQuote } from './craft.mjs';
 import { freeJobs, dispatchWorkers, reservations } from './jobs.mjs';
 import { PORTER_CAPACITY } from './logistics.mjs';
-import { campProduction, campFoodNeed, setLabor } from './game.mjs';
+import { campProduction, campFoodNeed, setLabor, workReport } from './game.mjs';
 import { census } from './census.mjs';
 import { civil } from './civil.mjs';
 import { validateLabor } from './labor.mjs';
@@ -18,11 +18,14 @@ const date = (turn) => {
 const amount = (quantity) => quantity < 0 ? `−${-quantity}` : String(quantity);
 const shiftGoods = { food: GOODS.food, wood: GOODS.wood, copper: GOODS.copper };
 const shiftAmount = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const productivity = new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 1 });
+const adaptation = ({ adapting, remaining }) => adapting ? `${adapting} en adaptación (hasta ${remaining} h)` : 'Sin adaptación';
 
 const occupations = {
   farmers: 'Agricultura', gatherers: 'Recolección', loggers: 'Tala', miners: 'Minería',
   artisans: 'Artesanos', porters: 'Porteadores',
 };
+const careerLabels = { ...occupations, builders: 'Construcción', researchers: 'Investigación', militia: 'Milicia' };
 const modes = {
   balanced: 'Automático · Equilibrado', food: 'Automático · Alimento', wood: 'Automático · Madera',
   copper: 'Automático · Cobre', industry: 'Automático · Taller y transporte', manual: 'Manual · Por cantidades',
@@ -52,6 +55,11 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
           `<label>${label}<input type="number" id="economy-labor-${key}" min="0" step="1" inputmode="numeric" required></label>`).join('')}</div>
       </fieldset>
       <div id="economy-labor-preview"></div>
+      <details id="economy-work-preview" class="economy-work-details" hidden>
+        <summary>Efecto del reparto en los oficios</summary>
+        <p class="economy-note">Cambiar de oficio puede reducir temporalmente la productividad durante la adaptación.</p>
+        <div id="economy-work-changes"></div>
+      </details>
       <p id="economy-labor-status" role="status"></p>
       <button id="economy-labor-apply" type="submit" aria-describedby="economy-labor-status">Aplicar reparto</button>
       <section id="economy-labor-shifts" aria-labelledby="economy-labor-shifts-title">
@@ -65,6 +73,15 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
           <p>Producción acumulada con el remanente de la jornada anterior</p>
           <dl id="economy-labor-shifts-goods" class="economy-stats" aria-label="Producción acumulada"></dl>
           <p class="economy-note">La previsión al cierre conserva lo ya trabajado y estima las horas restantes con las condiciones actuales. Los cambios durante la jornada pueden modificar el resultado.</p>
+          <details id="economy-work-report" class="economy-work-details">
+            <summary>Estación, recursos y carreras</summary>
+            <p id="economy-work-season"></p>
+            <ul id="economy-work-limits"></ul>
+            <p class="economy-note">Con jornadas activas, la experiencia se acumula por oficio en esta localidad. La productividad determina el rendimiento de la extracción y el plazo del tablón.</p>
+            <p class="economy-note">El taller de cobre consume 1 de madera en los días de producción mejorada. Sin madera, solo hay extracción básica.</p>
+            <p class="economy-note">Con productividad efectiva de al menos 105 %, los porteadores ahorran 1 de madera por viaje (mínimo 1), la obra y la investigación ahorran 1 día (mínimos de 1 y 2 días) y la guardia cubre 1 punto adicional frente al hostigamiento.</p>
+            <ul id="economy-work-careers" class="economy-work-careers"></ul>
+          </details>
         </div>
         <button id="economy-labor-shifts-activate" type="button" aria-describedby="economy-labor-shifts-status">Activar jornadas por horas</button>
       </section>
@@ -81,8 +98,10 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
   const apply = find('apply');
   const shiftsStatus = find('shifts-status');
   const shiftsActivate = find('shifts-activate');
+  const work = (suffix) => root.querySelector('#economy-work-' + suffix);
+  const workPreview = work('preview');
   const inputs = Object.keys(occupations).map(key => [key, find(key)]);
-  let game, world, camp, activePlan, available;
+  let game, world, camp, activePlan, available, currentWork;
   let dirty = false;
   let campOptions;
 
@@ -93,16 +112,51 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
     const nextStatus = active
       ? 'Jornadas activas en esta localidad. La producción se suma al almacén al cierre y las fracciones se conservan.'
       : pending ? 'Activación programada para la próxima medianoche.'
-        : `La producción se acumulará cada hora. La activación es permanente para esta localidad y ${elapsed === 0 ? 'empieza ahora' : 'empieza a la próxima medianoche'}.`;
+        : `Se activarán las estaciones, las reservas naturales y el aprendizaje por oficio. La producción se acumulará cada hora. La activación es permanente para esta localidad y ${elapsed === 0 ? 'empieza ahora' : 'empieza a la próxima medianoche'}.`;
     if (shiftsStatus.textContent !== nextStatus) shiftsStatus.textContent = nextStatus;
     shiftsActivate.setAttribute('aria-disabled', String(active || pending));
     shiftsActivate.textContent = active ? 'Jornadas activas' : pending ? 'Activación programada' : 'Activar jornadas por horas';
     find('shifts-progress').hidden = !active;
+    currentWork = active ? workReport(game, world, camp) : null;
     if (!active) return;
     find('shifts-hours').textContent = `${elapsed} de 24 h`;
     find('shifts-meter').value = elapsed;
     const accumulated = Object.fromEntries(Object.keys(shiftGoods).map(key => [key, shiftAmount.format(camp.shift[key] / UNIT)]));
     find('shifts-goods').innerHTML = stats(shiftGoods, accumulated, 'shift-good');
+    work('season').textContent = `Estación · ${currentWork.season}`;
+    const limits = work('limits');
+    limits.hidden = !currentWork.limits.length;
+    limits.innerHTML = currentWork.limits.map(limit => `<li>${escape(limit)}</li>`).join('');
+    work('careers').innerHTML = currentWork.rows.map(row => {
+      const { key, rank, hours, people, factor, next } = row;
+      return `<li data-work-career="${escape(key)}">
+        <strong>${careerLabels[key]} · ${escape(rank)}</strong>
+        <span>${people} en el oficio · ${hours} h de experiencia</span>
+        <span>Productividad ${productivity.format(factor)} · ${adaptation(row)}</span>
+        ${next ? `<span>${escape(next)}</span>` : ''}
+      </li>`;
+    }).join('');
+  }
+
+  function showWorkProposal(proposal, proposedCamp) {
+    if (!proposal && workPreview.contains(root.ownerDocument.activeElement)) mode.focus({ preventScroll: true });
+    workPreview.hidden = !proposal;
+    if (!proposal) return;
+    const before = new Map(currentWork.rows.map(row => [row.key, row]));
+    const changes = workReport(proposal, world, proposedCamp).rows.filter(row => {
+      const current = before.get(row.key);
+      return row.people !== current.people || row.rank !== current.rank || row.factor !== current.factor
+        || row.adapting !== current.adapting || row.remaining !== current.remaining;
+    });
+    work('changes').innerHTML = changes.length ? `<ul class="economy-work-careers">${changes.map(row => {
+      const current = before.get(row.key);
+      return `<li data-work-proposal="${escape(row.key)}">
+        <strong>${careerLabels[row.key]}</strong>
+        <span>Personas ${current.people} → ${row.people} · Productividad ${productivity.format(current.factor)} → ${productivity.format(row.factor)}</span>
+        <span>${adaptation(current)} → ${adaptation(row)}</span>
+        ${row.rank !== current.rank ? `<span>Rango ${escape(current.rank)} → ${escape(row.rank)}</span>` : ''}
+      </li>`;
+    }).join('')}</ul>` : '<p class="economy-note">El reparto conserva las asignaciones y la productividad por oficio.</p>';
   }
 
   function showPreview() {
@@ -123,13 +177,16 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
     const nextStatus = reason || (unchanged ? 'Este reparto ya está activo.' : '');
     if (nextStatus !== status.textContent) status.textContent = nextStatus;
     if (!valid) {
+      showWorkProposal();
       preview.replaceChildren();
       return null;
     }
 
     const current = campProduction(game, world, camp);
     const proposal = setLabor(game, camp.id, plan);
-    const proposed = campProduction(proposal, world, proposal.camps.find(c => c.id === camp.id));
+    const proposedCamp = proposal.camps.find(c => c.id === camp.id);
+    const proposed = campProduction(proposal, world, proposedCamp);
+    showWorkProposal(currentWork && !unchanged ? proposal : null, proposedCamp);
     const foodNeed = campFoodNeed(camp);
     const foodAfterRations = camp.stock.food + proposed.food - foodNeed;
     preview.innerHTML = `<h3>Previsión del próximo cierre</h3>

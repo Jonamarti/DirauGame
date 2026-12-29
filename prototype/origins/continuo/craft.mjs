@@ -1,12 +1,28 @@
+import { taskFactor } from './careers.mjs';
+import { campFoodNeed } from './demography.mjs';
+import { civil } from './civil.mjs';
 import { freeJobs } from './jobs.mjs';
 import { addMovement, appendLedger } from './ledger.mjs';
 
 // Provisional batch size and duration. One active batch per locality.
 export const RECIPE = Object.freeze({ wood: 2, boards: 1, hours: 12, artisans: 1 });
 
+// A batch keeps the working conditions quoted when its materials are reserved.
+function duration(game, camp) {
+  if (!camp?.shift || !Number.isSafeInteger(game.hour)) return RECIPE.hours;
+  const month = civil(game.hour).month;
+  const heat = month >= 6 && month <= 8 ? 0.95 : 1;
+  const fed = Math.max(0.5, 1 - (camp.shortage || 0) / Math.max(1, campFoodNeed(camp)) / 2);
+  const tools = game.tech.includes('carpentry') ? 1.1 : 1;
+  const skill = taskFactor(camp, game.tech, 'artisans');
+  return Math.ceil(RECIPE.hours / (skill * heat * fed * tools));
+}
+
 export function craftQuote(game, id) {
   const camp = game.camps.find(site => site.id === id);
-  const due = game.hour + RECIPE.hours;
+  const hours = camp?.craft ? camp.craft.due - camp.craft.start
+    : duration(game, camp);
+  const due = game.hour + hours;
   let reason = '';
   if (!camp) reason = 'Localidad desconocida.';
   else if (!Number.isSafeInteger(due)) reason = 'La fabricación requiere el reloj de campaña.';
@@ -15,14 +31,14 @@ export function craftQuote(game, id) {
   else if (!(freeJobs(game, camp).artisans >= RECIPE.artisans)) reason = 'Falta un artesano disponible.';
   else if (camp.stock.wood < RECIPE.wood) reason = `Se necesitan ${RECIPE.wood} de madera.`;
   else if (!Number.isSafeInteger((camp.stock.boards ?? 0) + RECIPE.boards)) reason = 'No caben más tablones.';
-  return { ...RECIPE, reason, due };
+  return { ...RECIPE, hours, reason, due };
 }
 
 export function startCraft(game, id) {
-  const { reason, due } = craftQuote(game, id);
+  const { reason, due, hours } = craftQuote(game, id);
   if (reason) throw Error(reason);
   const camps = game.camps.map(camp => camp.id !== id ? camp : {
-    ...camp, craft: { start: game.hour, due },
+    ...camp, craft: { start: game.hour, due, ...(hours === RECIPE.hours ? {} : { hours }) },
     stock: { ...camp.stock, wood: camp.stock.wood - RECIPE.wood },
   });
   // Debit once at reservation. A cancellation reverses the same ledger category.
@@ -55,10 +71,11 @@ export function resolveCraft(game) {
 }
 
 export function validateCraft(game) {
-  for (const { craft, buildings } of game.camps) {
+  for (const { craft, buildings, shift } of game.camps) {
     if (craft === undefined) continue;
     if (!buildings.includes('woodshed') || !Number.isSafeInteger(craft?.start) || craft.start < 0
-      || !Number.isSafeInteger(craft.due) || craft.due !== craft.start + RECIPE.hours
+      || !Number.isSafeInteger(craft.due) || craft.due !== craft.start + (craft.hours ?? RECIPE.hours)
+      || (craft.hours !== undefined && (!shift || !Number.isSafeInteger(craft.hours) || craft.hours < 10 || craft.hours > 32))
       || !(craft.start <= game.hour && game.hour < craft.due)) {
       throw Error('Encargo de fabricación no válido.');
     }

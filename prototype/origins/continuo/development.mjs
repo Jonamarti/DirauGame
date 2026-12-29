@@ -1,3 +1,4 @@
+import { taskFactor } from './careers.mjs';
 import { isNeighborCell, neighbors } from './politics.mjs';
 import { territory } from './territory.mjs';
 
@@ -269,6 +270,15 @@ const occupations = {farming:'Agricultores',defense:'Milicia',craft:'Artesanos'}
 const practiceDays = 5;
 
 function train(camp,game) {
+  if (camp.shift) {
+    const jobs = camp.careers?.jobs ?? {};
+    const practice = { ...camp.practice };
+    for (const [area, key] of Object.entries({farming:'farmers', defense:'militia', craft:'artisans'})) {
+      const days = Math.min(practiceDays, Math.floor((jobs[key]?.hours ?? 0) / 24));
+      if (days > (practice[area] ?? 0)) practice[area] = days;
+    }
+    return Object.keys(practice).length ? { ...camp, practice } : camp;
+  }
   if (camp.shortage) return camp;
   const producing = availableWorkers(game,camp) > 0;
   const active = {
@@ -290,9 +300,14 @@ export function expertise(camp,key) {
   return {trained:days >= practiceDays, label:area ? occupations[area] + ' · ' + days + '/' + practiceDays : ''};
 }
 
-function studyDays(camp,key,people) {
+function buildDays(camp, tech, item, people) {
+  const discount = Number(taskFactor(camp, tech, 'builders', people) >= 1.05);
+  return Math.max(1, projectDays(item, people) - discount);
+}
+
+function studyDays(camp,key,people,tech) {
   const duration = projectDays(TECHNOLOGIES[key],people,true);
-  return Math.max(2,duration - Number(expertise(camp,key).trained));
+  return Math.max(2,duration - Number(expertise(camp,key).trained) - Number(taskFactor(camp, tech, 'researchers', people) >= 1.05));
 }
 
 function projectDays(item, people, study = false) {
@@ -359,7 +374,8 @@ export function developmentOptions(game, world, id, canExpand) {
         requires: typeof item.requires === 'string' ? item.requires : null,
         ...(construction ? {} : { paths: requirementPaths(item), locked: !canStudy(key, game.tech) }),
         materials: plannedCost(item), cost: `${plannedCost(item)} · ${item.turns} días`,
-        days: construction ? item.turns : studyDays(camp,key,1), fastDays: construction ? projectDays(item,2) : studyDays(camp,key,2),
+        days: construction ? buildDays(camp,game.tech,item,1) : studyDays(camp,key,1,game.tech),
+        fastDays: construction ? buildDays(camp,game.tech,item,2) : studyDays(camp,key,2,game.tech),
         reason: available(game, camp, key, catalog, 1, site),
         ...(construction ? {
           used: countBuilt(camp?.buildings ?? [], key),
@@ -394,7 +410,7 @@ export function build(game, world, id, key, people = 1, canExpand, siteId) {
   if (reason) throw new Error(reason);
   const item = BUILDINGS[key];
   const { name, cost } = item;
-  const days = projectDays(item, people);
+  const days = buildDays(camp, game.tech, item, people);
   const construction = { key, name, cellId: site.id, remaining: days, total: days, ...(people > 1 ? { people } : {}) };
   const started = { ...spend(camp, cost), construction };
   return {
@@ -413,7 +429,7 @@ export function research(game, world, id, key, people = 1) {
   return {
     ...game,
     camps: game.camps.map((entry) => entry.id === id ? spend(entry, cost) : entry),
-    study: { key, name, campId: id, remaining: studyDays(camp,key,people), ...(people > 1 ? { people } : {}) },
+    study: { key, name, campId: id, remaining: studyDays(camp,key,people,game.tech), ...(people > 1 ? { people } : {}) },
     events: [`${camp.name} inició la investigación de ${name}.`, ...game.events].slice(0, 24),
   };
 }
@@ -500,7 +516,7 @@ export function restoreDevelopment(saved, camps, world) {
       const item = Object.hasOwn(BUILDINGS, construction.key) ? BUILDINGS[construction.key] : null;
       const people = construction.people ?? 1;
       if (!item || !place(construction.key, construction.cellId)
-        || ![1, 2].includes(people) || construction.name !== item.name || construction.total !== projectDays(item, people)
+        || ![1, 2].includes(people) || construction.name !== item.name || ![projectDays(item, people), buildDays(camp, tech, item, people)].includes(construction.total)
         || !Number.isInteger(construction.remaining) || construction.remaining < 1 || construction.remaining > construction.total) {
         throw new Error('El guardado contiene una obra no válida.');
       }

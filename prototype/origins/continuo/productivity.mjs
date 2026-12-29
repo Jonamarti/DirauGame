@@ -1,0 +1,98 @@
+import { careerStep, validateCareers } from './careers.mjs';
+import { resourceHour, validateResources } from './resources.mjs';
+import { freeJobs, reservations } from './jobs.mjs';
+import { census } from './census.mjs';
+import { campFoodNeed, productionBonuses } from './development.mjs';
+import { laborRates } from './labor.mjs';
+
+export function validateWork(camp, cell, hour) {
+  const { careers, resources, retraining, fueled } = camp;
+  if (careers === undefined && resources === undefined && retraining === undefined && fueled === undefined) return;
+  if (!camp.shift || (careers === undefined) !== (resources === undefined)
+    || (retraining !== undefined && retraining !== true)
+    || (fueled !== undefined && (fueled !== true || !camp.buildings?.includes('workshop') || !resources || hour % 24 === 0))) {
+    throw Error('Estado de trabajo incompatible con las jornadas.');
+  }
+  validateCareers(careers);
+  if (careers) {
+    const jobs = Object.values(careers.jobs);
+    if (careers.hours > hour || jobs.some(job => job.hours > hour)
+      || jobs.reduce((sum, job) => sum + job.people, 0) > camp.capacity) {
+      throw Error('Las carreras superan el tiempo o las plazas de la localidad.');
+    }
+  }
+  if (resources) validateResources(resources, cell);
+}
+
+// Commands and events split the calendar into intervals of constant staffing.
+export function workplace(game, camp, cell, base, plan = camp.labor) {
+  const { builders, researchers, militia, available } = census(game, camp);
+  const staff = { ...freeJobs(game, camp, plan), ...reservations(game, camp), builders, researchers, militia };
+  const bonus = productionBonuses(game.tech, camp.buildings, base);
+  const need = campFoodNeed(camp);
+  const fed = need ? Math.max(0, need - camp.shortage) / need : 0;
+  const balanced = !plan || plan.mode === 'balanced';
+  return { staff, cell, base, bonus, tech: game.tech, available, balanced, fed };
+}
+
+function ratesFor(site, factors, fuel) {
+  const { staff, cell, base, bonus, tech, available, balanced, fed } = site;
+  // Generalists rotate, so a quarter of the labour time belongs to each activity.
+  const effective = key => (balanced ? available / 4 : staff[key]) * factors[key];
+  const jobs = { farmers: effective('farmers'), gatherers: effective('gatherers'),
+    loggers: effective('loggers'), miners: effective('miners') };
+  const tools = tech.includes('tools') ? 1.05 : 1;
+  const rates = laborRates({
+    food: base.food, wood: base.wood + bonus.wood,
+    copper: cell.copper * 0.055 + (fuel ? bonus.copper : 0),
+  }, jobs, bonus.food);
+  // A hungry community can still gather food to recover.
+  rates.food *= tools * (0.6 + 0.4 * fed);
+  rates.wood *= 0.5 + 0.5 * fed;
+  rates.copper *= tools * fed;
+  return rates;
+}
+
+export function workHour(camp, site, hour, describe = false) {
+  const { staff, cell, tech, bonus, fed } = site;
+  const fuel = Boolean(camp.fueled || camp.stock.wood);
+  const { factors, careers, rows } = careerStep(camp, tech, staff, describe);
+  const rates = ratesFor(site, factors, fuel);
+  const { gains, resources, season, limits } = resourceHour(camp, cell, hour, rates, describe);
+  // Charge the workshop once, only when it increases actual output after caps.
+  let burn = false;
+  if (bonus.copper && !camp.fueled && fuel && gains.copper) {
+    const basic = resourceHour(camp, cell, hour, ratesFor(site, factors, false), false);
+    burn = gains.copper > basic.gains.copper;
+  }
+  if (describe) {
+    limits.push(`Alimentación cubierta al ${Math.round(fed * 100)} %. ${tech.includes('tools') ? 'Herramientas disponibles.' : 'Sin herramientas.'}`);
+    if (bonus.copper) limits.push(camp.fueled ? 'Taller abastecido hasta medianoche.'
+      : fuel ? 'El taller consume una madera el primer tramo en que mejora la extracción.'
+        : 'Falta una madera para el taller. Solo se extrae el cobre básico.');
+    return { rows, season, limits };
+  }
+  const next = { ...camp, resources, careers, shift: {
+    food: camp.shift.food + gains.food, wood: camp.shift.wood + gains.wood, copper: camp.shift.copper + gains.copper,
+  } };
+  // No practice on an exhausted site or in an inactive mine.
+  if ((!gains.food && (staff.farmers || staff.gatherers)) || (!gains.wood && staff.loggers) || (!gains.copper && staff.miners)) {
+    const active = { ...staff };
+    if (!gains.food) active.farmers = active.gatherers = 0;
+    if (!gains.wood) active.loggers = 0;
+    if (!gains.copper) active.miners = 0;
+    next.careers = careerStep(camp, tech, active, false).careers;
+  }
+  if (camp.retraining) delete next.retraining;
+  if (burn) {
+    next.stock = { ...camp.stock, wood: camp.stock.wood - 1 };
+    next.fueled = true;
+  }
+  if ((hour + 1) % 24 === 0) delete next.fueled;
+  return next;
+}
+
+export function projectWork(camp, site, hour, hours) {
+  for (let h = hour; h < hour + hours; h++) camp = workHour(camp, site, h);
+  return camp;
+}

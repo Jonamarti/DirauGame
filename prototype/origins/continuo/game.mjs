@@ -1,4 +1,6 @@
-import { accrue, settle, validateShift } from './shifts.mjs';
+import { workplace, projectWork, workHour, validateWork } from './productivity.mjs';
+import { taskFactor } from './careers.mjs';
+import { settle, validateShift } from './shifts.mjs';
 import { PORTER_CAPACITY, travelHours, portersNeeded, returnLeg } from './logistics.mjs';
 import { dispatchWorkers, freeJobs, reservations } from './jobs.mjs';
 import { laborRates, validateLabor } from './labor.mjs';
@@ -89,7 +91,7 @@ export function setLabor(game, id, plan) {
     }
   }
   return { ...game, camps: game.camps.map(site =>
-    site === camp ? { ...camp, labor } : site) };
+    site === camp ? { ...camp, labor, ...(camp.shift ? { retraining: true } : {}) } : site) };
 }
 
 function productionRates(game, world, camp, plan = camp.labor) {
@@ -124,29 +126,56 @@ export function enableShifts(game, id) {
   return { ...game, camps: game.camps.map(c => c === site ? { ...c, ...change } : c) };
 }
 
-// Integrate the interval before any event changes its workforce or technology.
+function context(game, world, camp, plan) {
+  const cell = world.cells[camp.id];
+  return workplace(game, camp, cell, production(cell), plan);
+}
+
+export function workReport(game, world, camp) {
+  return workHour(camp, context(game, world, camp), game.hour, true);
+}
+
+// Integrate before an arrival, midnight or another event changes staffing.
 export function workInterval(game, world, hours) {
   if (!game.camps.some(c => c.shift)) return game;
-  return { ...game, camps: game.camps.map(c => c.shift ? {
-    ...c, shift: accrue(c.shift, productionRates(game, world, c), hours),
-  } : c) };
+  const entries = [];
+  const camps = game.camps.map(camp => {
+    if (!camp.shift) return camp;
+    const updated = projectWork(camp, context(game, world, camp), game.hour, hours);
+    addMovement(entries, game.turn, camp.id, 'wood', updated.stock.wood - camp.stock.wood,
+      'consumption', 'Combustible del taller de cobre');
+    return updated;
+  });
+  const next = { ...game, camps };
+  return entries.length ? appendLedger(next, entries) : next;
 }
 
 export function campProduction(game, world, camp, plan = camp.labor) {
+  if (camp.shift) {
+    const site = context(game, world, camp, plan);
+    return settle(projectWork(camp, site, game.hour, 24 - game.hour % 24).shift).goods;
+  }
   const rates = productionRates(game, world, camp, plan);
-  if (camp.shift) return settle(accrue(camp.shift, rates, 24 - game.hour % 24)).goods;
   return { food: Math.floor(rates.food), wood: Math.floor(rates.wood), copper: Math.floor(rates.copper) };
 }
 
-// Hold today's staffing constant, but carry forward fractions, not today's rounded yield.
+// Project the current allocation, including future seasons, practice and depletion.
 export function foodSchedule(game, world, camp, days) {
-  const rates = productionRates(game, world, camp);
-  let balance = camp.shift ?? emptyShift();
-  return Array.from({ length: days }, (_, index) => {
-    if (!camp.shift && (!camp.shiftsPending || index === 0)) return Math.floor(rates.food);
-    const hours = index === 0 ? 24 - game.hour % 24 : 24;
-    const { goods, remainder } = settle(accrue(balance, rates, hours));
-    balance = remainder;
+  const dailyFood = Math.floor(productionRates(game, world, camp).food);
+  if (!camp.shift && !camp.shiftsPending) return Array(days).fill(dailyFood);
+  const site = context(game, world, camp);
+  let hour = game.hour;
+  return Array.from({ length: days }, () => {
+    const hours = 24 - hour % 24;
+    if (!camp.shift) {
+      hour += hours;
+      camp = { ...camp, shift: emptyShift() };
+      return dailyFood;
+    }
+    camp = projectWork(camp, site, hour, hours);
+    const { goods, remainder } = settle(camp.shift);
+    hour += hours;
+    camp = { ...camp, shift: remainder, stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };
     return goods.food;
   });
 }
@@ -324,11 +353,13 @@ export function transportCost(effort, quantity, tech = []) {
 export function shipmentQuote(game, route, source = game.camps.find(c => c.id === route.from),
   available = dispatchWorkers(game, source)) {
   let quantity = Math.min(route.quantity, source.stock[route.good] ?? 0, available * PORTER_CAPACITY);
-  while (quantity > 0 && transportCost(route.effort, quantity, game.tech)
+  const discount = Number(taskFactor(source, game.tech, 'porters') >= 1.05);
+  const costOf = amount => amount ? Math.max(1, transportCost(route.effort, amount, game.tech) - discount) : 0;
+  while (quantity > 0 && costOf(quantity)
     + (route.good === 'wood' ? quantity : 0) > source.stock.wood) quantity--;
   const reason = quantity ? '' : !available ? 'porteadores'
     : !source.stock[route.good] ? 'existencias' : 'madera de transporte';
-  return { quantity, reason, cost: transportCost(route.effort, quantity, game.tech) };
+  return { quantity, reason, cost: costOf(quantity), fullCost: costOf(route.quantity) };
 }
 
 export function setRoute(game, world, from, to, good, quantity) {
@@ -539,6 +570,7 @@ export function restoreGame(snapshot, world) {
       throw new Error('El guardado contiene un campamento no válido.');
     }
     validateDemography(camp);
+    validateWork(camp, world.cells[camp.id], saved.hour);
     if (camp.shift !== undefined || camp.shiftsPending !== undefined) {
       if (!validNatural(saved.hour) || (camp.shiftsPending !== undefined &&
           (camp.shiftsPending !== true || camp.shift !== undefined || saved.hour % 24 === 0))) {

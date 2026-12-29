@@ -48,7 +48,7 @@ Para reproducir el caso de Albor, completa los tres primeros pasos de la prueba 
 - El modo equilibrado conserva la rotación de generalistas y los rendimientos anteriores, multiplicados por adultos disponibles / 24. Las partidas sin `camp.labor` usan este modo.
 - Las prioridades automáticas y los cupos manuales se ajustan al censo con el método de Webster. El desempate sigue el orden de los oficios. Se guarda la proporción original para recuperar los puestos al regresar. Si todos los cupos eran cero, se usan pesos iguales.
 - En estos repartos, doce agricultores o recolectores producen el alimento base de la parcela. Seis agricultores aportan además la bonificación alimentaria completa. Seis leñadores o seis mineros obtienen el rendimiento de referencia de su recurso. La escasez del día anterior reduce el cobre. El cálculo diario original redondea hacia abajo al cierre. Con jornadas activadas se conserva el resto.
-- La comparación previa muestra la reserva tras las raciones locales. Consulta el balance para los transportes. Siguen pendientes aprendizaje, estaciones y límites de explotación. La práctica colectiva todavía se calcula por instalaciones y productores disponibles.
+- La comparación previa muestra la reserva tras las raciones locales. Consulta el balance para los transportes. Activa las jornadas para aplicar estaciones, reservas y aprendizaje.
 
 ### Taller y transporte
 
@@ -56,7 +56,7 @@ Para reproducir el caso de Albor, completa los tres primeros pasos de la prueba 
 
 En **Economía → Censo y reparto de oficios**, selecciona **Automático · Taller y transporte** o reparte los adultos disponibles en manual. Los pesos automáticos de agricultura, recolección, tala, minería, artesanía y transporte son 6, 6, 4, 2, 3 y 3. En manual se añaden a los cupos guardados los especialistas ya comprometidos y se descuentan antes de repartir los libres. La guardia, las expediciones, las obras y el estudio solo pueden tomar adultos libres. El modo equilibrado permite a los generalistas salir tras contabilizar el día. Las prioridades exclusivas de alimento, madera y cobre carecen de porteadores. Cambiar el reparto conserva todos los encargos activos.
 
-**Fabricar tablón** requiere investigar Herramientas y construir un Cobertizo forestal. El conocimiento permite construirlo. Cada localidad admite un lote simultáneo aunque tenga varios cobertizos. Un adulto y dos unidades de madera quedan comprometidos durante 12 horas. La salida de madera se anota al reservar, con asiento inverso si se cancela antes del vencimiento. Al terminar se acredita un tablón y se libera al artesano. Es el único bien añadido y se puede transportar. No otorga bonificaciones.
+**Fabricar tablón** requiere investigar Herramientas y construir un Cobertizo forestal. El conocimiento permite construirlo. Cada localidad admite un lote simultáneo aunque tenga varios cobertizos. Un adulto y dos unidades de madera quedan comprometidos durante 12 horas de referencia. Con jornadas se muestra la duración ajustada antes de encargar. La salida de madera se anota al reservar, con asiento inverso si se cancela antes del vencimiento. Al terminar se acredita un tablón y se libera al artesano. Es el único bien añadido y se puede transportar. No otorga bonificaciones.
 
 En **Rutas de suministro** se indica la capacidad de cada ruta aislada con el inventario actual. A medianoche se atienden en orden de registro tras producción y raciones. Cada expedición toma la mayor carga entera posible según pedido, existencias, madera de transporte y cinco unidades por porteador libre. Requiere el techo de carga / 5 adultos. El coste en madera es techo(esfuerzo / 24) × techo(carga / 8), con divisores 32 y 12 si hay caminos. Los bienes salen una vez y pasan a destino tras 6 + techo(esfuerzo / 3) horas. El regreso recorre el camino inverso durante el mismo plazo. Cancelar elimina los próximos despachos. Los viajes en curso continúan. La agenda y el mapa muestran ambos trayectos.
 
@@ -74,9 +74,44 @@ La simulación integra el tiempo transcurrido entre eventos. Cada hora computa 1
 
 Los regresos de porteadores guardan la cantidad entregada para validar la dotación. Se mantienen los archivos de main anteriores a #230. Los archivos de prueba de esa rama con un regreso activo sin cantidad deben terminar el regreso en la versión de origen antes de importarse.
 
+### Estación, recursos y carreras
+
+Con jornadas activas, abre **Estación, recursos y carreras**. El panel muestra las reservas naturales antes de la próxima hora, los límites de producción, la práctica local y el requisito del siguiente rango. Al modificar el reparto, consulta **Efecto del reparto en los oficios** antes de aplicar. El cambio no altera las horas ya trabajadas.
+
+Cada oficio acumula una hora colectiva por hora de actividad en la localidad, independientemente del tamaño del equipo. Taller y porte cuentan el tiempo de encargo y viaje real, incluido el regreso. Las plazas libres de esos oficios no generan práctica. La extracción se interrumpe al agotarse la reserva. Se guarda la experiencia del grupo y se separa a quienes están adaptándose por horas restantes. No hay historiales personales.
+
+| Rango | Horas acumuladas | Requisito adicional a los anteriores | Mejora |
+|---|---:|---|---:|
+| Generalista | 0 | Ninguno | 0 % |
+| Aprendiz | 24 | Ninguno | 0 % |
+| Especialista | 120 | Tecnología del oficio | 5 % |
+| Maestro | 360 | Un edificio terminado | 10 % |
+| Encargado | 720 | Dos edificios terminados | 15 % |
+| Oficial | 1 440 | Tres edificios, 40 plazas y Cargas y caminos | 20 % |
+
+Agricultura requiere Siembra, recolección requiere Fuego y minería requiere Cobre trabajado. Tala, construcción e investigación requieren Herramientas. Artesanía requiere Carpintería, transporte requiere Cargas y caminos y milicia requiere Lanzas.
+
+Las primeras 24 horas de actividad consolidan el reparto inicial. A partir de entonces, cada incorporación por cambio de reparto a un oficio extractivo rinde un 20 % menos durante 12 horas de práctica. El efecto se pondera por la proporción de recién incorporados. Al reducir una dotación se retiene al personal más experimentado. Los regresos sin cambio de reparto mantienen el oficio. Las tareas discretas aplican la adaptación durante las primeras 12 horas acumuladas del oficio, incluso si se interrumpen.
+
+**Prueba en Vega.** Con el reparto equilibrado, tras un día de jornadas cambia los 24 adultos a tala. Se adaptan los 18 que se incorporan. Durante medio día el equipo rinde al 85 %. En invierno, sin herramientas y con bosque suficiente, se obtienen 14 unidades de madera y se conserva la fracción de 0,8. Para llegar a oficial en agricultura, mantén agricultores, estudia Herramientas, Siembra y Cargas y caminos y construye cabañas, cobertizo y parcela. Con 60 días efectivos de agricultura puedes comprobar el 120 % en el informe. La prueba `productivity.test.mjs` recorre esa progresión y el cambio de estación.
+
+Los porcentajes se aplican al rendimiento del oficio antes de los límites. Con al menos 105 % efectivo, los porteadores ahorran una madera por viaje (mínimo una), construcción e investigación ahorran un día (mínimos de uno y dos) y la guardia reduce un punto adicional de presión de hostigamiento. El plazo del tablón se fija al encargar. Se divide la duración base de 12 h por el factor artesanal, la alimentación (50–100 %), el rendimiento de verano (95 %, resto del año 100 %) y la mejora de Carpintería (110 %). Se redondea hacia arriba a horas completas.
+
+#### Extracción y reservas
+
+Las reservas pertenecen al terreno de la sede de cada localidad. Las instalaciones amplían los topes. Se mantiene la fórmula de rendimientos del terreno y edificios. Con Herramientas, alimento y cobre ganan un 5 % además de la mejora de tala existente. Según las raciones cubiertas en el cierre anterior, el alimento rinde entre el 60 y el 100 %, la madera entre el 50 y el 100 % y el cobre entre el 0 y el 100 %. El taller de cobre gasta una madera del almacén en la primera hora del día en que mejora la extracción. Sin combustible solo queda la extracción básica. El libro registra el gasto una sola vez.
+
+| Bien | Reserva máxima según potencial de la celda | Recuperación diaria antes de ajustar por estación | Tope diario |
+|---|---|---|---|
+| Alimento | 4 × alimento + agua | 0,12 × alimento + 0,04 × agua | 20 + 8 por parcela |
+| Madera | 4 × madera | 0,08 × madera | 16 + 6 por cobertizo |
+| Cobre | 4 × cobre | Ninguna | 12 + 5 por taller |
+
+A las 00 h, antes de la primera extracción, se recuperan los renovables hasta su máximo. Cada hora se obtiene el mínimo entre la reserva restante, 1/24 del tope y 1/24 del rendimiento ajustado, en puntos enteros. En orden alimento, madera y cobre, los factores estacionales de producción y regeneración son 100/100/100 % en invierno (diciembre a febrero), 110/100/95 % en primavera, 85/95/110 % en verano y 105/110/105 % en otoño. Son parámetros de juego. El agotamiento por parcela, la rotación de cultivos y las cadenas industriales detalladas corresponden a P0.2.
+
 ### Cuando faltan alimentos o vivienda
 
-Economía muestra las plazas disponibles después de reservar los regresos y proyecta 30 cierres. Mantiene fijos la dotación y los rendimientos actuales y suma únicamente las entregas ya en camino. Con jornadas, cada cierre proyectado arrastra sus fracciones. Una entrega a medianoche se contabiliza después de las comidas de ese cierre. La previsión incluye nacimientos y ayudas, pero no anticipa futuras salidas, guerras ni cambios de empleo.
+Economía muestra las plazas disponibles después de reservar los regresos y proyecta 30 cierres. Mantiene fijos el reparto, los conocimientos y la alimentación iniciales y suma únicamente las entregas ya en camino. Con jornadas, cada cierre proyectado arrastra sus fracciones y contempla las estaciones, la experiencia y las reservas naturales. Una entrega a medianoche se contabiliza después de las comidas de ese cierre. La previsión incluye nacimientos y ayudas, pero no anticipa futuras salidas, guerras ni cambios de empleo.
 
 La moderación voluntaria sustituye a la ayuda y viceversa. Cada día de moderación programa una tasa de 30 por mil para 270 días después, frente a los 40 normales o 50 con ayuda. Cambiar de política respeta los días ya programados. El límite de vivienda y las reservas mínimas interrumpen la acumulación de nacimientos sin quitar habitantes. Una escasez inmediata requiere suministro o producción adicional, pues la moderación no reduce la demanda de quienes ya viven allí.
 
@@ -110,7 +145,7 @@ Agricultura, producción y defensa persiguen su rama y los requisitos de acceso.
 
 El grafo admite rutas alternativas y requisitos simultáneos. Piedra, agricultura temprana, Bronce, Hierro y Acero dependen de conocimientos, sin fecha mínima ni penalización de calendario. Se puede llegar al Hierro mediante Carpintería, Hornos y Cobre trabajado sin pasar por Bronce. La notificación de fin recoge también los estudios completados en saltos largos. Las obras terminadas indican localidad y coordenadas.
 
-La práctica local se acumula por jornada abastecida con cultivo y productores, con cobertizo o taller y productores, o con guardia activa. A los cinco días, las técnicas relacionadas ahorran una jornada de investigación, con mínimo de dos. Es experiencia colectiva. Aún no existen salarios, rangos ni carreras individuales. La elección de áreas y la valoración de oportunidades toman como referencia los dominios y rutas de aprendizaje de [Dynasty Game](https://github.com/Jonamarti/dynasty_game/tree/HEAD/src/sim/knowledge).
+Sin jornadas activas, la práctica local se acumula por jornada abastecida con cultivo y productores, con cobertizo o taller y productores, o con guardia activa. A los cinco días, las técnicas relacionadas ahorran una jornada de investigación, con mínimo de dos. Con jornadas activas, cada 24 horas de práctica de agricultura, artesanía o milicia cuentan para esa bonificación sin perder los días ya acreditados. La experiencia es colectiva. La elección de áreas y la valoración de oportunidades toman como referencia los dominios y rutas de aprendizaje de [Dynasty Game](https://github.com/Jonamarti/dynasty_game/tree/HEAD/src/sim/knowledge).
 
 ## Incursiones sobre el atlas
 
