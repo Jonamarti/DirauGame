@@ -39,5 +39,5 @@ for (const size of [1, 8, 24]) {
   assert.ok(second.camps.every(c => Object.values(c.stock).every(v=>v>=0)));
   const population = second.camps.reduce((sum,c)=>sum+c.population,0);
   assert.ok(population <= size*24 && population >= size*24-units*4);
-  console.log({size,units,population,ms});
+  console.log({size,units,population,ms,saveBytes:Buffer.byteLength(saveGame(second)),rssMiB:Math.round(process.memoryUsage().rss/1048576)});
 }

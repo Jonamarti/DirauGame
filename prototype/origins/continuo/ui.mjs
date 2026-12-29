@@ -15,7 +15,7 @@ import { mountDevelopment } from './campaign-ui.mjs';
 import { INITIAL_POPULATION, urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
-  TRIBES, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
+  TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
   campFoodNeed, campProduction, transportCost, saveGame,
 } from './game.mjs';
 
@@ -34,7 +34,8 @@ const map = createMap(element('map'), selectCell);
 const renderDevelopment = mountDevelopment(element('development'), apply);
 const renderPopulation = mountPopulation(element('camps'), apply);
 const renderResearchPlan = mountResearchPlan(element('research-plan'),apply);
-const renderEconomy = mountEconomy(element('balances'));
+const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
+  apply(() => setLabor(game, id, plan), 'Reparto de trabajo actualizado.'));
 let game = start(DEFAULT_SEED);
 let world;
 let selectedId;

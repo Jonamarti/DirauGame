@@ -1,3 +1,4 @@
+import { laborPlan, laborProduction, validateLabor } from './labor.mjs';
 import {validatePlan, previewPlan} from './research-plan.mjs';
 import {adultPopulation, workOccupants, validateDemography} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
@@ -75,13 +76,29 @@ export function production(cell, previousShortage = 0) {
   };
 }
 
-export function campProduction(game, world, camp) {
+export function setLabor(game, id, plan) {
+  const camp = game.camps.find(site => site.id === id);
+  if (!camp) throw Error('Localidad desconocida.');
+  const labor = validateLabor(plan, availableWorkers(game, camp));
+  return { ...game, camps: game.camps.map(site =>
+    site === camp ? { ...camp, labor } : site) };
+}
+
+export function campProduction(game, world, camp, plan = camp.labor) {
   const campCell = world.cells[camp.id];
   const base = production(campCell);
   const bonus = productionBonuses(game.tech, camp.buildings, base);
-  const workers = availableWorkers(game, camp) / INITIAL_POPULATION;
+  const available = availableWorkers(game, camp);
   const need = campFoodNeed(camp);
   const fed = need === 0 ? 0 : Math.max(0, need - camp.shortage) / need;
+  if (plan && plan.mode !== 'balanced') {
+    return laborProduction({
+      food: base.food, wood: base.wood + bonus.wood,
+      copper: (campCell.copper * 0.055 + bonus.copper) * fed,
+    }, laborPlan(camp, available, plan), bonus.food);
+  }
+  // Generalists rotate within the day, retaining the original campaign yields.
+  const workers = available / INITIAL_POPULATION;
   return {
     food: Math.floor((base.food + bonus.food) * workers),
     wood: Math.floor((base.wood + bonus.wood) * workers),
@@ -429,6 +446,7 @@ export function restoreGame(snapshot, world) {
       throw new Error('El guardado contiene un campamento no válido.');
     }
     validateDemography(camp);
+    if (camp.labor !== undefined) camp.labor = validateLabor(camp.labor);
     seen.add(camp.id);
   }
 

@@ -39,7 +39,16 @@ Cada cierre acumula 40 unidades por residente presente. Al alcanzar 365 000 se r
 
 En Economía, cada localidad puede financiar la ayuda a la natalidad. Cada 30 días subvencionados se pagan por adelantado tantas raciones como grupos de diez residentes, redondeando hacia arriba. Se respeta la reserva de dos días. El pago aparece en el libro. Cada día de ayuda eleva la tasa a 50 por mil 270 días después. La previsión supone que la población y las condiciones se mantienen. Cada nacimiento añade un menor que come y ocupa vivienda. Tras 5 840 cierres diarios pasa a la población adulta, incluso si la vivienda está llena. Es una edad laboral de 16 años de 365 días elegida para el prototipo. Los residentes iniciales y los de guardados sin edades se consideran adultos. La tasa bruta sigue usando todo el censo presente. Faltan vejez, mortalidad natural y hogares.
 
-Los productores son los adultos presentes menos todas las personas destinadas a estudio y obra, incluida la primera de cada equipo. Los viajeros ya están descontados al partir. La producción se multiplica por productores / 24 y se redondea hacia abajo por recurso.
+## Censo y reparto de oficios · #229
+
+En **Economía → Censo y reparto de oficios**, selecciona una localidad. Los presentes se dividen en menores, adultos reservados para obra, estudio o guardia y adultos disponibles para producir. Los residentes incluyen también a quienes van a regresar, separando a los heridos de los demás ausentes. Las bajas mortales quedan fuera. Los colonos en viaje dejan el censo de origen al partir, salvo si se cancela la fundación y regresan. Al volver, los heridos se reincorporan de inmediato.
+
+Para reproducir el caso de Albor, completa los tres primeros pasos de la prueba de suministros. En Mina elige Manual, asigna ocho agricultores y deja los demás oficios a cero. Aplica el reparto. Obtienes dos raciones por día para ocho personas. En Guerra, asigna cuatro a la guardia. Quedan cuatro agricultores y falta una ración diaria. Comprueba la reserva prevista, programa el envío de Vega y retira la ruta tras el primer despacho. Al liberar la guardia vuelves a producir dos raciones diarias. La prueba `labor-campaign.test.mjs` también envía exploradores y compara el avance por horas con una recarga en tránsito.
+
+- El modo equilibrado conserva la rotación de generalistas y los rendimientos anteriores, multiplicados por adultos disponibles / 24. Las partidas sin `camp.labor` usan este modo.
+- Las prioridades automáticas y los cupos manuales se ajustan al censo con el método de Webster. El desempate sigue el orden de los oficios. Se guarda la proporción original para recuperar los puestos al regresar. Si todos los cupos eran cero, se usan pesos iguales.
+- En estos repartos, doce agricultores o recolectores producen el alimento base de la parcela. Seis agricultores aportan además la bonificación alimentaria completa. Seis leñadores o seis mineros obtienen el rendimiento de referencia de su recurso. La escasez del día anterior reduce el cobre. Se redondea hacia abajo al cierre, sin conservar fracciones.
+- La comparación previa muestra la reserva tras las raciones locales. Consulta el balance para los transportes. Siguen pendientes artesanos, porteadores, trabajo por horas, aprendizaje y límites de explotación. La práctica colectiva todavía se calcula por instalaciones y productores disponibles.
 
 ### Cuando faltan alimentos o vivienda
 

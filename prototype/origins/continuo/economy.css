@@ -2,6 +2,49 @@
   min-width: 0;
   padding: .8rem 1rem 1rem;
 }
+#economy-labor {
+  margin-bottom: .95rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: #fffdf6;
+}
+#economy-labor > summary {
+  min-height: 2.75rem;
+  padding: .7rem;
+  color: var(--ink);
+  border: 0;
+  border-radius: .4rem;
+}
+#economy-labor > summary:focus-visible {
+  outline: 2px solid var(--dark);
+  outline-offset: -3px;
+}
+#economy-labor-empty { margin: 0 .7rem .7rem; }
+#economy-labor-form {
+  display: grid;
+  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem;
+  padding: 0 .7rem .7rem;
+}
+#economy-labor-form label { display: grid; gap: .25rem; min-width: 0; max-width: 100%; }
+#economy-labor-form :is(input, select, button) { min-height: 2.75rem; min-width: 0; max-width: 100%; }
+#economy-labor-form fieldset { justify-self: stretch; margin: 0; min-width: 0; border: 1px solid var(--line); border-radius: .4rem; }
+#economy-labor-form legend { font-size: .79rem; font-weight: 650; }
+.economy-labor-inputs, .economy-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: .45rem;
+}
+.economy-stats { width: 100%; margin: 0; }
+.economy-stats div { padding: .4rem .5rem; border-radius: .3rem; background: #f0ecdd; }
+.economy-stats dt { font-size: .75rem; }
+.economy-stats dd { margin: .15rem 0 0; font-size: .9rem; font-variant-numeric: tabular-nums; }
+#economy-labor-preview { width: 100%; }
+#economy-labor-preview h3 { margin: .3rem 0 .45rem; }
+#economy-labor-preview .economy-stats + .economy-stats { margin-top: .45rem; }
+#economy-labor-status { margin: 0; font-size: .8rem; }
+#economy-labor-apply[aria-disabled="true"] { cursor: default; opacity: .7; }
 .economy-filters {
   display: flex;
   align-items: end;

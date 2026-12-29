@@ -30,7 +30,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       const path = new URL(req.url, 'http://localhost').pathname
       const file = path.match(/^\/(preview\/(?:continuo\/|v4\/)?[a-z0-9-]+\.(mjs|css|html))$/)
       if (!file) throw new Error('Ruta desconocida')
-      const data = await readFile(join(output, file[1]))
+      const data = await readFile(join(process.env.DIRAU_PACKAGE || output, file[1]))
       res.setHeader('content-type', `${types[file[2]]}; charset=utf-8`)
       res.end(data)
     } catch {
@@ -45,9 +45,9 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
   })
   t.after(() => browser.close())
 
-  for (const width of [320, 1280]) {
+  for (const width of [320, 360, 390, 1280]) {
     await t.test(`paquete a ${width} px`, async t => {
-      const touch = width === 320
+      const touch = width < 600
       const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: touch })
       t.after(() => page.close())
       page.setDefaultTimeout(8000)
@@ -117,6 +117,16 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       assert.equal(await page.locator('#map').isVisible(), false)
       await campButton.waitFor()
       assert.equal(await campButton.getAttribute('data-camp-id'), String(selected.id))
+      await page.click('#economy-labor summary')
+      await page.selectOption('#economy-labor-mode', 'manual')
+      await page.fill('#economy-labor-farmers', '25')
+      assert.ok(await page.isDisabled('#economy-labor-apply'))
+      assert.equal((await readState(page)).camps[0].labor, undefined)
+      await page.selectOption('#economy-labor-mode', 'food')
+      assert.ok((await page.innerText('#economy-labor-preview')).length > 0)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+      await page.click('#economy-labor-apply')
+      assert.equal((await readState(page)).camps[0].labor.mode, 'food')
       await page.getByRole('button', { name: /Avanzar un día/ }).click()
       const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY)
       assert.equal(stored.camps.length, 1)
@@ -126,6 +136,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
 
       await page.reload()
       await campButton.waitFor()
+      assert.equal((await readState(page)).camps[0].labor.mode, 'food')
       assert.equal(await campButton.getAttribute('data-camp-id'), String(selected.id))
       assert.equal(await page.locator('#turn-label').textContent(),dateLabel(stored.hour))
       assert.equal(await page.locator('#seed').inputValue(), seed)

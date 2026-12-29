@@ -1,0 +1,73 @@
+const occupations = ['farmers', 'gatherers', 'loggers', 'miners'];
+const priorities = {
+  balanced: [6, 6, 6, 6],
+  food: [9, 9, 3, 3],
+  wood: [5, 4, 11, 4],
+  copper: [5, 4, 4, 11],
+};
+
+const validCount = (value) => Number.isSafeInteger(value) && value >= 0;
+const sum = (counts) => counts.reduce((total, count) => total + count, 0);
+const byOccupation = (counts) => Object.fromEntries(occupations.map((key, index) => [key, counts[index]]));
+
+export function validateLabor(plan, available) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan) || typeof plan.mode !== 'string') {
+    throw new Error('Plan de trabajo no válido.');
+  }
+  if (Object.hasOwn(priorities, plan.mode)) return { mode: plan.mode };
+  if (plan.mode !== 'manual') throw new Error('Prioridad de trabajo no válida.');
+
+  const counts = occupations.map((key) => plan[key]);
+  if (!counts.every(validCount) || !validCount(sum(counts))) {
+    throw new Error('Los cupos de los oficios deben ser enteros no negativos.');
+  }
+  if (available !== undefined && sum(counts) !== available) {
+    throw new Error(`Los cupos deben sumar los ${available} adultos disponibles.`);
+  }
+  return { mode: 'manual', ...byOccupation(counts) };
+}
+
+// First round each exact quota, then reconcile at the closest rounding boundaries.
+// Stable occupation order breaks ties so changes in staffing do not reshuffle prior seats.
+function apportion(weights, available) {
+  const weight = weights.map(BigInt);
+  const total = weight.reduce((acc, count) => acc + count, 0n);
+  const seats = BigInt(available);
+  const counts = weight.map((count) => (2n * seats * count + total) / (2n * total));
+  let assigned = counts.reduce((acc, count) => acc + count, 0n);
+
+  while (assigned !== seats) {
+    const change = assigned < seats ? 1n : -1n;
+    let best = -1;
+    for (let index = 0; index < weight.length; index++) {
+      if (weight[index] === 0n || (change < 0n && counts[index] === 0n)) continue;
+      if (best < 0) {
+        best = index;
+        continue;
+      }
+      const candidate = (2n * counts[index] + change) * weight[best];
+      const current = (2n * counts[best] + change) * weight[index];
+      if (change > 0n ? candidate < current : candidate >= current) best = index;
+    }
+    counts[best] += change;
+    assigned += change;
+  }
+
+  return byOccupation(counts.map(Number));
+}
+
+export function laborPlan(camp, available, plan = camp.labor) {
+  if (!validCount(available)) throw new Error('Número de adultos disponibles no válido.');
+  const normalized = plan === undefined ? undefined : validateLabor(plan);
+  const mode = normalized?.mode ?? 'balanced';
+  const weights = mode === 'manual' ? occupations.map((key) => normalized[key]) : priorities[mode];
+  return apportion(weights.some(Boolean) ? weights : priorities.balanced, available);
+}
+
+export function laborProduction(base, { farmers, gatherers, loggers, miners }, farmBonus = 0) {
+  return {
+    food: Math.floor(base.food * ((farmers + gatherers) / 12) + farmBonus * (farmers / 6)),
+    wood: Math.floor(base.wood * (loggers / 6)),
+    copper: Math.floor(base.copper * (miners / 6)),
+  };
+}

@@ -98,3 +98,6 @@ import '../prototype/origins/continuo/missions.test.mjs';
 import '../prototype/origins/continuo/visibility.test.mjs';
 import '../prototype/origins/continuo/demography.test.mjs';
 import '../prototype/origins/continuo/ledger.test.mjs';
+import '../prototype/origins/continuo/census.test.mjs';
+import '../prototype/origins/continuo/labor.test.mjs';
+import '../prototype/origins/continuo/labor-campaign.test.mjs';
