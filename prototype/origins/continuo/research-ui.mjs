@@ -13,7 +13,7 @@ export function mountResearchPlan(root,apply) {
     <button id="plan-save" type="button">Activar plan</button>
     <button id="plan-stop" type="button" class="quiet">Volver a manual</button>
     <p>Se pagan los materiales al iniciar cada estudio. El equipo come con el resto y deja de producir. El plan comprueba la reserva antes de gastar y vuelve a intentarlo cada día. Desactivarlo deja terminar el estudio actual.</p>
-    <p>Se priorizan estudios asequibles de la rama y sus requisitos, primero los más breves a igual prioridad. Con Necesidades actuales se prioriza la agricultura si queda alimento para menos de cinco días. Si hay reservas suficientes, se prioriza la defensa en guerra y la producción en paz.</p>`;
+    <p>Se priorizan estudios asequibles de la rama y sus requisitos, primero los más breves a igual prioridad. Con un objetivo se comparan las vías por días de estudio y se programan sus requisitos. Con Necesidades actuales se prioriza la agricultura si queda alimento para menos de cinco días. Si hay reservas suficientes, se prioriza la defensa en guerra y la producción en paz.</p>`;
   const el = key=>root.querySelector('#plan-'+key);
   for (const [value,name] of Object.entries(sectors)) el('sector').add(new Option(name,value));
   let game,world,signature;

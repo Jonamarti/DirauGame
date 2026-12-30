@@ -182,7 +182,7 @@ function dispatches(game, world, camp, community, relation) {
   const trade = tradeTerms(community, relation);
   const supplies = {
     explore: {food:1}, pact:{food:3}, leave:{}, trade:{[trade.sold]:trade.paid},
-    declare:{food:4,wood:2}, attack:raidSupplies, defend:{wood:3}, peace:{food:3},
+    declare:{food:4,wood:2}, attack:raidSupplies, defend:{wood:3}, peace:{food:3}, longPeace:{food:8},
   };
   const action = (key, name, cost, reason) => ({key, name, cost, supplies:supplies[key], reason:access || battle || reason});
   return [
@@ -204,6 +204,7 @@ function dispatches(game, world, camp, community, relation) {
     action('defend', 'Reforzar las defensas', '3 madera · reduce pérdidas en este frente', war || used ||
       (camp?.id !== relation?.target ? 'Refuerza desde el campamento expuesto.' : relation.defenses >= 3 ? 'Las defensas de este frente ya están completas.' : !enough(0, 3, 0) ? 'Falta madera.' : '')),
     action('peace', 'Firmar la paz', '3 alimento · tregua de tres días', war || (!enough(3, 0, 0) ? 'Falta alimento para el acuerdo.' : '')),
+    action('longPeace', 'Paz con reparaciones', '8 alimento · tregua de diez días', war || (!enough(8, 0, 0) ? 'Falta alimento para el acuerdo.' : '')),
   ];
 }
 
@@ -287,11 +288,15 @@ export function interact(game, world, campId, neighborId, key) {
       event = `${camp.name} reforzó sus defensas frente a ${community.name}.`;
       break;
     case 'peace':
-      stock.food -= 3;
-      relation.stock.food += 3;
-      Object.assign(relation, { stance: 'truce', target: null, truceUntil: game.turn + 3, warStart: 0 });
-      event = `${camp.name} firmó la paz con ${community.name}. La tregua permite recuperar reservas.`;
+    case 'longPeace': {
+      const days = key === 'longPeace' ? 10 : 3;
+      const payment = action.supplies.food;
+      stock.food -= payment;
+      relation.stock.food += payment;
+      Object.assign(relation, { stance: 'truce', target: null, truceUntil: game.turn + days, warStart: 0 });
+      event = `${camp.name} firmó la paz con ${community.name}. Entregó ${payment} de alimento por ${days} días de tregua.`;
       break;
+    }
   }
   return {
     ...game,
@@ -373,7 +378,7 @@ export function restorePolitics(raw, world, camps, turn) {
       || (relation.fortifying && relation.fortification === 4)
       || !within(relation.trust, 6) || !within(relation.guard, community.guard)
       || !within(relation.defenses, 3) || !within(relation.strain, 6) || !within(relation.acted, latestTurn)
-      || !within(relation.warStart, latestTurn) || !within(relation.truceUntil, latestTurn + 3)
+      || !within(relation.warStart, latestTurn) || !within(relation.truceUntil, latestTurn + 10)
       || !Object.keys(stockNames).every(good => within(relation.stock?.[good], 8_000_100))
       || (relation.lastRaid !== undefined && (!within(relation.lastRaid?.turn, latestTurn)
         || typeof relation.lastRaid.message !== 'string' || relation.lastRaid.message.length > 300))

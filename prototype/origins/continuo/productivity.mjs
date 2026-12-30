@@ -55,7 +55,8 @@ function ratesFor(site, factors, fuel) {
 
 export function workHour(camp, site, hour, describe = false) {
   const { staff, cell, tech, bonus, fed } = site;
-  const fuel = Boolean(camp.fueled || camp.stock.wood);
+  const source = camp.stock.charcoal ? 'charcoal' : 'wood';
+  const fuel = Boolean(camp.fueled || camp.stock[source]);
   const { factors, careers, rows } = careerStep(camp, tech, staff, describe);
   const rates = ratesFor(site, factors, fuel);
   const { gains, resources, season, limits } = resourceHour(camp, cell, hour, rates, describe);
@@ -68,8 +69,8 @@ export function workHour(camp, site, hour, describe = false) {
   if (describe) {
     limits.push(`Alimentación cubierta al ${Math.round(fed * 100)} %. ${tech.includes('tools') ? 'Herramientas disponibles.' : 'Sin herramientas.'}`);
     if (bonus.copper) limits.push(camp.fueled ? 'Taller abastecido hasta medianoche.'
-      : fuel ? 'El taller consume una madera el primer tramo en que mejora la extracción.'
-        : 'Falta una madera para el taller. Solo se extrae el cobre básico.');
+      : fuel ? 'El taller consume una unidad de combustible el primer tramo en que mejora la extracción.'
+        : 'Falta carbón vegetal o madera para el taller. Solo se extrae el cobre básico.');
     return { rows, season, limits };
   }
   const next = { ...camp, resources, careers, shift: {
@@ -85,7 +86,7 @@ export function workHour(camp, site, hour, describe = false) {
   }
   if (camp.retraining) delete next.retraining;
   if (burn) {
-    next.stock = { ...camp.stock, wood: camp.stock.wood - 1 };
+    next.stock = { ...camp.stock, [source]: camp.stock[source] - 1 };
     next.fueled = true;
   }
   if ((hour + 1) % 24 === 0) delete next.fueled;

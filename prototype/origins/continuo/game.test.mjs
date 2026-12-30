@@ -348,3 +348,17 @@ test('el plan general completa el grafo sin fecha mínima y se reproduce tras gu
   assert.equal(game.tech.length,Object.keys(TECHNOLOGIES).length);
   assert.equal(game.study,null);
 });
+
+test('Objetivo tecnológico · programa requisitos y se detiene al alcanzar el objetivo', async () => {
+  const {setResearchPlan} = await import('./game.mjs');
+  const world = smallWorld(1,[{food:100,water:100,wood:100,copper:100}]);
+  const start = foundCamp(createGame(world.seed),world,0);
+  const plan = {sector:'goal:spears',campId:0,people:1,reserve:2};
+  let state = setResearchPlan(start,world,plan);
+  assert.equal(state.study.key,'tools');
+  state = restoreGame(saveGame(state), world);
+  for (let i=0;i<8;i++) state = advanceTurn(state,world);
+  assert.deepEqual(state.tech,['tools','spears']);
+  assert.equal(state.study,null);
+  assert.throws(()=>setResearchPlan(start,world,{...plan,sector:'goal:missing'}));
+});

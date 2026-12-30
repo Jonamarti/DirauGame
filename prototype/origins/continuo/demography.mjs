@@ -185,3 +185,12 @@ export function workOccupants(game, camp) {
   const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
   return Number(Boolean(camp.craft)) + awayPorters(game, camp) + builders + researchers + (camp.watch ?? 0);
 }
+
+// A daily ration unit feeds up to four residents. Ignore stock and one-off deliveries.
+export function carryingCapacity(camp, schedule, reserved = 0) {
+  const food = 4 * Math.floor(schedule.reduce((sum, units) => sum + units, 0) / schedule.length);
+  const housing = camp.capacity;
+  const margin = Math.min(food, housing) - camp.population - reserved;
+  const limit = food === housing ? 'vivienda y alimento' : food < housing ? 'alimento' : 'vivienda';
+  return { food, housing, margin, limit };
+}

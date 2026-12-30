@@ -36,3 +36,10 @@ test('Albor · fundar, despachar y recuperar una carga en camino al quitar la ru
   assert.equal(after.camps[1].stock.food,before.camps[1].stock.food+3);
   assert.deepEqual(after,elapse(game,world,shipment.due-game.hour));
 });
+
+test('Pausa opcional · interrumpe el salto al primer cierre solicitado sin cambiar el resultado', () => {
+  const world = generate('civil');
+  const game = start(world.seed);
+  const stopped = elapse(game, world, 720, state => state.turn === 3);
+  assert.deepEqual(stopped, elapse(game, world, 48));
+});

@@ -10,7 +10,7 @@ Una nación ficticia, cinco provincias SVG fijas y una partida local. Economía 
 
 1. Lee la issue, sus dependencias y #56. Comprueba la rama base, PR abiertas y actividad reciente. Declara qué issue y archivos vas a asumir. Si hay solape, no edites hasta coordinar quién modifica el contrato.
 2. Trabaja en una rama breve por issue. Abre PR vinculada y reporta base, cambios, limitaciones, pruebas reales y riesgos. No escribas la rama principal, fusiones, publiques, ni cierres issues sin validación y autorización.
-3. No uses Codex, ChatGPT Work, servicios de pago ni el ordenador de la persona propietaria. En DIRAU están autorizados los runners Linux estándar de GitHub Actions en el repositorio público, siempre sin gastos, secretos en PR ni relanzamientos repetidos. Antes de publicar una rama, revisa qué workflows podría disparar. No extiendas esa autorización a otros repos, runners de pago o cambios de permisos.
+3. No uses servicios de pago ni el ordenador de la persona propietaria. En DIRAU están autorizados los runners Linux estándar de GitHub Actions en el repositorio público, siempre sin gastos, secretos en PR ni relanzamientos repetidos. Antes de publicar una rama, revisa qué workflows podría disparar. No extiendas esa autorización a otros repos, runners de pago o cambios de permisos.
 
 ## Arquitectura
 

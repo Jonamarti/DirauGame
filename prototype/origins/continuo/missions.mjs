@@ -377,7 +377,7 @@ export function restoreMissions(raw, game, world) {
       || mission.path.some((id, i) => !land(id) || (i > 0 && Math.abs(world.cells[id].x - world.cells[mission.path[i - 1]].x)
         + Math.abs(world.cells[id].y - world.cells[mission.path[i - 1]].y) !== 1))
       || seen.has(`${mission.kind}:${mission.to}`)
-      || (mission.kind === 'contact' ? mission.from === mission.to || !isNeighborCell(world, mission.to) || !['explore', 'pact', 'leave', 'trade', 'declare', 'attack', 'defend', 'peace'].includes(mission.key)
+      || (mission.kind === 'contact' ? mission.from === mission.to || !isNeighborCell(world, mission.to) || !['explore', 'pact', 'leave', 'trade', 'declare', 'attack', 'defend', 'peace', 'longPeace'].includes(mission.key)
         : mission.kind === 'scout' ? goods.some(good => mission.cargo[good] !== 0)
           : mission.cargo.wood !== 10 || mission.cargo.copper !== 0 || mission.cargo.food !== foundationFood(mission.from, mission.travel))) {
       throw new Error('Las misiones guardadas no son válidas.');

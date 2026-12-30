@@ -100,3 +100,24 @@ Sobre `55e2f88`, la activación por localidad conserva el modo diario de partida
 Con `node prototype/origins/continuo/campaign-stress.mjs --shifts` y Node 24.22.3, dos años con 1, 8 y 24 localidades terminaron con 24, 192 y 576 habitantes. En esa ejecución se midieron 2 624, 4 124 y 5 708 ms de CPU, 113, 192 y 205 MiB de RSS del proceso y 51 930, 381 860 y 901 325 bytes de guardado. Son mediciones puntuales de una campaña con excedentes iniciales. La prueba sin jornadas mantuvo las 576 personas en el caso mayor. El banco de incursiones de referencia sigue en 74, 91 y 107 victorias por 108 casos. No mide el impacto de una milicia especialista frente a hostigamientos.
 
 El siguiente bloque de #229 es P0.2. Elegir un bien con consumo efectivo en una receta, conciliar los inventarios y reservar su capacidad de transporte. La regeneración actual es local y no modela parcelas compartidas. El aprendizaje es colectivo por oficio. El ensayo de navegador usa Chromium de escritorio con tamaños y entrada táctil simulados. Falta la comprobación en Android físico.
+
+## Continuación sobre c9e42b4 · rama continuo-229
+
+Node 24.22.3. Comandos desde la raíz de la copia local.
+
+```bash
+node --test --test-isolation=none prototype/origins/continuo/*.test.mjs
+node prototype/origins/continuo/century-lab.mjs
+node prototype/origins/continuo/campaign-stress.mjs
+node prototype/origins/continuo/campaign-stress.mjs --shifts
+node prototype/origins/continuo/raid-balance.mjs
+node ci/preview.test.mjs
+PLAYWRIGHT_MODULE=/workspace/dirau-tools/node_modules/playwright-core/index.mjs CHROMIUM_EXECUTABLE=/usr/bin/chromium node prototype/origins/continuo/browser.mjs
+```
+
+- 157 pruebas de Continuo y 13 de Chromium superadas. La entrega de carbón se probó a 375 px y los tablones a 320, 360, 390 y 1280 px. Falta Android físico.
+- En Albor, alimentar Mina desde Vega permite terminar el taller. Se compararon 96 horas con avance en bloque y recargas durante fabricación y transporte. Se conciliaron todas las existencias cada hora. El lote produce tres unidades, salen tres, llegan tres y se registra consumo en Mina. Sin divergencias.
+- Dos localidades aisladas con cabañas, una con alimento y otra sin producción alimentaria. El laboratorio diario dio 35 y 24 habitantes a diez años, 40 y 24 a veinte, cincuenta y cien años. Se comparó el cierre tras recargar en cada corte. La prueba no incluye viajeros, guerra, muertes naturales ni migración.
+- Dos años con 24 localidades, 576 residentes finales y nueve expediciones iniciales. Sin jornadas, 1659 ms de CPU, 199 MiB RSS y 954141 bytes guardados. Con jornadas, 3696 ms de CPU, 207 MiB RSS y 901325 bytes. Mediciones locales únicas con reservas iniciales artificiales.
+- En 108 encuentros por variante se mantuvieron 74 victorias básicas, 91 con herramientas y 107 con cobre. No se midió una economía autónoma de los vecinos.
+- La tregua extendida se verificó con la entrega al concluir las conversaciones y el retorno sin la carga. Quedan abiertas las fases de #229, incluida la cadena metalúrgica y la fabricación física de equipos.

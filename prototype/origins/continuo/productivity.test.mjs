@@ -64,6 +64,11 @@ test('el taller consume una madera solo si aumenta la extracción y no trabaja c
   const base = create(mine);
   const game = { ...campWith(base, { buildings:['workshop'], buildingCells:[mine] }), tech:['tools','copperwork'] };
   const without = campWith(game, { stock:{...game.camps[0].stock, wood:0} });
+  const coal = campWith(game, {stock:{...game.camps[0].stock, charcoal:2}});
+  const lit = advance(coal, 1);
+  assert.equal(lit.camps[0].stock.charcoal, 1);
+  assert.equal(lit.camps[0].stock.wood, game.camps[0].stock.wood);
+  assert.deepEqual(advance(coal, 24), advance(resume(lit), 23));
   const first = advance(game, 1);
   assert.equal(first.camps[0].stock.wood, game.camps[0].stock.wood - 1);
   assert.ok(first.camps[0].shift.copper > advance(without, 1).camps[0].shift.copper);

@@ -102,3 +102,15 @@ test('las cargas pasan al tránsito, se restauran y se contabilizan al llegar au
   assert.equal(good(arrived, world, 'food', { scope: 'camp', id: 1 }).imports, 4);
   assert.equal(resolveShipments(arrived), arrived);
 });
+
+test('El compromiso del cobertizo y la entrega no duplican el cierre libre', () => {
+  const {game,world} = fixture();
+  game.camps[0].craft = {start:0,due:12,product:'charcoal'};
+  game.camps[0].stock.wood -= 2;
+  game.camps[1].stock.charcoal = 1;
+  game.ledger.push({site:1,peer:0,turn:game.turn,good:'charcoal',delta:1,kind:'transfer',label:'Entrega'});
+  assert.equal(good(game,world,'wood').committed,2);
+  assert.equal(good(game,world,'wood',{scope:'camp',id:1}).committed,0);
+  assert.equal(good(game,world,'charcoal').delivered,1);
+  assert.equal(good(game,world,'charcoal').closing,1);
+});
