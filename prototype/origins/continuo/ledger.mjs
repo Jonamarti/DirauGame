@@ -1,4 +1,5 @@
-export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones' };
+import { RECIPE } from './recipes.mjs';
+export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones', charcoal: 'Carbón vegetal' };
 export const LEDGER_DAYS = 90;
 
 export function addMovement(entries, turn, site, good, delta, kind, label, peer = null) {
@@ -55,12 +56,13 @@ export function summarizeLedger(game, world, { scope = 'all', id, days = 1, end 
   const from = Math.max(oldest, closingDay - days + 1);
   const rows = Object.entries(GOODS).map(([key, name]) => ({
     key, name, opening: 0, production: 0, consumption: 0, imports: 0, exports: 0,
-    internal: 0, other: 0, closing: 0, inTransit: 0, details: [],
+    internal: 0, other: 0, closing: 0, inTransit: 0, committed: 0, delivered: 0, details: [],
   }));
   const byGood = Object.fromEntries(rows.map((row) => [row.key, row]));
 
-  for (const { id: site, stock } of game.camps) {
+  for (const { id: site, stock, craft } of game.camps) {
     if (!includes(site)) continue;
+    if (craft) byGood.wood.committed += RECIPE.wood;
     for (const row of rows) row.closing += stock[row.key] ?? 0;
   }
   for (const shipment of game.shipments ?? []) {
@@ -73,6 +75,7 @@ export function summarizeLedger(game, world, { scope = 'all', id, days = 1, end 
       row.closing -= entry.delta;
       continue;
     }
+    if (entry.kind === 'transfer' && entry.delta > 0) row.delivered += entry.delta;
     const category = classify(entry, includes);
     row[category] += entry.delta;
     row.details.push(entry);

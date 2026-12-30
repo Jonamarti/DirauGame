@@ -142,7 +142,7 @@ export function workInterval(game, world, hours) {
   const camps = game.camps.map(camp => {
     if (!camp.shift) return camp;
     const updated = projectWork(camp, context(game, world, camp), game.hour, hours);
-    addMovement(entries, game.turn, camp.id, 'wood', updated.stock.wood - camp.stock.wood,
+    for (const good of ['wood', 'charcoal']) addMovement(entries, game.turn, camp.id, good, (updated.stock[good] ?? 0) - (camp.stock[good] ?? 0),
       'consumption', 'Combustible del taller de cobre');
     return updated;
   });
@@ -565,7 +565,7 @@ export function restoreGame(snapshot, world) {
   for (const camp of saved.camps) {
     if (!camp || !onLand(cellAt(world, camp.id)) || world.cells[camp.id].river || seen.has(camp.id)
       || typeof camp.name !== 'string' || camp.name.length < 1 || camp.name.length > 40
-      || !camp.stock || !Object.keys(GOODS).every((good) => (good === 'boards' && camp.stock.boards === undefined) || validNatural(camp.stock[good]))
+      || !camp.stock || !Object.keys(GOODS).every((good) => (['boards', 'charcoal'].includes(good) && camp.stock[good] === undefined) || validNatural(camp.stock[good]))
       || !validNatural(camp.shortage) || (saved.version === 1 && camp.shortage > FOOD_NEED)) {
       throw new Error('El guardado contiene un campamento no válido.');
     }

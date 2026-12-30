@@ -1,6 +1,6 @@
 import { foodSchedule } from './game.mjs';
 import {
-  adultPopulation, campFoodNeed, demographicOutlook, familyPolicyDelay, populationOutlook,
+  adultPopulation, carryingCapacity, campFoodNeed, demographicOutlook, familyPolicyDelay, populationOutlook,
   reservedPlaces, setFamilyModeration, workOccupants,
 } from './demography.mjs';
 
@@ -29,6 +29,7 @@ export function mountPopulation(root, apply) {
     const deliveries = (state.shipments ?? []).filter(load => load.to === camp.id && load.good === 'food')
       .map(load => ({ day: Math.ceil(load.due / 24) - closedDays, quantity: load.quantity, afterRations: load.due % 24 === 0 }));
     const forecast = populationOutlook(camp, { reserved, dailyFood, deliveries, schedule });
+    const capacity = carryingCapacity(camp, schedule, reserved);
     const children = camp.children?.length ?? 0;
     const adults = adultPopulation(camp);
     const assigned = workOccupants(state, camp);
@@ -42,6 +43,7 @@ export function mountPopulation(root, apply) {
       <p><strong>Población y sostenimiento</strong> · ${outlook.freeHousing} de ${camp.capacity} plazas libres${reserved ? ` · ${reserved} reservadas para regresos` : ''}</p>
       <p>${adults - assigned} adultos disponibles · ${assigned} en obras, investigación, guardia, taller o portes · ${children} menores${nextAdult}</p>
       <p>${dailyFood} producidos y ${need} consumidos al próximo cierre · saldo local ${signed(forecast.localBalance)} de alimento.</p>
+      <p>Capacidad por producción media a 30 días · ${capacity.food} personas. Vivienda · ${capacity.housing}. Margen con retornos · ${signed(capacity.margin)}. Limita la ${capacity.limit === "alimento" ? "alimentación" : capacity.limit}. Sin reservas ni entregas.</p>
       <p>Existencias ${camp.stock.food} de alimento · reserva mínima ${outlook.reserve} (dos días de raciones).</p>
       <p${forecast.deficit ? ' class="shortage"' : ''}>${risk}${deficit} Existencias previstas a ${days(forecast.horizon)} · ${forecast.foodAtHorizon} de alimento.</p>
       <p>Cálculo con el reparto actual y ${forecast.arriving} de alimento confirmado en tránsito. Nuevos envíos y cambios de producción pueden variar el resultado.</p>

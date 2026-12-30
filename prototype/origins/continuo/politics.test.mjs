@@ -1,4 +1,4 @@
-import {planContact, resolveMissions} from './missions.mjs';
+import {planContact, restoreMissions, resolveMissions} from './missions.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { generate } from './terrain.mjs';
@@ -165,4 +165,35 @@ test('la comunidad invierte madera en refuerzos después de una incursión y tar
   const start = initialBattle(8,0,0);
   assert.equal(raidRound(start).margin-raidRound({...start,fortification:1}).margin,1);
   assert.throws(()=>restorePolitics({[community.id]:{...state(completed),fortification:5}},world));
+});
+
+test('Paz prolongada · ocho raciones entregadas por diez días de tregua', () => {
+  const war = apply(apply(ready, 'explore'), 'declare');
+  const peace = apply(war, 'longPeace');
+  assert.equal(peace.camps[0].stock.food, war.camps[0].stock.food - 8);
+  assert.equal(state(peace).stock.food, state(war).stock.food + 8);
+  assert.deepEqual(restorePolitics(peace.politics, world, peace.camps, peace.turn), peace.politics);
+  assert.throws(() => apply(peace, 'longPeace'));
+  let next = peace;
+  for (let day=1;day<=10;day++) {
+    next = tick(next);
+    assert.equal(state(next).stance, day===10 ? 'neutral' : 'truce');
+  }
+});
+
+test('Reparaciones en tránsito · el vecino recibe la oferta al concluir la negociación', () => {
+  const war = apply(apply(ready, 'explore'), 'declare');
+  let game = planContact({...war, hour:0, missions:[]}, world, camp.id, community.id, 'longPeace');
+  assert.equal(game.missions[0].cargo.food,8);
+  assert.deepEqual(restoreMissions(structuredClone(game.missions), game, world),game.missions);
+  const due = () => resolveMissions({...game,hour:game.missions[0].due},world);
+  game = due();
+  assert.equal(state(game).stance,'war');
+  assert.equal(state(game).stock.food,state(war).stock.food);
+  game = due();
+  assert.equal(state(game).stance,'truce');
+  assert.equal(state(game).stock.food,state(war).stock.food+8);
+  assert.equal(game.missions[0].cargo.food,0);
+  game = due();
+  assert.equal(game.camps[0].population,camp.population);
 });

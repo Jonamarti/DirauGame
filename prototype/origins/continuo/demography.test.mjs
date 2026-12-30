@@ -141,3 +141,28 @@ test('la tarjeta de población aplica el control delegado y muestra el cambio pr
   assert.match(render(game, world, game.camps[0]), /data-moderation="0" checked/);
   assert.match(render(game, world, game.camps[0]), /30 por mil al año en 271 días/);
 });
+
+test('Capacidad recurrente · excluye existencias y descuenta las plazas de regreso', async () => {
+  const { carryingCapacity } = await import('./demography.mjs');
+  const camp = {population:10,capacity:16,stock:{food:1000}};
+  assert.deepEqual(carryingCapacity(camp, [2,3], 1),
+    {food:8,housing:16,margin:-3,limit:'alimento'});
+  assert.equal(carryingCapacity(camp,[6],2).margin,4);
+  assert.equal(carryingCapacity(camp,[4],0).limit,'vivienda y alimento');
+});
+
+test('Cohortes · balance a 10, 20, 50 y 100 años con raciones constantes o escasez', () => {
+  for (const food of [0,100]) {
+    let camp = {population:24,capacity:60,stock:{food},shortage:food ? 0 : 6};
+    let births = 0;
+    for (let day=1; day<=36500; day++) {
+      camp = growCamp(camp, []);
+      births += (camp.children ?? []).filter(days=>days===16*365).length;
+      if ([3650,7300,18250,36500].includes(day)) {
+        assert.equal(camp.population,24+births);
+        assert.equal(food ? camp.population > 24 : camp.population === 24,true);
+        assert.ok(camp.population<=60);
+      }
+    }
+  }
+});

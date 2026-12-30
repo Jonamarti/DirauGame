@@ -27,7 +27,7 @@ export function loadCampaign(text, world) {
 
 // Rebuild the v4 agenda from persistent deadlines. At midnight close the
 // preceding day before new settlements start consuming or producing.
-export function elapse(game, world, hours) {
+export function elapse(game, world, hours, stopAtClose) {
   if (!Number.isSafeInteger(hours) || hours < 1 || hours > 24*365) throw Error('Plazo inválido.');
   const agenda = clock();
   agenda.now = game.hour;
@@ -50,7 +50,7 @@ export function elapse(game, world, hours) {
       if (next.missions.some(m => m.due === due)) next = resolveMissions(next, world);
       if (next !== beforeEvents) next = rememberExploration(next, world);
     });
-    if (due === midnight && next.camps.some(c => c.shortage)) break;
+    if (due === midnight && (next.camps.some(c => c.shortage) || stopAtClose?.(next))) break;
   }
   return next;
 }

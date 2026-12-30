@@ -65,3 +65,18 @@ test('Cobertizos independientes · mismo vencimiento con cancelación local', ()
   assert.deepEqual(one.camps[0], game.camps[0]);
   assert.deepEqual(one.camps[1], both.camps[1]);
 });
+
+test('Carbón vegetal · compromiso, devolución, recarga y producto único', () => {
+  const game = fixture();
+  assert.throws(() => startCraft(game, 8, 'unknown'));
+  const active = startCraft(game, 8, 'charcoal');
+  assert.equal(active.camps[0].stock.wood, 0);
+  assert.deepEqual(cancelCraft(active, 8).camps, game.camps);
+  const loaded = JSON.parse(JSON.stringify(active));
+  validateCraft(loaded);
+  const done = resolveCraft({...loaded, hour:33});
+  assert.equal(done.camps[0].stock.charcoal, 3);
+  assert.equal(resolveCraft(done), done);
+  loaded.camps[0].craft.product = 'unknown';
+  assert.throws(() => validateCraft(loaded));
+});

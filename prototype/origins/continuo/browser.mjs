@@ -56,7 +56,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
   let fixture = found(elapse(found(start(atlas.seed), vega), atlas, 48), 4546)
   fixture = elapse(research(fixture, atlas, vega, 'tools', 1), atlas, 48)
   fixture = elapse(build(fixture, atlas, vega, 'woodshed', 1), atlas, 48)
-  for (const width of [320, 360, 390, 1280]) {
+  for (const width of [320, 360, 390, 1280, 375]) {
     await t.test(`taller, salida y retorno a ${width} px`, async t => {
       const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 600 })
       t.after(() => page.close())
@@ -69,6 +69,8 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await page.click('#economy-labor summary')
       await page.selectOption('#economy-labor-mode', 'industry')
       await page.click('#economy-labor-apply')
+      const product = width === 375 ? 'charcoal' : 'boards'
+      await page.selectOption('#economy-labor-product', product)
       const craft = page.locator('#economy-labor-craft')
       await craft.click()
       assert.ok((await readState(page)).camps[0].craft)
@@ -82,9 +84,11 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
       await page.reload()
       await page.click('#next-milestone')
-      assert.equal((await readState(page)).camps[0].stock.boards, 1)
+      assert.equal((await readState(page)).camps[0].stock[product], product === 'boards' ? 1 : 3)
       await page.click('#tab-economy')
-      await page.selectOption('#route-good', 'boards')
+      await page.click(`[data-ledger-good=${product}]`)
+      assert.doesNotMatch(await page.innerText('#balances'), /NaN|undefined/)
+      await page.selectOption('#route-good', product)
       await page.fill('#route-amount', '1')
       await page.click('.route-submit')
       const hours = 24 - (await readState(page)).hour % 24
@@ -93,7 +97,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await page.click('[data-route-id]')
       await page.reload()
       await page.click('#next-milestone')
-      assert.equal((await readState(page)).camps[1].stock.boards, 1)
+      assert.equal((await readState(page)).camps[1].stock[product], 1)
       assert.equal((await readState(page)).returns[0].people, 1)
       await page.click('#next-milestone')
       assert.deepEqual((await readState(page)).returns, [])

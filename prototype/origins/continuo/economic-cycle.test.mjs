@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generate } from './terrain.mjs';
 import { start, elapse, loadCampaign } from './calendar.mjs';
 import { planFoundation } from './missions.mjs';
-import { build, research, saveGame, setLabor, setWatch, setRoute, removeRoute, GOODS } from './game.mjs';
+import { enableShifts, build, research, saveGame, setLabor, setWatch, setRoute, removeRoute, GOODS } from './game.mjs';
 import { startCraft } from './craft.mjs';
 import { census } from './census.mjs';
 import { freeJobs } from './jobs.mjs';
@@ -112,4 +112,28 @@ test('Albor · de la madera al tablón entregado y al regreso del porteador', ()
   game = setWatch(game, vega, 0);
   assert.equal(jobs().porters, 4);
   reconcile(game, initial);
+});
+
+test('Albor · carbón de Vega a Mina, saldo horario y consumo tras recargar', () => {
+  let game = found(elapse(found(start(world.seed), vega), world, 48), mine);
+  game = elapse(research(game, world, vega, 'tools', 1), world, 48);
+  game = elapse(build(game, world, vega, 'woodshed', 1), world, 48);
+  game = setRoute(game, world, vega, mine, 'food', 4);
+  game = elapse(research(game, world, mine, 'copperwork', 1), world, 144);
+  game = elapse(build(game, world, mine, 'workshop', 1), world, 96);
+  game = setLabor(game, vega, {mode:'industry'});
+  game = enableShifts(game, mine);
+  const initial = game;
+  game = startCraft(game, vega, 'charcoal');
+  game = setRoute(game, world, vega, mine, 'charcoal', 3);
+  const batch = elapse(game, world, 96);
+  for (let h=1; h<=96; h++) {
+    if (h===7 || game.shipments.length) game = loadCampaign(saveGame(game), world);
+    game = elapse(game, world, 1);
+    reconcile(game, initial);
+  }
+  assert.deepEqual(game, batch);
+  const moves = game.ledger.filter(entry=>entry.good==='charcoal');
+  assert.deepEqual(moves.slice(0,3).map(entry=>entry.delta),[3,-3,3]);
+  assert.ok(moves.some(entry=>entry.kind==='consumption' && entry.site===mine));
 });

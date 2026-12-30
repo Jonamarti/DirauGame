@@ -38,7 +38,7 @@ const renderPopulation = mountPopulation(element('camps'), apply);
 const renderResearchPlan = mountResearchPlan(element('research-plan'),apply);
 const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
   apply(() => setLabor(game, id, plan), 'Reparto de trabajo actualizado.'),
-  (id, cancel) => apply(() => cancel ? cancelCraft(game, id) : startCraft(game, id),
+  (id, cancel, product) => apply(() => cancel ? cancelCraft(game, id) : startCraft(game, id, product),
     cancel ? 'Madera devuelta.' : 'Encargo iniciado.'),
   id => apply(() => enableShifts(game, id), 'Jornadas por horas configuradas.'));
 let game = start(DEFAULT_SEED);
@@ -53,12 +53,18 @@ let releaseWriter;
 let storageReadable = true;
 const conflictText = 'Guardado protegido: otra pestaña tiene cambios. Exporta esta copia o recarga.';
 
+const lowReserve = camp => camp.stock.food < 2 * campFoodNeed(camp);
+const stopAtClose = state => element('reserve-pause').checked && state.camps.some(lowReserve);
+
 const timebar = mountTimebar(element('clock'), hours => {
   const previous = game;
-  const next = apply(() => elapse(game, world, hours));
+  const next = apply(() => elapse(game, world, hours, stopAtClose));
   if (next) announceChanges(previous, next);
   if (next?.camps.some(camp => camp.shortage)) {
     feedback('Tiempo en pausa por falta de alimento. Revisa los suministros.', true);
+  } else if (next && next.hour % 24 === 0 && stopAtClose(next)) {
+    timebar.pause();
+    feedback('Tiempo en pausa por reservas bajas. Consulta el registro.', true);
   }
   return next;
 });
@@ -498,7 +504,19 @@ function renderLogistics() {
     : `<p class="empty">${enoughCamps ? 'El coste en madera depende de la carga y del terreno atravesado.' : 'Con dos campamentos conectados por tierra puedes programar suministros cada día.'}</p>`;
 }
 
+element('warnings').addEventListener('click', event => {
+  const button = event.target.closest('[data-warning]');
+  if (button) showOnMap(Number(button.dataset.warning));
+});
+
 function renderEvents() {
+  const risks = game.camps.filter(c => c.shortage || lowReserve(c))
+    .sort((a,b) => b.shortage - a.shortage);
+  element('warnings').innerHTML = risks.map(c => {
+    const message = c.shortage ? `Crisis · faltaron ${c.shortage} de alimento`
+      : `Reserva baja · ${c.stock.food} de ${2 * campFoodNeed(c)}`;
+    return `<button class="quiet" data-warning="${c.id}">${escape(c.name)} · ${message} · Ver en mapa</button>`;
+  }).join('');
   element('events').innerHTML = game.events.length
     ? `<ol class="events">${game.events.map((event) => `<li>${escape(event)}</li>`).join('')}</ol>`
     : '<p class="empty">Aquí se anotan las fundaciones, los envíos y las faltas de alimento.</p>';
@@ -736,7 +754,7 @@ function currentContact() {
 }
 
 function lastSeen(n) {
-  return n.remembered ? `<p>Última observación · ${n.observedHour == null ? 'fecha desconocida' : dateLabel(n.observedHour)}. Envía exploradores para actualizarla.</p>` : '';
+  return n.remembered ? `<p>Última observación · ${n.observedHour == null ? 'fecha desconocida' : dateLabel(n.observedHour) + ' · hace ' + (game.hour - n.observedHour) + ' h'}. Envía exploradores para actualizarla.</p>` : '';
 }
 
 function renderContact() {
@@ -762,8 +780,8 @@ function renderContact() {
   }
   const pending = game.missions.find(m => m.kind === 'contact' && m.to === n.id);
   const report = game.politics[n.id]?.lastRaid;
-  const keys = military ? ['attack','declare','defend','peace'] :
-    n.status === 'Sin contacto' ? ['explore'] : ['pact','leave','trade','peace'];
+  const keys = military ? ['attack','declare','defend','peace','longPeace'] :
+    n.status === 'Sin contacto' ? ['explore'] : ['pact','leave','trade','peace','longPeace'];
   const kit = raidKits[bestKit(game.tech)];
   const actions = keys.map(key => n.actions.find(a => a.key === key)).filter(Boolean)
     .flatMap(a => a.key === 'attack' && game.tech.includes('copperwork')

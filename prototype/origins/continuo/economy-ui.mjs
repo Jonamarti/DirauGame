@@ -1,4 +1,4 @@
-import { craftQuote } from './craft.mjs';
+import { craftQuote, products } from './craft.mjs';
 import { freeJobs, dispatchWorkers, reservations } from './jobs.mjs';
 import { PORTER_CAPACITY } from './logistics.mjs';
 import { campProduction, campFoodNeed, setLabor, workReport } from './game.mjs';
@@ -78,7 +78,7 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
             <p id="economy-work-season"></p>
             <ul id="economy-work-limits"></ul>
             <p class="economy-note">Con jornadas activas, la experiencia se acumula por oficio en esta localidad. La productividad determina el rendimiento de la extracción y el plazo del tablón.</p>
-            <p class="economy-note">El taller de cobre consume 1 de madera en los días de producción mejorada. Sin madera, solo hay extracción básica.</p>
+            <p class="economy-note">El taller de cobre consume 1 de carbón vegetal o, si falta, 1 de madera en los días de producción mejorada. Sin combustible, solo hay extracción básica.</p>
             <p class="economy-note">Con productividad efectiva de al menos 105 %, los porteadores ahorran 1 de madera por viaje (mínimo 1), la obra y la investigación ahorran 1 día (mínimos de 1 y 2 días) y la guardia cubre 1 punto adicional frente al hostigamiento.</p>
             <ul id="economy-work-careers" class="economy-work-careers"></ul>
           </details>
@@ -86,6 +86,7 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
         <button id="economy-labor-shifts-activate" type="button" aria-describedby="economy-labor-shifts-status">Activar jornadas por horas</button>
       </section>
       <h3>Taller y transporte</h3>
+      <label>Producto<select id="economy-labor-product"><option value="boards">Tablón</option><option value="charcoal">Carbón vegetal</option></select></label>
       <p id="economy-labor-output"></p>
       <button id="economy-labor-craft" type="button" aria-describedby="economy-labor-output"></button>
     </form>`;
@@ -217,17 +218,21 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
     for (const [, input] of inputs) input.max = available;
     if (camp.id !== previous?.id || camp.labor !== previous.labor) dirty = false;
     activePlan = { mode: camp.labor?.mode ?? 'balanced', ...freeJobs(game, camp) };
-    const quote = craftQuote(game, camp.id);
+    const selector = find('product');
+    selector.disabled = Boolean(camp.craft);
+    if (camp.craft) selector.value = camp.craft.product ?? 'boards';
+    const product = selector.value;
+    const quote = craftQuote(game, camp.id, product);
     const busy = reservations(game, camp);
     const workers = dispatchWorkers(game, camp);
     const button = find('craft');
-    button.textContent = camp.craft ? 'Cancelar encargo' : 'Fabricar tablón';
+    button.textContent = camp.craft ? 'Cancelar encargo' : product === 'boards' ? 'Fabricar tablón' : 'Fabricar carbón vegetal';
     button.setAttribute('aria-disabled', String(!camp.craft && !!quote.reason));
     const progress = camp.craft
       ? `${busy.artisans} artesano ocupado · ${quote.wood} de madera comprometida · termina en ${camp.craft.due - game.hour} h.`
       : quote.reason || 'Taller disponible.';
-    find('output').textContent = `Madera libre ${camp.stock.wood} · Tablones ${camp.stock.boards ?? 0}. `
-      + `${quote.wood} de madera → ${quote.boards} tablón en ${quote.hours} h. Artesanos libres ${activePlan.artisans}. ${progress} `
+    find('output').textContent = `Madera libre ${camp.stock.wood} · Tablones ${camp.stock.boards ?? 0} · Carbón vegetal ${camp.stock.charcoal ?? 0}. `
+      + `${quote.wood} de madera → ${products[product]} ${product === 'boards' ? 'tablón' : 'de carbón vegetal'} en ${quote.hours} h. Artesanos libres ${activePlan.artisans}. ${progress} `
       + `Porteadores al cierre ${workers} · fuera ${busy.porters} · capacidad ${workers * PORTER_CAPACITY} unidades. `
       + (workers ? '' : 'Sin porteadores disponibles.');
     if (!dirty) {
@@ -241,8 +246,9 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
   shiftsActivate.addEventListener('click', () => {
     if (camp && !camp.shift && !camp.shiftsPending) onShifts(camp.id);
   });
+  find('product').addEventListener('change', () => showCamp());
   find('craft').addEventListener('click', () => {
-    if (camp.craft || !craftQuote(game, camp.id).reason) onCraft(camp.id, Boolean(camp.craft));
+    if (camp.craft || !craftQuote(game, camp.id, find('product').value).reason) onCraft(camp.id, Boolean(camp.craft), find('product').value);
   });
   locality.addEventListener('change', showCamp);
   mode.addEventListener('change', () => {
@@ -284,6 +290,7 @@ export function mountEconomy(root, onLabor, onCraft, onShifts) {
     <details id="economy-labor"></details>
     <div class="economy-filters">
       <label>Ámbito <select id="economy-scope"></select></label>
+      <label>Ordenar<select id="economy-sort"><option value="">Catálogo</option><option value="closing">Más existencias</option><option value="production">Mayor producción</option><option value="consumption">Mayor consumo</option><option value="inTransit">Más en tránsito</option></select></label>
       <label>Período <select id="economy-period"><option value="1">1 día</option><option value="7">7 días</option><option value="30">30 días</option></select></label>
       <div class="economy-navigation">
         <button id="economy-earlier" type="button" aria-label="Período anterior">←</button>
@@ -293,7 +300,7 @@ export function mountEconomy(root, onLabor, onCraft, onShifts) {
     </div>
     <div class="economy-table" tabindex="0" role="region" aria-label="Balance de recursos">
       <table>
-        <thead><tr><th scope="col">Recurso</th><th scope="col">Producción</th><th scope="col">Consumo</th><th scope="col">Apertura</th><th scope="col">Importado</th><th scope="col">Exportado</th><th scope="col">Traslado interno</th><th scope="col">Otros movimientos</th><th scope="col">Cierre</th><th scope="col" title="Fuera del almacén hasta la llegada">En tránsito ahora</th></tr></thead>
+        <thead><tr><th scope="col">Recurso</th><th scope="col">Producción</th><th scope="col">Consumo</th><th scope="col">Apertura</th><th scope="col">Importado</th><th scope="col">Exportado</th><th scope="col">Traslado interno</th><th scope="col">Otros movimientos</th><th scope="col">Cierre libre</th><th scope="col">En taller ahora</th><th scope="col">Entregado en el período</th><th scope="col" title="Fuera del almacén hasta la llegada">En tránsito ahora</th></tr></thead>
         <tbody id="economy-rows"></tbody>
       </table>
     </div>
@@ -319,6 +326,8 @@ export function mountEconomy(root, onLabor, onCraft, onShifts) {
     const end = Math.max(oldest, game.turn - offset);
     const [scopeName, scopeId] = scope.value.split(':');
     const summary = summarizeLedger(game, world, { scope: scopeName, id: Number(scopeId), days, end });
+    const sort = find("economy-sort").value;
+    if (sort) summary.rows.sort((a,b) => sort === "consumption" ? a[sort] - b[sort] : b[sort] - a[sort]);
     dates.textContent = summary.from === summary.to ? date(end) : `${date(summary.from)} – ${date(end)}`;
     earlier.disabled = summary.from <= oldest;
     later.disabled = offset === 0;
@@ -328,14 +337,14 @@ export function mountEconomy(root, onLabor, onCraft, onShifts) {
     const cell = (row, column) => {
       const current = amount(row[column]);
       if (!outlook.length || !['production','consumption'].includes(column)) return current;
-      const expected = outlook.reduce((sum, item) => sum + (column === 'production' ? item.yield[row.key] : row.key === 'food' ? item.need : 0), 0);
+      const expected = outlook.reduce((sum, item) => sum + (column === 'production' ? (item.yield[row.key] ?? 0) : row.key === 'food' ? item.need : 0), 0);
       return current + `<small>Prev. ${expected}/día</small>`;
     };
     const focusedGood = root.ownerDocument.activeElement?.dataset.ledgerGood;
     rows.innerHTML = summary.rows.map((row) => `
       <tr>
         <th scope="row"><button type="button" class="quiet" data-ledger-good="${row.key}" aria-pressed="${row.key === selected}">${row.name}</button></th>
-        ${['production', 'consumption', 'opening', 'imports', 'exports', 'internal', 'other', 'closing', 'inTransit'].map((column) => `<td>${cell(row,column)}</td>`).join('')}
+        ${['production', 'consumption', 'opening', 'imports', 'exports', 'internal', 'other', 'closing', 'committed', 'delivered', 'inTransit'].map((column) => `<td>${cell(row,column)}</td>`).join('')}
       </tr>`).join('');
     if (focusedGood) rows.querySelector(`[data-ledger-good="${focusedGood}"]`)?.focus({ preventScroll: true });
     const resource = summary.rows.find((row) => row.key === selected);
@@ -343,18 +352,21 @@ export function mountEconomy(root, onLabor, onCraft, onShifts) {
     const movements = [...resource.details].reverse();
     const forecast = outlook.length ? `<h3>Previsión diaria · ${resource.name}</h3>
       <ul class="economy-events">${outlook.map(item =>
-        `<li><span>${escape(item.camp.name)} · ${escape(world.cells[item.camp.id].biome)}</span><strong>+${item.yield[selected]}${selected === 'food' ? ' · −' + item.need + ' en raciones' : ''}</strong></li>`
+        `<li><span>${escape(item.camp.name)} · ${escape(world.cells[item.camp.id].biome)}</span><strong>+${item.yield[selected] ?? 0}${selected === 'food' ? ' · −' + item.need + ' en raciones' : ''}</strong></li>`
       ).join('')}</ul>` : '';
     details.innerHTML = forecast + `<h3>Movimientos · ${resource.name}</h3>` + (movements.length
-      ? `<ul class="economy-events">${movements.map(({ turn, site, delta, label }) => {
+      ? `<ul class="economy-events">${movements.map(({ turn, site, delta, label, peer }) => {
         const cell = world.cells[site];
         const name = campNames.get(site) ?? `(${cell.x + 1}, ${cell.y + 1})`;
-        return `<li><span><time>${date(turn)}</time> · ${escape(name)} · ${escape(label)}</span><strong>${delta > 0 ? '+' : ''}${amount(delta)}</strong></li>`;
+        const other = peer == null ? null : campNames.get(peer) ?? `Celda ${peer}`;
+        const route = other == null ? name : delta > 0 ? `${other} → ${name}` : `${name} → ${other}`;
+        return `<li><span><time>${date(turn)}</time> · ${escape(route)} · ${escape(label)}</span><strong>${delta > 0 ? '+' : ''}${amount(delta)}</strong></li>`;
       }).join('')}</ul>`
       : '<p class="empty">No se registraron movimientos en este período.</p>');
   }
 
   scope.addEventListener('change', update);
+  find("economy-sort").addEventListener("change", update);
   period.addEventListener('change', () => { offset = 0; update(); });
   earlier.addEventListener('click', () => { offset += Number(period.value); update(); });
   later.addEventListener('click', () => { offset = Math.max(0, offset - Number(period.value)); update(); });
