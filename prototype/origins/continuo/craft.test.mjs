@@ -80,3 +80,22 @@ test('Carbón vegetal · compromiso, devolución, recarga y producto único', ()
   loaded.camps[0].craft.product = 'unknown';
   assert.throws(() => validateCraft(loaded));
 });
+
+test('Fundición · reserva ambos insumos, devuelve al cancelar y exige taller y tecnología', () => {
+  const game = fixture();
+  const camp = game.camps[0];
+  camp.stock = { copper:0, ore:2, charcoal:1 };
+  assert.throws(()=>startCraft(game,8,'copper'));
+  camp.buildings = ['workshop'];
+  assert.throws(()=>startCraft(game,8,'copper'));
+  game.tech.push('copperwork','kilns');
+  const batch = startCraft(game,8,'copper');
+  assert.deepEqual(batch.camps[0].stock,{copper:0,ore:0,charcoal:0});
+  assert.deepEqual(cancelCraft(batch,8).camps, game.camps);
+  validateCraft(batch);
+  assert.throws(()=>validateCraft({...batch,tech:['tools']}));
+  const done = resolveCraft({...batch,hour:33});
+  assert.equal(done.camps[0].stock.copper,1);
+  assert.throws(()=>startCraft(done,8,'copper'));
+  assert.deepEqual(done.ledger.map(e=>e.delta),[-2,-1,1]);
+});

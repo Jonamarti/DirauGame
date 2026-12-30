@@ -150,10 +150,16 @@ export function workInterval(game, world, hours) {
   return entries.length ? appendLedger(next, entries) : next;
 }
 
+// Recover low-grade ore from the same material already extracted during shifts.
+function recoverOre(game, camp, goods) {
+  if (!camp.shift || !game.tech.includes('kilns') || !camp.buildings.includes('workshop')) return goods;
+  return {...goods, ore: Math.floor(goods.copper / 2)};
+}
+
 export function campProduction(game, world, camp, plan = camp.labor) {
   if (camp.shift) {
     const site = context(game, world, camp, plan);
-    return settle(projectWork(camp, site, game.hour, 24 - game.hour % 24).shift).goods;
+    return recoverOre(game, camp, settle(projectWork(camp, site, game.hour, 24 - game.hour % 24).shift).goods);
   }
   const rates = productionRates(game, world, camp, plan);
   return { food: Math.floor(rates.food), wood: Math.floor(rates.wood), copper: Math.floor(rates.copper) };
@@ -468,11 +474,11 @@ export function advanceTurn(game, world) {
     addMovement(entries, game.turn, site, good, delta, kind, label, peer);
   const camps = game.camps.map((camp) => {
     const closedShift = camp.shift && settle(camp.shift);
-    const yieldThisTurn = closedShift ? closedShift.goods : campProduction(game, world, camp);
+    const yieldThisTurn = closedShift ? recoverOre(game, camp, closedShift.goods) : campProduction(game, world, camp);
     const foodNeed = campFoodNeed(camp);
     const stock = { ...camp.stock };
     for (const [good, quantity] of Object.entries(yieldThisTurn)) {
-      stock[good] += quantity;
+      stock[good] = (stock[good] ?? 0) + quantity;
       movement(camp.id, good, quantity, 'production', 'Producción local');
     }
     const shortage = Math.max(0, foodNeed - stock.food);
@@ -565,7 +571,7 @@ export function restoreGame(snapshot, world) {
   for (const camp of saved.camps) {
     if (!camp || !onLand(cellAt(world, camp.id)) || world.cells[camp.id].river || seen.has(camp.id)
       || typeof camp.name !== 'string' || camp.name.length < 1 || camp.name.length > 40
-      || !camp.stock || !Object.keys(GOODS).every((good) => (['boards', 'charcoal'].includes(good) && camp.stock[good] === undefined) || validNatural(camp.stock[good]))
+      || !camp.stock || !Object.keys(GOODS).every((good) => (['boards', 'charcoal', 'ore'].includes(good) && camp.stock[good] === undefined) || validNatural(camp.stock[good]))
       || !validNatural(camp.shortage) || (saved.version === 1 && camp.shortage > FOOD_NEED)) {
       throw new Error('El guardado contiene un campamento no válido.');
     }

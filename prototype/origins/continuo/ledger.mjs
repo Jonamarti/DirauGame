@@ -1,5 +1,5 @@
-import { RECIPE } from './recipes.mjs';
-export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones', charcoal: 'Carbón vegetal' };
+import { materials } from './recipes.mjs';
+export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones', charcoal: 'Carbón vegetal', ore: 'Mineral de cobre' };
 export const LEDGER_DAYS = 90;
 
 export function addMovement(entries, turn, site, good, delta, kind, label, peer = null) {
@@ -62,7 +62,7 @@ export function summarizeLedger(game, world, { scope = 'all', id, days = 1, end 
 
   for (const { id: site, stock, craft } of game.camps) {
     if (!includes(site)) continue;
-    if (craft) byGood.wood.committed += RECIPE.wood;
+    if (craft) for (const [key,n] of Object.entries(materials(craft.product))) byGood[key].committed += n;
     for (const row of rows) row.closing += stock[row.key] ?? 0;
   }
   for (const shipment of game.shipments ?? []) {

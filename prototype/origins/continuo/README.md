@@ -203,3 +203,11 @@ Los vecinos se muestran en malva y compiten por las mismas celdas. La fórmula e
 - En **Registro** puedes activar la pausa al cierre por reservas inferiores a dos raciones diarias de la localidad. Los avisos priorizan los déficits y llevan al mapa. La preferencia dura hasta recargar. La pausa por falta efectiva de alimento sigue activa siempre.
 - En **Investigación automática → Prioridad**, elige un objetivo. Se comparan vías alternativas por duración nominal, se omiten conocimientos adquiridos y se respetan el personal y la reserva elegidos. El plan espera si no puede financiar el siguiente estudio. Al alcanzar la meta deja de iniciar estudios.
 - En guerra se puede ofrecer una paz de tres días por tres de alimento o diez días por ocho. La delegación lleva la carga además de sus raciones y entrega los bienes al acordar la paz. No hay contraofertas todavía.
+
+### Fundir cobre
+
+Con **Hornos**, jornadas por horas y un taller de cobre, al cierre se recupera una unidad de mineral por cada dos unidades enteras de cobre extraído ese día. Se descarta el resto impar. El mineral representa material aprovechable de la misma extracción. La veta se descuenta una sola vez. La fundición no genera más mineral.
+
+En **Economía → Censo y reparto de oficios → Producto → Fundir cobre**, un artesano del taller transforma dos minerales y un carbón vegetal en una unidad de cobre. El lote tiene la misma duración base y ajustes que los demás encargos. El taller exige Cobre trabajado y Hornos. Reservar aparta ambos insumos del almacén, cancelar los devuelve y completar acredita solo el metal. Puedes enviar el mineral por las rutas habituales. Los guardados anteriores empiezan sin mineral.
+
+Son proporciones experimentales. El cobre nativo sigue disponible. El estaño, el bronce fabricado y el equipo físico siguen pendientes.

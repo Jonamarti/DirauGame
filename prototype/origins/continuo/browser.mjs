@@ -1,6 +1,6 @@
 import { start, elapse } from './calendar.mjs'
 import { planFoundation } from './missions.mjs'
-import { research, build, saveGame } from './game.mjs'
+import { research, build, saveGame, enableShifts, foundCamp, setLabor } from './game.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -52,6 +52,31 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     const next = planFoundation(game, atlas, id)
     return elapse(next, atlas, next.missions[0].complete - next.hour)
   }
+  await t.test('Fundición · reservar dos insumos, recargar y recibir el metal', async t => {
+    const mine = 4546
+    let game = enableShifts(foundCamp(start(atlas.seed),atlas,mine),mine)
+    game.tech = ['tools','fire','kilns','copperwork']
+    Object.assign(game.camps[0],{buildings:['workshop'],buildingCells:[mine]})
+    game.camps[0].stock.charcoal = 5
+    game = setLabor(elapse(game,atlas,48),mine,{mode:'industry'})
+    const page = await browser.newPage({viewport:{width:360,height:800},hasTouch:true})
+    t.after(() => page.close())
+    page.setDefaultTimeout(5000)
+    await page.addInitScript(([key,data]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key,data)
+    },[SAVE_KEY,saveGame(game)])
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`)
+    await page.click('#tab-economy')
+    await page.click('#economy-labor summary')
+    await page.selectOption('#economy-labor-product','copper')
+    await page.click('#economy-labor-craft')
+    const batch = (await readState(page)).camps[0]
+    assert.equal(batch.stock.ore,game.camps[0].stock.ore-2)
+    assert.equal(batch.stock.charcoal,game.camps[0].stock.charcoal-1)
+    await page.reload()
+    await page.click('#next-milestone')
+    assert.equal((await readState(page)).camps[0].stock.copper,batch.stock.copper+1)
+  })
   const vega = 5157
   let fixture = found(elapse(found(start(atlas.seed), vega), atlas, 48), 4546)
   fixture = elapse(research(fixture, atlas, vega, 'tools', 1), atlas, 48)

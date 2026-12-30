@@ -132,3 +132,21 @@ test('la alimentación y las herramientas cambian el rendimiento antes de aplica
   assert.ok(hungry.wood < fed.wood && fed.wood < equipped.wood);
   assert.equal(hungry.copper, 0);
 });
+
+test('Mineral recuperado al cierre · previsión, veta agotada y fundición recargable', () => {
+  const base = create(mine);
+  const game = {...campWith(base,{buildings:['workshop'],buildingCells:[mine],
+    stock:{...base.camps[0].stock,charcoal:5}}),tech:['tools','fire','kilns','copperwork']};
+  const predicted = campProduction(game,world,game.camps[0]);
+  assert.ok(predicted.ore > 0);
+  assert.equal(predicted.ore,Math.floor(predicted.copper/2));
+  const first = advance(game,24);
+  assert.equal(first.camps[0].stock.ore,predicted.ore);
+  const dry = campWith(game,{resources:{food:UNIT,wood:UNIT,copper:0},careers:{hours:0,jobs:{}}});
+  assert.equal(advance(dry,24).camps[0].stock.ore,0);
+  const ready = setLabor(advance(game,48),mine,{mode:'industry'});
+  const batch = startCraft(ready,mine,'copper');
+  const end = advance(batch,24);
+  assert.deepEqual(end,advance(resume(advance(batch,6)),18));
+  assert.ok(end.ledger.some(e=>e.good==='copper' && e.label.includes('lote terminado')));
+});

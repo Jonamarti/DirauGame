@@ -121,3 +121,7 @@ PLAYWRIGHT_MODULE=/workspace/dirau-tools/node_modules/playwright-core/index.mjs 
 - Dos años con 24 localidades, 576 residentes finales y nueve expediciones iniciales. Sin jornadas, 1659 ms de CPU, 199 MiB RSS y 954141 bytes guardados. Con jornadas, 3696 ms de CPU, 207 MiB RSS y 901325 bytes. Mediciones locales únicas con reservas iniciales artificiales.
 - En 108 encuentros por variante se mantuvieron 74 victorias básicas, 91 con herramientas y 107 con cobre. No se midió una economía autónoma de los vecinos.
 - La tregua extendida se verificó con la entrega al concluir las conversaciones y el retorno sin la carga. Quedan abiertas las fases de #229, incluida la cadena metalúrgica y la fabricación física de equipos.
+
+## Fundición sobre 6cf9e0e
+
+El laboratorio de productividad compara la previsión con el cierre de Mina, verifica la veta agotada y contrasta el lote de 24 horas con la recarga a las seis horas. El ensayo de taller verifica la devolución completa y el rechazo sin tecnología e insumos. Chromium a 360 px carga una localidad equipada, reserva mineral y carbón, recarga y avanza al vencimiento. Se usan existencias iniciales de carbón controladas para aislar la receta.
