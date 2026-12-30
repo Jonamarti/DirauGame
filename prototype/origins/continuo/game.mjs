@@ -5,7 +5,7 @@ import { PORTER_CAPACITY, travelHours, portersNeeded, returnLeg } from './logist
 import { dispatchWorkers, freeJobs, reservations } from './jobs.mjs';
 import { laborRates, validateLabor } from './labor.mjs';
 import {validatePlan, previewPlan} from './research-plan.mjs';
-import {adultPopulation, workOccupants, validateDemography} from './demography.mjs';
+import {adultPopulation, workOccupants, validateDemography, ageTravelers} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
 import {
   INITIAL_POPULATION, availableWorkers, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
@@ -541,6 +541,7 @@ export function advanceTurn(game, world) {
     if (camp.shortage) events.push(`${camp.name} tuvo un déficit de ${camp.shortage} de alimento.`);
   }
   const daily = { ...game, turn: game.turn + 1, camps, ...(civilClock ? { shipments } : {}) };
+  if (game.pace === 2 && game.missions) daily.missions = game.missions.map(ageTravelers);
   const next = advanceDevelopment(daily, events);
   for (const [index, camp] of next.camps.entries()) {
     movement(camp.id, 'food', camp.stock.food - camps[index].stock.food, 'consumption', 'Ayuda a la natalidad');
@@ -557,7 +558,7 @@ export function advanceTurn(game, world) {
 export function restoreGame(snapshot, world) {
   const saved = JSON.parse(snapshot);
   const validNatural = (value) => Number.isSafeInteger(value) && value >= 0;
-  if (!saved || ![1, 2].includes(saved.version) || typeof saved.seed !== 'string' || saved.seed !== world.seed
+  if (!saved || (saved.pace !== undefined && (saved.pace !== 2 || saved.version !== 2)) || ![1, 2].includes(saved.version) || typeof saved.seed !== 'string' || saved.seed !== world.seed
     || !validNatural(saved.turn) || saved.turn < 1 || saved.turn > MAX_TURN || !Array.isArray(saved.camps)
     || !Array.isArray(saved.routes) || !Array.isArray(saved.events)
     || saved.events.length > 24 || !saved.events.every((event) => typeof event === 'string')) {
@@ -593,7 +594,7 @@ export function restoreGame(snapshot, world) {
     throw new Error("No hay suficientes adultos para los trabajos guardados.");
   }
   let game = {
-    ...createGame(saved.seed, tribe), ...development, turn: saved.turn, events: saved.events,
+    ...createGame(saved.seed, tribe), ...(saved.pace === 2 ? {pace:2} : {}), ...development, turn: saved.turn, events: saved.events,
     politics: restorePolitics(saved.politics, world, development.camps, saved.turn),
     ledger: restoreLedger(saved.ledger, world, saved.turn),
   };

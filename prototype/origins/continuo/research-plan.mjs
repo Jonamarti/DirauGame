@@ -1,4 +1,4 @@
-import {TECHNOLOGIES, availableWorkers, prerequisites, canStudy, campFoodNeed} from './development.mjs';
+import {TECHNOLOGIES, studyDays, availableWorkers, prerequisites, canStudy, campFoodNeed} from './development.mjs';
 
 export const sectors = {
   balanced: 'Necesidades actuales',
@@ -22,24 +22,25 @@ export function validatePlan(game, plan) {
   return {campId,sector,people,reserve};
 }
 
-// Compare alternative prerequisite paths by nominal study days, counting shared work once.
-function studyRoute(key, known) {
+// Compare alternative prerequisite paths by estimated study days, counting shared work once.
+function studyRoute(key, known, estimate) {
   if (known.includes(key)) return [];
   const { requires } = TECHNOLOGIES[key];
   if (!requires) return [key];
   const paths = typeof requires === 'string' ? [[requires]] : requires;
   const routes = paths.map(path => {
     const route = [];
-    for (const dep of path) route.push(...studyRoute(dep, [...known, ...route]));
+    for (const dep of path) route.push(...studyRoute(dep, [...known, ...route], estimate));
     return [...route, key];
   });
-  const days = route => route.reduce((total, item) => total + TECHNOLOGIES[item].turns, 0);
+  const days = route => route.reduce((total, item) => total + estimate(item), 0);
   return routes.sort((a,b) => days(a) - days(b))[0];
 }
 
-function priorities(game, camp, sector) {
+function priorities(game, camp, sector, people) {
+  const estimate = key => game.pace === 2 ? studyDays(game, camp, key, people) : TECHNOLOGIES[key].turns;
   if (sector.startsWith('goal:')) {
-    const route = studyRoute(sector.slice(5), game.tech);
+    const route = studyRoute(sector.slice(5), game.tech, estimate);
     return route.filter(key => canStudy(key, game.tech)).map(key => [key, 1]);
   }
   const foodDays = camp.stock.food / Math.max(1,campFoodNeed(camp));
@@ -54,14 +55,14 @@ function priorities(game, camp, sector) {
   }
   for (const key of targets) add(key,branches[urgency].includes(key) ? 100 : 50);
   return [...scores].filter(([key])=>canStudy(key,game.tech))
-    .sort(([a,x],[b,y])=>y-x || TECHNOLOGIES[a].turns-TECHNOLOGIES[b].turns);
+    .sort(([a,x],[b,y])=>y-x || estimate(a)-estimate(b));
 }
 
 export function previewPlan(game, input) {
   const plan = validatePlan(game,input);
   const camp = game.camps.find(c=>c.id===plan.campId);
   if (game.study) return {reason:'Al terminar ' + game.study.name + ' se reevaluarán las prioridades.'};
-  const candidates = priorities(game,camp,plan.sector);
+  const candidates = priorities(game,camp,plan.sector,plan.people);
   if (!candidates.length && plan.sector.startsWith('goal:')) return {reason:'Objetivo alcanzado.'};
   if (!candidates.length) return {reason:'Rama completada. Puedes elegir otro objetivo.'};
   const free = availableWorkers(game,camp);
@@ -74,7 +75,7 @@ export function previewPlan(game, input) {
     const {name,cost} = TECHNOLOGIES[key];
     const missing = Object.keys(labels).map(good=>[good,(cost[good]??0)+(good==='food'?floor:0)-camp.stock[good]])
       .filter(([,n])=>n>0).map(([g,n])=>n+' '+labels[g]);
-    if (!missing.length) return {key,name,cost:Object.entries(cost).map(([g,n])=>n+' '+labels[g]).join(', ')};
+    if (!missing.length) return {key,name,days:studyDays(game,camp,key,plan.people),cost:Object.entries(cost).map(([g,n])=>n+' '+labels[g]).join(', ')};
     reason ??= `Para ${name} faltan ${missing.join(', ')} contando la reserva.`;
   }
   return {reason};

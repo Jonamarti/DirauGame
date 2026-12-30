@@ -282,7 +282,7 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
   #site, #potential, .camp-form { padding:.45rem .7rem }
   .site-intro { margin:0 }
   .site-intro p { font-size:.73rem }
-  .camp-form label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .camp-form label[for="camp-name"] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   .camp-form input { padding:.4rem; font-size:.8rem }
   .camp-form .primary { margin:0 }
   .site-panel .section-head { padding:.3rem .7rem }
@@ -319,7 +319,10 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
 #fitness-key { padding:.28rem 1rem; font-size:.74rem; background:#f5f0e2; color:#454b3f }
 #fitness-key i { width:5rem; height:.5rem; border-radius:.2rem; background:linear-gradient(to right,#c56351,#d6bd65,#5da574) }
 #foreign-key { color:#94506a }
-#scout { margin:0 .7rem .6rem }
+#scout-plan { padding:.55rem .7rem; border-top:1px solid var(--line) }
+#scout { width:100%; margin-top:.5rem }
+.expedition-size { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem; font-size:.8rem }
+.expedition-size select { min-width:4rem; min-height:2.4rem }
 #agenda .foundation { display:flex; align-items:center; gap:.25rem .7rem; flex-wrap:wrap }
 #agenda progress { max-width:9rem; height:.55rem; accent-color:var(--tribe) }
 #agenda .foundation button { min-height:1.65rem; padding:.12rem .45rem }

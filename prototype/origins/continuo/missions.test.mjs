@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createGame, recommendedSite } from './game.mjs';
-import { contactQuote, foundationQuote, planContact, planFoundation, resolveMissions, restoreMissions, retreatRaid } from './missions.mjs';
+import { contactQuote, foundationQuote, planContact, planFoundation, planScout, resolveMissions, restoreMissions, retreatRaid } from './missions.mjs';
 import { interact, neighbors, raidRoundHours, raidRounds } from './politics.mjs';
 import { generate } from './terrain.mjs';
+import { initialFamilies, mergeFamilies, splitFamilies } from './demography.mjs';
 
 const world = generate('dirau-115');
 const start = { ...createGame(world.seed), hour: 0, missions: [] };
@@ -236,4 +237,64 @@ test('la milicia conserva la técnica y los materiales de salida, incluso al rec
     assert.deepEqual(restoreMissions(arrived.missions,arrived,world),arrived.missions);
     assert.throws(()=>restoreMissions([{...mission,kit:'invalid'}],arrived,world));
   }
+});
+
+function newCampaign() {
+  const opening = planFoundation({...start, pace:2}, world, site);
+  const [expedition] = opening.missions;
+  assert.deepEqual(expedition.families, initialFamilies(40));
+  assert.deepEqual(restoreMissions(opening.missions, opening, world), opening.missions);
+  const settled = tick(opening, expedition.complete);
+  assert.deepEqual(settled.camps[0].families, expedition.families);
+  return {...settled, camps:[{...settled.camps[0], stock:{food:50, wood:30, copper:8}}]};
+}
+
+test('Cohortes · la fundación distribuye por adultos, sin contar menores ni renovar los cupos', () => {
+  const game = newCampaign();
+  const camp = game.camps[0];
+  camp.population += 8;
+  camp.children = Array(8).fill(100);
+  camp.families = [{days:140, limit:3, born:2, count:20}];
+  const second = world.cells.find(({id}) => Math.abs(id - site) < 10 && !foundationQuote(game, world, id).reason);
+  const sent = planFoundation(game, world, second.id, 'Alba', 12);
+  assert.deepEqual(sent.camps[0].families, [{days:140, limit:3, born:2, count:14}]);
+  assert.deepEqual(sent.missions[0].families, [{days:140, limit:3, born:2, count:6}]);
+  const settled = tick(sent, sent.missions[0].complete);
+  assert.deepEqual(settled.camps[1].families, sent.missions[0].families);
+  assert.deepEqual(mergeFamilies(...settled.camps.map(c => c.families)), camp.families);
+});
+
+test('Cohortes · exploración y delegación devuelven sus grupos una sola vez', () => {
+  const game = newCampaign();
+  const neighbor = neighbors(game, world, site).find(entry => !contactQuote(game, world, site, entry.id, 'explore').reason);
+  for (const sent of [planScout(game, world, neighbor.id, 2), planContact(game, world, site, neighbor.id, 'explore')]) {
+    const [mission] = sent.missions;
+    const {stay, move} = splitFamilies(game.camps[0].families, 2, 40);
+    assert.deepEqual(mission.families, move);
+    assert.deepEqual(sent.camps[0].families, stay);
+    for (const families of [undefined, [{days:30, limit:2, born:0, count:3}]]) {
+      assert.throws(() => restoreMissions([{...mission, families}], sent, world));
+    }
+    const restored = restoreMissions(structuredClone(sent.missions), sent, world);
+    const home = tick({...sent, missions:restored}, mission.complete);
+    assert.deepEqual(home.camps[0].families, mergeFamilies(stay, move));
+    assert.deepEqual(tick(home, mission.complete + 1).camps, home.camps);
+  }
+  assert.throws(() => restoreMissions([{...first, families:[]}], newcomers, world));
+});
+
+test('Cohortes · en la retirada regresan las heridas y se descuentan las bajas', () => {
+  const game = newCampaign();
+  game.camps[0].families = [{days:140, limit:3, born:2, count:40}];
+  const sent = planContact(game, world, site, 13347, 'attack');
+  const [mission] = sent.missions;
+  const retreat = tick(sent, mission.complete - mission.travel);
+  const [party] = retreat.missions;
+  assert.equal(party.stage, 'return');
+  assert.equal(party.battle.fallen, 1);
+  assert.equal(party.battle.wounded, 3);
+  assert.deepEqual(party.families, [{days:140, limit:3, born:2, count:3}]);
+  assert.deepEqual(restoreMissions(retreat.missions, retreat, world), retreat.missions);
+  const home = tick(retreat, party.due);
+  assert.deepEqual(home.camps[0].families, [{days:140, limit:3, born:2, count:39}]);
 });

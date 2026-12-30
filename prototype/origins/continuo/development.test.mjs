@@ -270,3 +270,52 @@ test('la influencia territorial no basta para construir fuera del centro', () =>
   const low = { ...atlas, cells: [atlas.cells[0], { ...atlas.cells[1], elevation: 0 }] };
   assert.equal(build(game, low, 0, 'housing').camps[0].construction.cellId, 1);
 });
+
+test('Ritmo 2 · duración prevista y guardados respetan el equipo y la difusión final', () => {
+  const game = { ...settlement(), pace: 2 };
+  Object.assign(game.camps[0], { capacity: 48, baseHousing: 48 });
+  const tools = developmentOptions(game, world, 0).technologies.find(item => item.key === 'tools');
+  assert.equal(tools.days, 90);
+  assert.equal(tools.fastDays, 46);
+  assert.match(tools.cost, /90 días/);
+  for (const people of [1, 2]) {
+    const active = research(game, world, 0, 'tools', people);
+    assert.equal(active.study.remaining, people === 1 ? tools.days : tools.fastDays);
+    assert.deepEqual(restoreDevelopment(active, active.camps, world).study, active.study);
+    const legacy = { ...settlement(), study: active.study };
+    assert.throws(() => restoreDevelopment(legacy, legacy.camps, world), /investigación no válida/);
+    const invalid = { ...active.study, remaining: active.study.remaining + 1 };
+    assert.throws(() => restoreDevelopment({ ...active, study: invalid }, active.camps, world), /investigación no válida/);
+    let state = active;
+    while (state.study.remaining > 1) state = advanceDevelopment(state, []);
+    assert.deepEqual(state.tech, []);
+    assert.equal(researchPhase(state.study), 'Difusión');
+    assert.deepEqual(advanceDevelopment(state, []).tech, ['tools']);
+  }
+});
+
+test('Ritmo 2 · sin escasez, dos personas tardan más de un año hasta Bronce y más de tres en el grafo', async () => {
+  const { previewPlan } = await import('./research-plan.mjs');
+  let game = { ...settlement(), pace: 2 };
+  game.camps[0].stock = { food: 500, wood: 500, copper: 500 };
+  let elapsed = 0;
+  for (const sector of ['goal:bronze', 'balanced']) {
+    const plan = { campId: 0, sector, people: 2, reserve: 2 };
+    for (let i = 0; i < Object.keys(TECHNOLOGIES).length; i++) {
+      const next = previewPlan(game, plan);
+      if (!next.key) break;
+      game = research(game, world, 0, next.key, plan.people);
+      assert.equal(game.study.remaining, next.days);
+      while (game.study) {
+        game = advanceDevelopment(game, []);
+        elapsed++;
+      }
+    }
+    if (sector === 'goal:bronze') {
+      assert.equal(eraName(game.tech), 'Edad del Bronce');
+      assert.equal(elapsed, 386);
+    }
+  }
+  assert.equal(game.tech.length, Object.keys(TECHNOLOGIES).length);
+  assert.ok(elapsed > 3 * 365);
+});

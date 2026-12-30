@@ -241,8 +241,8 @@ export function plotSummary(cell, camp, game, world) {
   return `Parcelas de obra${coordinates} · ${free} de ${total} libres${active ? ' · 1 reservada por la obra en curso' : ''}${terrain}. Uso y límite en la celda · ${productive}.`;
 }
 
-export function campHousing(buildings) {
-  return INITIAL_POPULATION + HOUSING_PLACES * countBuilt(buildings, 'housing');
+export function campHousing(buildings, base = INITIAL_POPULATION) {
+  return base + HOUSING_PLACES * countBuilt(buildings, 'housing');
 }
 
 export function productionBonuses(tech, buildings, base) {
@@ -305,13 +305,20 @@ function buildDays(camp, tech, item, people) {
   return Math.max(1, projectDays(item, people) - discount);
 }
 
-function studyDays(camp,key,people,tech) {
-  const duration = projectDays(TECHNOLOGIES[key],people,true);
-  return Math.max(2,duration - Number(expertise(camp,key).trained) - Number(taskFactor(camp, tech, 'researchers', people) >= 1.05));
+// Two researchers share the experiments. The final day of diffusion is common.
+function nominalStudyDays(item, people, pace) {
+  const days = item.turns * (pace === 2 ? 45 : 1);
+  return Math.ceil((days - 1) / people) + 1;
 }
 
-function projectDays(item, people, study = false) {
-  if (study) return Math.ceil((item.turns - 1) / people) + 1;
+export function studyDays(game, camp, key, people) {
+  const duration = nominalStudyDays(TECHNOLOGIES[key], people, game.pace);
+  const practice = Number(expertise(camp, key).trained);
+  const skill = Number(taskFactor(camp, game.tech, 'researchers', people) >= 1.05);
+  return Math.max(2, duration - practice - skill);
+}
+
+function projectDays(item, people) {
   return Math.ceil(item.turns / people);
 }
 
@@ -369,13 +376,14 @@ export function developmentOptions(game, world, id, canExpand) {
       const construction = catalog === BUILDINGS;
       const { site, sites } = construction ? sitesFor(game, world, camp, key, canExpand) : {};
       const cell = site?.cell;
+      const days = construction ? buildDays(camp, game.tech, item, 1) : studyDays(game, camp, key, 1);
       return {
         key, name: item.name, description: item.description,
         requires: typeof item.requires === 'string' ? item.requires : null,
         ...(construction ? {} : { paths: requirementPaths(item), locked: !canStudy(key, game.tech) }),
-        materials: plannedCost(item), cost: `${plannedCost(item)} · ${item.turns} días`,
-        days: construction ? buildDays(camp,game.tech,item,1) : studyDays(camp,key,1,game.tech),
-        fastDays: construction ? buildDays(camp,game.tech,item,2) : studyDays(camp,key,2,game.tech),
+        materials: plannedCost(item), cost: `${plannedCost(item)} · ${construction ? item.turns : days} días`,
+        days,
+        fastDays: construction ? buildDays(camp,game.tech,item,2) : studyDays(game, camp, key, 2),
         reason: available(game, camp, key, catalog, 1, site),
         ...(construction ? {
           used: countBuilt(camp?.buildings ?? [], key),
@@ -429,7 +437,7 @@ export function research(game, world, id, key, people = 1) {
   return {
     ...game,
     camps: game.camps.map((entry) => entry.id === id ? spend(entry, cost) : entry),
-    study: { key, name, campId: id, remaining: studyDays(camp,key,people,game.tech), ...(people > 1 ? { people } : {}) },
+    study: { key, name, campId: id, remaining: studyDays(game, camp, key, people), ...(people > 1 ? { people } : {}) },
     events: [`${camp.name} inició la investigación de ${name}.`, ...game.events].slice(0, 24),
   };
 }
@@ -444,7 +452,7 @@ function advanceConstruction(camp, events) {
   const buildings = [...camp.buildings, construction.key];
   events.push(`${camp.name} terminó la obra: ${construction.name}.`);
   const buildingCells = [...sitesOf(camp), construction.cellId ?? camp.id];
-  return { ...camp, buildings, buildingCells, capacity: campHousing(buildings), construction: null };
+  return { ...camp, buildings, buildingCells, capacity: campHousing(buildings, camp.baseHousing), construction: null };
 }
 
 export function advanceDevelopment(game, events) {
@@ -470,7 +478,9 @@ export function restoreDevelopment(saved, camps, world) {
   const claimed = new Map(camps.map(({ id }) => [id, id]));
   const reservations = new Set((Array.isArray(saved.missions) ? saved.missions : [])
     .filter((mission) => mission?.kind === 'foundation').map(({ to }) => to));
-  const restoredCamps = camps.map((camp) => {
+  const restoredCamps = camps.map((camp, index) => {
+    const expectedBase = saved.pace === 2 ? (index === 0 ? 48 : INITIAL_POPULATION) : undefined;
+    if (camp.baseHousing !== expectedBase) throw Error('Vivienda inicial no válida.');
     if (saved.version === 1) {
       return { ...camp, population: INITIAL_POPULATION, capacity: INITIAL_POPULATION, buildings: [], construction: null };
     }
@@ -480,7 +490,7 @@ export function restoreDevelopment(saved, camps, world) {
       throw Error('Guardia o experiencia local no válida.');
     }
     const { buildings, population, capacity } = camp;
-    if (!Array.isArray(buildings) || capacity !== campHousing(buildings) || !validNatural(population)
+    if (!Array.isArray(buildings) || capacity !== campHousing(buildings, camp.baseHousing) || !validNatural(population)
       || population > capacity || camp.shortage > Math.ceil(capacity / 4)) {
       throw new Error('El guardado contiene población o edificios no válidos.');
     }
@@ -531,7 +541,7 @@ export function restoreDevelopment(saved, camps, world) {
     const people = study?.people ?? 1;
     if (!project || ![1, 2].includes(people) || tech.includes(study.key) || study.name !== project.name
       || !canStudy(study.key, tech) || !camps.some(({ id }) => id === study.campId)
-      || !Number.isInteger(study.remaining) || study.remaining < 1 || study.remaining > projectDays(project, people, true)) {
+      || !Number.isInteger(study.remaining) || study.remaining < 1 || study.remaining > nominalStudyDays(project, people, saved.pace)) {
       throw new Error('El guardado contiene una investigación no válida.');
     }
   }

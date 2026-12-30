@@ -6,8 +6,8 @@ import {resolveMissions, restoreMissions} from './missions.mjs';
 import {civil} from './civil.mjs';
 import {rememberExploration, restoreSeen, restoreSightings} from './visibility.mjs';
 
-export function start(seed, tribe = 0) {
-  return {...createGame(seed, tribe), hour:0, missions:[], shipments:[], seen:[], neighborSightings:[]};
+export function start(seed, tribe = 0, pace) {
+  return {...createGame(seed, tribe), ...(pace === 2 ? {pace} : {}), hour:0, missions:[], shipments:[], seen:[], neighborSightings:[]};
 }
 export function loadCampaign(text, world) {
   const raw = JSON.parse(text);

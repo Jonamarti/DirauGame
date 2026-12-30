@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adultPopulation, campFoodNeed, demographicOutlook, growCamp, populationOutlook, setFamilyAid,
-  setFamilyModeration, validateDemography,
+  setFamilyModeration, validateDemography, initialFamilies, splitFamilies, mergeFamilies, validateFamilies,
 } from './demography.mjs';
 import {createGame, foundCamp, saveGame, restoreGame, advanceTurn} from './game.mjs';
 import {mountPopulation} from './population-ui.mjs';
@@ -165,4 +165,75 @@ test('Cohortes · balance a 10, 20, 50 y 100 años con raciones constantes o esc
       }
     }
   }
+});
+
+test('Ritmo nuevo · cada diez adultos aportan un nacimiento anual aunque se repartan', () => {
+  for (const [population, days] of [[10,365],[24,153],[40,92]]) {
+    const site = {...village, baseHousing:48, capacity:48, population, families:initialFamilies(population)};
+    assert.equal(demographicOutlook(site).days,days);
+    assert.equal(run(site, days-1).population,population);
+    assert.equal(run(site, days).population,population+1);
+    assert.equal(run(site,365).population,population+Math.floor(population/10));
+  }
+});
+
+test('Cohortes · admite los límites y rechaza edades, hijos y censos imposibles', () => {
+  const oldest = { days: 1, limit: 0, born: 0, count: 1 };
+  const youngest = { days: 27 * 365, limit: 5, born: 5, count: 1 };
+  validateFamilies([oldest, youngest], 10);
+  for (const change of [
+    { days: 0 }, { days: 27 * 365 + 1 }, { days: 2.5 },
+    { limit: -1 }, { limit: 6 }, { limit: 1.5 },
+    { born: -1 }, { born: 1 }, { born: 0.5, limit: 2 },
+    { count: 0 }, { count: 11 }, { count: 1.5 },
+  ]) assert.throws(() => validateFamilies([{ ...oldest, ...change }], 10));
+  assert.throws(() => validateFamilies([oldest, youngest], 1));
+  assert.throws(() => validateFamilies([null], 10));
+});
+
+test('Cohortes · el último hijo agota el cupo y el grupo permanece hasta el final de su edad fértil', () => {
+  const camp = { ...village, baseHousing: 48, birthProgress: 364999,
+    families: [{ days: 4, limit: 5, born: 4, count: 1 }] };
+  const first = run(camp, 1);
+  assert.equal(first.population, camp.population + 1);
+  assert.deepEqual(first.families, [{ days: 3, limit: 5, born: 5, count: 1 }]);
+  const eve = run({ ...first, birthProgress: 364999 }, 2);
+  assert.equal(eve.population, first.population);
+  assert.deepEqual(eve.families, [{ days: 1, limit: 5, born: 5, count: 1 }]);
+  assert.deepEqual(run(eve, 1).families, []);
+  assert.equal(run(eve, 30).population, first.population);
+  assert.deepEqual(run({ ...camp, shortage: 1 }, 4).families, []);
+});
+
+test('Cohortes · dividir y reunir conserva edad, cupos, hijos y mujeres sin mutar el origen', () => {
+  const groups = [
+    { days: 30, limit: 0, born: 0, count: 2 },
+    { days: 365, limit: 3, born: 2, count: 6 },
+    { days: 730, limit: 3, born: 3, count: 4 },
+  ];
+  const original = structuredClone(groups);
+  const ordered = list => [...list].sort((a, b) => a.days - b.days);
+  for (let people = 0; people <= 24; people++) {
+    const { stay, move } = splitFamilies(groups, people, 24);
+    validateFamilies(stay, 24 - people);
+    validateFamilies(move, people);
+    if (people === 12) assert.equal(move.reduce((sum, group) => sum + group.count, 0), 6);
+    assert.deepEqual(ordered(mergeFamilies(stay, move)), original);
+    assert.deepEqual(groups, original);
+  }
+});
+
+test('Cohortes · la entrada al trabajo a los 16 precede dos años a la edad fértil', () => {
+  const camp = { ...village, baseHousing: 48, birthProgress: 364999, families: [], children: [1, 1] };
+  const working = run(camp, 1);
+  assert.equal(adultPopulation(working), camp.population);
+  assert.equal(working.families.length, 1);
+  assert.equal(working.families[0].days, 27 * 365);
+  const fertile = run(working, 2 * 365);
+  assert.equal(fertile.population, camp.population);
+  assert.equal(demographicOutlook(fertile).days, 1);
+  assert.equal(run(fertile, 1).population, camp.population + 1);
+  validateDemography(fertile);
+  assert.throws(() => validateDemography({ ...fertile, adultCycle: 10 }));
+  assert.throws(() => validateDemography({ ...fertile, baseHousing: undefined }));
 });

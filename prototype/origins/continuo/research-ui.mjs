@@ -24,7 +24,7 @@ export function mountResearchPlan(root,apply) {
     const plan = draft();
     const next = previewPlan(game,plan);
     const same = game.researchPlan && Object.entries(plan).every(([k,v])=>game.researchPlan[k]===v);
-    el('preview').textContent = next.reason || `Siguiente estudio · ${next.name} · ${next.cost}`;
+    el('preview').textContent = next.reason || `Siguiente estudio · ${next.name} · ${next.cost} · ${next.days} días`;
     el('save').disabled = Boolean(same);
     el('save').textContent = same ? 'Plan activo' : game.researchPlan ? 'Actualizar plan' : 'Activar plan';
   }

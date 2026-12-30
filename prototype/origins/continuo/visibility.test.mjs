@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { elapse, loadCampaign, start } from './calendar.mjs';
 import { saveGame } from './game.mjs';
-import { planFoundation, planScout } from './missions.mjs';
+import { planFoundation, planScout, scoutQuote } from './missions.mjs';
 import { generate } from './terrain.mjs';
 import { observedNeighbors, rememberExploration, restoreSeen, visibility, tribalOrigin } from './visibility.mjs';
 
@@ -122,4 +122,58 @@ test('los cambios de estado de una comunidad sin visión se registran solo al vo
   const gone = {...seenAgain, missions:after.missions};
   const refreshedMemory = observedNeighbors(gone, world).find(neighbor => neighbor.id === id);
   assert.deepEqual(refreshedMemory, {...latest, remembered:true, actions:[]});
+});
+
+test('Los exploradores reconocen el área, avistan desde altura y conservan la fecha al recargar', () => {
+  const foundation = planFoundation(game, world, distant, 'Vega');
+  const ready = elapse(foundation, world, foundation.missions[0].complete);
+  ready.camps[0].stock.food = 100;
+  const target = 3282, town = 1281; // Distancia √101, fuera del radio base de diez.
+  const small = scoutQuote(ready, world, target, 1);
+  const quote = scoutQuote(ready, world, target, 10);
+  assert.equal(quote.reason, '');
+  assert.equal(small.travel, quote.travel);
+  assert.ok(quote.survey > small.survey && quote.food > small.food);
+  assert.equal(quote.hours, 2 * quote.travel + quote.survey);
+  const reload = state => loadCampaign(saveGame(state), world);
+  const sent = planScout(ready, world, target, 10);
+  assert.equal(sent.camps[0].stock.food, 100 - quote.food);
+  assert.equal(sent.missions[0].complete, ready.hour + quote.hours);
+  const surveying = elapse(reload(sent), world, quote.travel);
+  assert.equal(surveying.missions[0].stage, 'survey');
+  const before = elapse(reload(surveying), world, quote.survey - 1);
+  assert.equal(visibility(before, world)[town], 0);
+  const returning = elapse(before, world, 1);
+  assert.equal(returning.missions[0].stage, 'return');
+  assert.equal(visibility(returning, world)[town], 2);
+  const home = elapse(reload(returning), world, quote.travel);
+  assert.equal(home.camps[0].population, 24);
+  assert.equal(visibility(home, world)[town], 1);
+  const memory = observedNeighbors(home, world).find(entry => entry.id === town);
+  assert.equal(memory.observedHour, returning.hour);
+  const known = observedNeighbors(home, world, home.camps[0].id).find(n => n.id === town);
+  assert.deepEqual(known.actions.map(action => action.key), ['explore']);
+  assert.equal(memory.remembered, true);
+  assert.deepEqual(home, elapse(sent, world, quote.hours));
+  let stepped = sent;
+  for (let h = 0; h < quote.hours; h++) stepped = elapse(stepped, world, 1);
+  assert.deepEqual(home, stepped);
+});
+
+test('El radio rechaza límites y guardados manipulados, el terreno determina el esfuerzo', () => {
+  const foundation = planFoundation(game, world, distant, 'Vega');
+  const ready = elapse(foundation, world, foundation.missions[0].complete);
+  ready.camps[0].stock.food = 100;
+  const target = 3282;
+  const sent = planScout(ready, world, target, 10);
+  const saved = saveGame(ready);
+  for (const radius of [0, 11, 1.5, '2', null]) {
+    assert.match(scoutQuote(ready, world, target, radius).reason, /radio/);
+    assert.throws(() => planScout(ready, world, target, radius), /radio/);
+    const invalid = {...sent, missions:[{...sent.missions[0], radius}]};
+    assert.throws(() => loadCampaign(saveGame(invalid), world), /misiones/);
+  }
+  assert.equal(saveGame(ready), saved);
+  const plain = {...world, cells:world.cells.map(cell => ({...cell, biome:'Llanura', river:false}))};
+  assert.ok(scoutQuote(ready, plain, target, 10).survey < scoutQuote(ready, world, target, 10).survey);
 });

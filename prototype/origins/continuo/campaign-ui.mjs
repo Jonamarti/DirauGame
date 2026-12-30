@@ -182,6 +182,7 @@ export function mountDevelopment(root, dispatch) {
     </div>` : '';
     section.content.innerHTML = `${inProgress}
       <p class="tech-era"><strong>${escape(eraName(game.tech))}</strong> · ${game.tech.length} de ${technologies.length} conocimientos</p>
+      ${game.pace === 2 ? '<p>Dos personas se reparten la experimentación. El último día se dedica a la difusión. El plazo se fija al empezar.</p>' : ''}
       <div class="tech-scroll" role="region" aria-label="Grafo de tecnologías, desplazamiento horizontal" tabindex="0" data-tech-scroll="true">
         <div class="tech-graph">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${connections}</svg>${nodes}
