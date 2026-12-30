@@ -86,7 +86,7 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
         <button id="economy-labor-shifts-activate" type="button" aria-describedby="economy-labor-shifts-status">Activar jornadas por horas</button>
       </section>
       <h3>Taller y transporte</h3>
-      <label>Producto<select id="economy-labor-product"><option value="boards">Tablón</option><option value="charcoal">Carbón vegetal</option></select></label>
+      <label>Producto<select id="economy-labor-product"><option value="boards">Tablón</option><option value="charcoal">Carbón vegetal</option><option value="copper">Fundir cobre</option></select></label>
       <p id="economy-labor-output"></p>
       <button id="economy-labor-craft" type="button" aria-describedby="economy-labor-output"></button>
     </form>`;
@@ -226,13 +226,15 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
     const busy = reservations(game, camp);
     const workers = dispatchWorkers(game, camp);
     const button = find('craft');
-    button.textContent = camp.craft ? 'Cancelar encargo' : product === 'boards' ? 'Fabricar tablón' : 'Fabricar carbón vegetal';
+    button.textContent = camp.craft ? 'Cancelar encargo' : product === 'boards' ? 'Fabricar tablón' : product === 'copper' ? 'Fundir cobre' : 'Fabricar carbón vegetal';
     button.setAttribute('aria-disabled', String(!camp.craft && !!quote.reason));
+    const inputLabel = Object.entries(quote.inputs).map(([g,n]) => n + ' de ' + GOODS[g]).join(' + ');
     const progress = camp.craft
-      ? `${busy.artisans} artesano ocupado · ${quote.wood} de madera comprometida · termina en ${camp.craft.due - game.hour} h.`
+      ? `${busy.artisans} artesano ocupado · Reserva de ${inputLabel} · termina en ${camp.craft.due - game.hour} h.`
       : quote.reason || 'Taller disponible.';
-    find('output').textContent = `Madera libre ${camp.stock.wood} · Tablones ${camp.stock.boards ?? 0} · Carbón vegetal ${camp.stock.charcoal ?? 0}. `
-      + `${quote.wood} de madera → ${products[product]} ${product === 'boards' ? 'tablón' : 'de carbón vegetal'} en ${quote.hours} h. Artesanos libres ${activePlan.artisans}. ${progress} `
+    find('output').textContent = `Madera libre ${camp.stock.wood} · Tablones ${camp.stock.boards ?? 0} · Carbón vegetal ${camp.stock.charcoal ?? 0} · Mineral de cobre ${camp.stock.ore ?? 0}. `
+      + `${inputLabel} → ${products[product]} ${product === 'boards' ? 'tablón' : 'de ' + GOODS[product]} en ${quote.hours} h. Artesanos libres ${activePlan.artisans}. ${progress} `
+      + (product === 'copper' ? 'Con jornadas, Hornos y taller se recupera un mineral por cada dos cobres extraídos al cierre. ' : '')
       + `Porteadores al cierre ${workers} · fuera ${busy.porters} · capacidad ${workers * PORTER_CAPACITY} unidades. `
       + (workers ? '' : 'Sin porteadores disponibles.');
     if (!dirty) {

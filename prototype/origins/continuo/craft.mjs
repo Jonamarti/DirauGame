@@ -4,11 +4,31 @@ import { civil } from './civil.mjs';
 import { freeJobs } from './jobs.mjs';
 import { GOODS, addMovement, appendLedger } from './ledger.mjs';
 
-import { RECIPE, products } from './recipes.mjs';
+import { RECIPE, products, materials } from './recipes.mjs';
 export { RECIPE, products };
 
 function checkProduct(product) {
   if (typeof product !== 'string' || !Object.hasOwn(products, product)) throw Error('Producto desconocido.');
+}
+
+function requirements(game, buildings, product) {
+  if (product === 'copper') {
+    if (!game.tech.includes('kilns') || !game.tech.includes('copperwork')) return 'Investiga Hornos y Cobre trabajado.';
+    return buildings.includes('workshop') ? '' : 'Construye un taller de cobre.';
+  }
+  return buildings.includes('woodshed') ? '' : 'Construye un cobertizo forestal.';
+}
+
+function moveInputs(game, camp, product, sign) {
+  const stock = {...camp.stock};
+  const entries = [];
+  for (const [good, amount] of Object.entries(materials(product))) {
+    stock[good] += sign * amount;
+    if (!Number.isSafeInteger(stock[good]) || stock[good] < 0) throw Error('Saldo de taller inválido.');
+    addMovement(entries, game.turn, camp.id, good, sign * amount, 'consumption',
+      GOODS[product] + (sign < 0 ? ' · reserva' : ' · devolución por cancelación'));
+  }
+  return {stock, entries};
 }
 
 // A batch keeps the working conditions quoted when its materials are reserved.
@@ -28,27 +48,27 @@ export function craftQuote(game, id, product = 'boards') {
   const hours = camp?.craft ? camp.craft.due - camp.craft.start
     : duration(game, camp);
   const due = game.hour + hours;
+  const inputs = materials(product);
+  const missing = Object.entries(inputs).filter(([good,n]) => (camp?.stock[good] ?? 0) < n);
   let reason = '';
   if (!camp) reason = 'Localidad desconocida.';
   else if (!Number.isSafeInteger(due)) reason = 'La fabricación requiere el reloj de campaña.';
   else if (camp.craft) reason = 'Ya hay un encargo en curso.';
-  else if (!camp.buildings.includes('woodshed')) reason = 'Construye un cobertizo forestal.';
+  else if (requirements(game, camp.buildings, product)) reason = requirements(game, camp.buildings, product);
   else if (!(freeJobs(game, camp).artisans >= RECIPE.artisans)) reason = 'Falta un artesano disponible.';
-  else if (camp.stock.wood < RECIPE.wood) reason = `Se necesitan ${RECIPE.wood} de madera.`;
+  else if (missing.length) reason = 'Falta ' + missing.map(([g,n]) => (n - (camp.stock[g] ?? 0)) + ' de ' + GOODS[g]).join(', ') + '.';
   else if (!Number.isSafeInteger((camp.stock[product] ?? 0) + products[product])) reason = 'No hay espacio para el producto.';
-  return { wood: RECIPE.wood, artisans: RECIPE.artisans, [product]: products[product], hours, reason, due };
+  return { inputs, ...inputs, artisans: RECIPE.artisans, [product]: products[product], hours, reason, due };
 }
 
 export function startCraft(game, id, product = 'boards') {
   const { reason, due, hours } = craftQuote(game, id, product);
   if (reason) throw Error(reason);
+  const {stock, entries} = moveInputs(game, game.camps.find(c => c.id === id), product, -1);
   const camps = game.camps.map(camp => camp.id !== id ? camp : {
     ...camp, craft: { ...(product === 'boards' ? {} : { product }), start: game.hour, due, ...(hours === RECIPE.hours ? {} : { hours }) },
-    stock: { ...camp.stock, wood: camp.stock.wood - RECIPE.wood },
+    stock,
   });
-  // Debit once at reservation. A cancellation reverses the same ledger category.
-  const entries = [];
-  addMovement(entries, game.turn, id, 'wood', -RECIPE.wood, 'consumption', GOODS[product] + ' · madera comprometida');
   return appendLedger({ ...game, camps }, entries);
 }
 
@@ -56,10 +76,8 @@ export function cancelCraft(game, id) {
   const camp = game.camps.find(site => site.id === id);
   if (!camp?.craft || camp.craft.due <= game.hour) throw Error('No hay encargo pendiente.');
   const { craft, ...released } = camp;
-  const stock = { ...camp.stock, wood: camp.stock.wood + RECIPE.wood };
+  const {stock, entries} = moveInputs(game, camp, craft.product ?? 'boards', 1);
   const camps = game.camps.map(site => site === camp ? { ...released, stock } : site);
-  const entries = [];
-  addMovement(entries, game.turn, id, 'wood', RECIPE.wood, 'consumption', GOODS[craft.product ?? 'boards'] + ' · devolución por cancelación');
   return appendLedger({ ...game, camps }, entries);
 }
 
@@ -80,7 +98,7 @@ export function validateCraft(game) {
   for (const { craft, buildings, shift } of game.camps) {
     if (craft === undefined) continue;
     if (craft?.product !== undefined) checkProduct(craft.product);
-    if (!buildings.includes('woodshed') || !Number.isSafeInteger(craft?.start) || craft.start < 0
+    if (requirements(game, buildings, craft?.product ?? 'boards') || !Number.isSafeInteger(craft?.start) || craft.start < 0
       || !Number.isSafeInteger(craft.due) || craft.due !== craft.start + (craft.hours ?? RECIPE.hours)
       || (craft.hours !== undefined && (!shift || !Number.isSafeInteger(craft.hours) || craft.hours < 10 || craft.hours > 32))
       || !(craft.start <= game.hour && game.hour < craft.due)) {
