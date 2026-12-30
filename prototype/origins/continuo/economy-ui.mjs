@@ -21,6 +21,10 @@ const shiftAmount = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maxi
 const productivity = new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 1 });
 const adaptation = ({ adapting, remaining }) => adapting ? `${adapting} en adaptación (hasta ${remaining} h)` : 'Sin adaptación';
 
+const craftActions = {
+  boards: 'Fabricar tablón', charcoal: 'Fabricar carbón vegetal', copper: 'Fundir cobre',
+  tin: 'Fundir estaño', bronze: 'Alear bronce', bronzeGear: 'Fabricar equipo de bronce',
+};
 const occupations = {
   farmers: 'Agricultura', gatherers: 'Recolección', loggers: 'Tala', miners: 'Minería',
   artisans: 'Artesanos', porters: 'Porteadores',
@@ -86,7 +90,8 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
         <button id="economy-labor-shifts-activate" type="button" aria-describedby="economy-labor-shifts-status">Activar jornadas por horas</button>
       </section>
       <h3>Taller y transporte</h3>
-      <label>Producto<select id="economy-labor-product"><option value="boards">Tablón</option><option value="charcoal">Carbón vegetal</option><option value="copper">Fundir cobre</option></select></label>
+      <label>Producto<select id="economy-labor-product">${Object.keys(products).map(key =>
+        `<option value="${key}">${craftActions[key]}</option>`).join('')}</select></label>
       <p id="economy-labor-output"></p>
       <button id="economy-labor-craft" type="button" aria-describedby="economy-labor-output"></button>
     </form>`;
@@ -226,15 +231,19 @@ function mountLabor(root, onLabor, onCraft, onShifts) {
     const busy = reservations(game, camp);
     const workers = dispatchWorkers(game, camp);
     const button = find('craft');
-    button.textContent = camp.craft ? 'Cancelar encargo' : product === 'boards' ? 'Fabricar tablón' : product === 'copper' ? 'Fundir cobre' : 'Fabricar carbón vegetal';
+    button.textContent = camp.craft ? 'Cancelar encargo' : craftActions[product];
     button.setAttribute('aria-disabled', String(!camp.craft && !!quote.reason));
     const inputLabel = Object.entries(quote.inputs).map(([g,n]) => n + ' de ' + GOODS[g]).join(' + ');
     const progress = camp.craft
       ? `${busy.artisans} artesano ocupado · Reserva de ${inputLabel} · termina en ${camp.craft.due - game.hour} h.`
       : quote.reason || 'Taller disponible.';
-    find('output').textContent = `Madera libre ${camp.stock.wood} · Tablones ${camp.stock.boards ?? 0} · Carbón vegetal ${camp.stock.charcoal ?? 0} · Mineral de cobre ${camp.stock.ore ?? 0}. `
+    const stocks = [...Object.keys(quote.inputs), product]
+      .map(key => `${GOODS[key]} ${camp.stock[key] ?? 0}`).join(' · ');
+    find('output').textContent = `Existencias libres · ${stocks}. `
       + `${inputLabel} → ${products[product]} ${product === 'boards' ? 'tablón' : 'de ' + GOODS[product]} en ${quote.hours} h. Artesanos libres ${activePlan.artisans}. ${progress} `
       + (product === 'copper' ? 'Con jornadas, Hornos y taller se recupera un mineral por cada dos cobres extraídos al cierre. ' : '')
+      + (product === 'tin' ? 'Con jornadas, Hornos y taller se recupera un mineral de estaño por cada cuatro cobres extraídos al cierre. ' : '')
+      + (product === 'bronzeGear' ? 'Envía el equipo a la localidad desde la que partirá la incursión. ' : '')
       + `Porteadores al cierre ${workers} · fuera ${busy.porters} · capacidad ${workers * PORTER_CAPACITY} unidades. `
       + (workers ? '' : 'Sin porteadores disponibles.');
     if (!dirty) {

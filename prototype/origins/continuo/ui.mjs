@@ -796,7 +796,7 @@ function renderContact() {
   </div>`).join('');
   panel.innerHTML = `<div class="notice"><strong>${escape(n.name)} · ${escape(n.status)}</strong>
     ${escape(n.description)}${lastSeen(n)}</div>
-    ${military ? `<p class="readiness"><strong>${escape(source.name)}</strong> · ${source.population} residentes · ${source.stock.food} alimento · ${source.stock.wood} madera · ${source.stock.copper} cobre</p>` : ''}
+    ${military ? `<p class="readiness"><strong>${escape(source.name)}</strong> · ${source.population} residentes · ${source.stock.food} alimento · ${source.stock.wood} madera · ${source.stock.copper} cobre · ${source.stock.bronzeGear ?? 0} equipos de bronce</p>` : ''}
     ${military && report ? `<p class="readiness"><b>Última incursión · ${dateLabel((report.turn-1)*24).split(' · ')[1]}</b> ${escape(report.message)}</p>` : ''}
     ${pending ? `<p class="readiness">${escape(pending.title)} · ${pending.key === 'attack' ? raidEta(pending, game.hour) : `${pending.stage === 'return' ? 'Regreso' : pending.stage === 'travel' ? 'Llegada' : 'Respuesta'} en ${pending.due-game.hour} h`}</p>` : ''}
     <div class="contact-actions">${actions}</div>`;

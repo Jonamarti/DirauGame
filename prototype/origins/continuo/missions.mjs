@@ -10,7 +10,9 @@ import {
 
 const goods = ['food', 'wood', 'copper'];
 const cargo = (food = 0, wood = 0, copper = 0) => ({ food, wood, copper });
-const stockWith = (stock, change, sign = 1) => Object.fromEntries(goods.map(good => [good, stock[good] + sign * (change[good] ?? 0)]));
+const stockWith = (stock, change, sign = 1) => Object.fromEntries(
+  (stock.bronzeGear !== undefined || change.bronzeGear !== undefined ? [...goods, 'bronzeGear'] : goods)
+    .map(good => [good, (stock[good] ?? 0) + sign * (change[good] ?? 0)]));
 const has = (camp, stock) => goods.every(good => camp.stock[good] >= (stock[good] ?? 0));
 const pending = game => game.missions ?? [];
 const now = game => game.hour ?? 0;
@@ -131,7 +133,9 @@ function contactPlan(game, world, campId, neighborId, key, copperKit = false) {
   const actionCargo = stockWith(cargo(), action.supplies ?? {});
   if (copperKit) {
     if (key !== 'attack' || !game.tech.includes('copperwork')) throw new Error('El equipo requiere metalurgia y una incursión.');
-    actionCargo.copper = raidKits[bestKit(game.tech)].cost;
+    const kit = bestKit(game.tech);
+    if (kit === 'bronze') actionCargo.bronzeGear = 1;
+    else actionCargo.copper = raidKits[kit].cost;
   }
   const negotiation = key === 'attack' ? 0 : talksHours;
   const travelAndTalks = travel * 2 + negotiation;
@@ -143,13 +147,14 @@ function contactPlan(game, world, campId, neighborId, key, copperKit = false) {
   const requiredPopulation = people + Math.max(remaining, workOccupants(game, camp));
   const missing = { people: Math.max(0, requiredPopulation - adultPopulation(camp)) };
   for (const good of goods) missing[good] = Math.max(0, payment[good] - camp.stock[good]);
-  const labels = { people: 'adultos disponibles', food: 'alimento', wood: 'madera', copper: 'cobre' };
+  if (payment.bronzeGear) missing.bronzeGear = Math.max(0, payment.bronzeGear - (camp.stock.bronzeGear ?? 0));
+  const labels = { bronzeGear: 'equipo de bronce', people: 'adultos disponibles', food: 'alimento', wood: 'madera', copper: 'cobre' };
   const shortages = Object.entries(missing).filter(([, amount]) => amount > 0).map(([field, amount]) => `${amount} ${labels[field]}`);
   const reason = [action.reason, shortages.length ? `Faltan ${shortages.join(', ')}.` : ''].filter(Boolean).join(' ');
   const requirements = { people, remaining, ...payment, travelFood: rations, operationFood: actionCargo.food };
   const itinerary = key === 'attack' ? `${travel} h de ida, hasta ${raidRounds * raidRoundHours} h de encuentro y ${travel} h de regreso` : `${duration} h, incluidas 48 h de negociación`;
   const cost = key === 'attack'
-    ? `${people} residentes salen y al menos ${remaining} permanecen · ${payment.food} alimento (${rations} de viaje y ${actionCargo.food} operativos), ${payment.wood} madera y ${payment.copper} cobre · ${itinerary}.`
+    ? `${people} residentes salen y al menos ${remaining} permanecen · ${payment.food} alimento (${rations} de viaje y ${actionCargo.food} operativos), ${payment.wood} madera y ${payment.bronzeGear ? "1 equipo de bronce" : payment.copper + " cobre"} · ${itinerary}.`
     : `${people} residentes · ${payment.food} alimento, ${payment.wood} madera y ${payment.copper} cobre · ${itinerary}.`;
   return { action, neighbor, journey, travel, duration, people, actionCargo, payment, requirements, missing, reason, cost };
 }
@@ -391,6 +396,8 @@ export function restoreMissions(raw, game, world) {
 
 function validRaidSave(mission, game, world, valid) {
   const { battle, stage, people, cargo: carried } = mission;
+  const physical = carried.bronzeGear !== undefined;
+  if (physical && (!raidMission(mission) || mission.kit !== 'bronze' || carried.bronzeGear !== 1 || battle !== undefined)) return false;
   if (!raidMission(mission)) return battle === undefined;
   if (mission.kit !== null && (!Object.hasOwn(raidKits,mission.kit) || !game.tech.includes(mission.kit))) return false;
   for (const key of ['tools','spears','archery']) {
@@ -399,8 +406,8 @@ function validRaidSave(mission, game, world, valid) {
   const equipment = raidKits[mission.kit];
   if (stage === 'travel' || battle === undefined) {
     const fullKit = carried.food === 2 && carried.wood === 2 &&
-      carried.copper === (equipment?.cost ?? 0);
-    const formerReturn = stage === 'return' && valid(carried.food, 0, 4) && carried.wood === 0 && carried.copper === 0;
+      carried.copper === (physical ? 0 : (equipment?.cost ?? 0)); // Legacy bronze raids prepaid copper.
+    const formerReturn = !physical && stage === 'return' && valid(carried.food, 0, 4) && carried.wood === 0 && carried.copper === 0;
     return battle === undefined && people === raidPeople && (stage === 'travel' ? fullKit : fullKit || formerReturn)
       && stage !== 'battle';
   }

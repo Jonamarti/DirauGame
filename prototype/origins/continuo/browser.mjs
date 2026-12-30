@@ -52,12 +52,12 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     const next = planFoundation(game, atlas, id)
     return elapse(next, atlas, next.missions[0].complete - next.hour)
   }
-  await t.test('Fundición · reservar dos insumos, recargar y recibir el metal', async t => {
+  await t.test('Fundición · reservar insumos, recargar y fabricar equipo de bronce', async t => {
     const mine = 4546
     let game = enableShifts(foundCamp(start(atlas.seed),atlas,mine),mine)
-    game.tech = ['tools','fire','kilns','copperwork']
+    game.tech = ['tools','fire','kilns','copperwork','bronze']
     Object.assign(game.camps[0],{buildings:['workshop'],buildingCells:[mine]})
-    game.camps[0].stock.charcoal = 5
+    game.camps[0].stock.charcoal = 8
     game = setLabor(elapse(game,atlas,48),mine,{mode:'industry'})
     const page = await browser.newPage({viewport:{width:360,height:800},hasTouch:true})
     t.after(() => page.close())
@@ -76,6 +76,19 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await page.reload()
     await page.click('#next-milestone')
     assert.equal((await readState(page)).camps[0].stock.copper,batch.stock.copper+1)
+    for (const [product, amount] of [['tin',1], ['bronze',4], ['bronzeGear',1]]) {
+      await page.click('#tab-economy')
+      await page.click('#economy-labor summary')
+      await page.selectOption('#economy-labor-product',product)
+      assert.doesNotMatch(await page.innerText('#economy-labor-output'),/NaN|undefined/)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),360)
+      await page.click('#economy-labor-craft')
+      assert.equal((await readState(page)).camps[0].craft?.product,product)
+      await page.reload()
+      await page.click('#next-milestone')
+      assert.equal((await readState(page)).camps[0].stock[product],amount)
+    }
+    assert.equal((await readState(page)).camps[0].stock.bronze,3)
   })
   const vega = 5157
   let fixture = found(elapse(found(start(atlas.seed), vega), atlas, 48), 4546)

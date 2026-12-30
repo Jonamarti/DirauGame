@@ -12,8 +12,9 @@ function checkProduct(product) {
 }
 
 function requirements(game, buildings, product) {
-  if (product === 'copper') {
+  if (product !== 'boards' && product !== 'charcoal') {
     if (!game.tech.includes('kilns') || !game.tech.includes('copperwork')) return 'Investiga Hornos y Cobre trabajado.';
+    if ((product === 'bronze' || product === 'bronzeGear') && !game.tech.includes('bronze')) return 'Investiga Bronce.';
     return buildings.includes('workshop') ? '' : 'Construye un taller de cobre.';
   }
   return buildings.includes('woodshed') ? '' : 'Construye un cobertizo forestal.';

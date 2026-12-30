@@ -153,7 +153,7 @@ export function workInterval(game, world, hours) {
 // Recover low-grade ore from the same material already extracted during shifts.
 function recoverOre(game, camp, goods) {
   if (!camp.shift || !game.tech.includes('kilns') || !camp.buildings.includes('workshop')) return goods;
-  return {...goods, ore: Math.floor(goods.copper / 2)};
+  return {...goods, ore: Math.floor(goods.copper / 2), tinOre: Math.floor(goods.copper / 4)};
 }
 
 export function campProduction(game, world, camp, plan = camp.labor) {
@@ -571,7 +571,7 @@ export function restoreGame(snapshot, world) {
   for (const camp of saved.camps) {
     if (!camp || !onLand(cellAt(world, camp.id)) || world.cells[camp.id].river || seen.has(camp.id)
       || typeof camp.name !== 'string' || camp.name.length < 1 || camp.name.length > 40
-      || !camp.stock || !Object.keys(GOODS).every((good) => (['boards', 'charcoal', 'ore'].includes(good) && camp.stock[good] === undefined) || validNatural(camp.stock[good]))
+      || !camp.stock || !Object.keys(GOODS).every((good) => (['boards', 'charcoal', 'ore', 'tinOre', 'tin', 'bronze', 'bronzeGear'].includes(good) && camp.stock[good] === undefined) || validNatural(camp.stock[good]))
       || !validNatural(camp.shortage) || (saved.version === 1 && camp.shortage > FOOD_NEED)) {
       throw new Error('El guardado contiene un campamento no válido.');
     }

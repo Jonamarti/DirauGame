@@ -162,7 +162,7 @@ Para probarlo con la semilla `dirau-115`, funda Vega en (158, 26), abre Guerra y
 
 Guerra permite asignar cero, dos o cuatro adultos a la guardia del asentamiento seleccionado en Desde. Cada pareja abastecida absorbe un punto de presión en el primer hostigamiento con amenaza efectiva del día. Esos adultos quedan excluidos del resto de trabajos y viajes. La guardia protege el asentamiento sin reclamar celdas adicionales.
 
-Una incursión fija su preparación al salir. Lanzas evita la primera herida no mortal del encuentro y Arco reduce la moral inicial rival de 65 a 57. La opción equipada utiliza la mejor técnica disponible. Para Cobre, Bronce, Hierro y Acero el coste experimental es 1, 1, 2 y 3 unidades de cobre de taller y la presión adicional es 1, 2, 3 y 4. Faltan inventarios de estaño, mineral de hierro y acero y la cadena de forja. Las armas son abstractas.
+Una incursión fija su preparación al salir. Lanzas evita la primera herida no mortal del encuentro y Arco reduce la moral inicial rival de 65 a 57. La opción equipada utiliza la mejor técnica disponible. Cobre, Hierro y Acero cuestan provisionalmente 1, 2 y 3 unidades de cobre y suman 1, 3 y 4 de presión. En Bronce, la partida lleva un equipo fabricado en el taller y gana 2 de presión. El equipo se consume al entrar en combate. Una incursión de bronce ya enviada en un guardado anterior conserva el cobre pagado y su preparación.
 
 Tras una incursión, si sigue en guerra, la comunidad puede invertir cuatro de madera de sus propias reservas en una fortificación. Reserva un cierre para pagar y otro para terminar. El combate interrumpe la obra y durante la obra no hostiga. Cada incursión permite una mejora hasta +4 de defensa. Sólo se conoce el estado actualizado dentro de la visión.
 
@@ -210,4 +210,18 @@ Con **Hornos**, jornadas por horas y un taller de cobre, al cierre se recupera u
 
 En **Economía → Censo y reparto de oficios → Producto → Fundir cobre**, un artesano del taller transforma dos minerales y un carbón vegetal en una unidad de cobre. El lote tiene la misma duración base y ajustes que los demás encargos. El taller exige Cobre trabajado y Hornos. Reservar aparta ambos insumos del almacén, cancelar los devuelve y completar acredita solo el metal. Puedes enviar el mineral por las rutas habituales. Los guardados anteriores empiezan sin mineral.
 
-Son proporciones experimentales. El cobre nativo sigue disponible. El estaño, el bronce fabricado y el equipo físico siguen pendientes.
+Son proporciones experimentales. El cobre nativo sigue disponible. La extracción sigue limitada por la veta de cobre.
+
+### Del mineral de estaño a la incursión
+
+En el mismo taller con Hornos y jornadas activas, cada cuatro cobres enteros extraídos en un día se recupera también un mineral de estaño. El resto diario se descarta. El mineral procede de la veta compartida y se agota con ella. Si el reparto automático no alcanza cuatro cobres diarios, aumenta la minería. En la prueba de Albor funcionan siete mineros y un artesano en Mina con alimento y carbón enviados desde Vega.
+
+En Economía → Censo y reparto de oficios → Producto, encarga estos lotes con un artesano y un taller de cobre. Cada lote dura 12 horas de base, antes de ajustes.
+
+| Producto | Reserva | Entrega | Investigación adicional a Hornos y Cobre trabajado |
+| --- | --- | --- | --- |
+| Fundir estaño | 2 minerales de estaño y 1 carbón vegetal | 1 estaño | Ninguna |
+| Alear bronce | 3 cobres, 1 estaño y 1 carbón vegetal | 4 bronces | Bronce |
+| Fabricar equipo de bronce | 1 bronce | 1 equipo | Bronce |
+
+Los cuatro bienes nuevos admiten rutas. Si envías el equipo a otra localidad, espera la entrega antes de lanzar desde allí la incursión equipada. Mientras Bronce sea la mejor técnica, cada nueva salida equipada requiere otra unidad. La incursión básica sigue disponible. El desgaste gradual y los equipos físicos de hierro y acero quedan pendientes.

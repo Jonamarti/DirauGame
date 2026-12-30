@@ -150,3 +150,20 @@ test('Mineral recuperado al cierre · previsión, veta agotada y fundición reca
   assert.deepEqual(end,advance(resume(advance(batch,6)),18));
   assert.ok(end.ledger.some(e=>e.good==='copper' && e.label.includes('lote terminado')));
 });
+
+test('El estaño se recupera de la misma veta sin descontar dos veces la extracción', () => {
+  const base = campWith(create(mine), {
+    buildings:['workshop'], buildingCells:[mine],
+    resources:{food:UNIT, wood:UNIT, copper:5 * UNIT}, careers:{hours:0,jobs:{}},
+  });
+  const game = {...base, tech:['tools','fire','kilns','copperwork']};
+  const predicted = campProduction(game, world, game.camps[0]);
+  assert.equal(predicted.copper, 5);
+  assert.equal(predicted.tinOre, 1);
+  assert.equal(campProduction(base, world, base.camps[0]).tinOre ?? 0, 0);
+  const first = advance(game, 24);
+  assert.equal(first.camps[0].stock.tinOre, predicted.tinOre);
+  assert.equal(first.camps[0].resources.copper, 0);
+  assert.equal(advance(first, 24).camps[0].stock.tinOre, 1);
+  assert.deepEqual(first, advance(resume(advance(game, 12)), 12));
+});

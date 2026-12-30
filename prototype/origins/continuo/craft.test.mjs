@@ -99,3 +99,40 @@ test('Fundición · reserva ambos insumos, devuelve al cancelar y exige taller y
   assert.throws(()=>startCraft(done,8,'copper'));
   assert.deepEqual(done.ledger.map(e=>e.delta),[-2,-1,1]);
 });
+
+for (const [product, inputs, amount] of [
+  ['tin', { tinOre: 2, charcoal: 1 }, 1],
+  ['bronze', { copper: 3, tin: 1, charcoal: 1 }, 4],
+  ['bronzeGear', { bronze: 1 }, 1],
+]) {
+  test('Metalurgia · ' + product + ' exige tecnología, reserva y devuelve cada material y acredita un único lote', () => {
+    const game = fixture();
+    const camp = game.camps[0];
+    camp.stock = { ...inputs };
+    game.tech.push('kilns', 'copperwork');
+    camp.buildings = ['workshop'];
+    if (product !== 'tin') {
+      assert.throws(() => startCraft(game, 8, product), /Bronce/);
+      game.tech.push('bronze');
+    }
+    const before = structuredClone(game);
+    for (const good of Object.keys(inputs)) {
+      camp.stock[good]--;
+      assert.throws(() => startCraft(game, 8, product), /Falta/);
+      camp.stock[good]++;
+    }
+    const active = JSON.parse(JSON.stringify(startCraft(game, 8, product)));
+    assert.deepEqual(game, before);
+    validateCraft(active);
+    assert.throws(() => validateCraft({ ...active, tech: game.tech.slice(0, -1) }));
+    assert.throws(() => validateCraft({ ...active, camps: [{ ...active.camps[0], buildings: [] }] }));
+    for (const good of Object.keys(inputs)) assert.equal(active.camps[0].stock[good], 0);
+    assert.deepEqual(cancelCraft(active, 8).camps, game.camps);
+    const done = resolveCraft({ ...active, hour: 33 });
+    assert.equal(done.camps[0].stock[product], amount);
+    assert.equal(resolveCraft(done), done);
+    assert.deepEqual(done.ledger.map(e => [e.good, e.delta]), [
+      ...Object.entries(inputs).map(([good, n]) => [good, -n]), [product, amount],
+    ]);
+  });
+}

@@ -213,8 +213,21 @@ test('el equipo de cobre requiere metalurgia y viaja con la milicia hasta consum
 test('la milicia conserva la técnica y los materiales de salida, incluso al recargar', () => {
   const id = neighbors(stocked,world,site).find(n=>!contactQuote(stocked,world,site,n.id,'attack').reason).id;
   const tech = ['tools','fire','copperwork','kilns','spears','carpentry','archery','bronze','iron','steel'];
-  for (const [level,cost,pressure] of [[8,1,3],[9,2,4],[10,3,5]]) {
-    const deployed = planContact({...stocked,tech:tech.slice(0,level)},world,site,id,'attack',true);
+  for (const [level,cost,pressure] of [[8,0,3],[9,2,4],[10,3,5]]) {
+    const base = {...stocked,tech:tech.slice(0,level)};
+    const camp = base.camps[0];
+    const deployed = planContact({...base,camps:[{...camp, stock:{...camp.stock, bronzeGear:1}}]},world,site,id,'attack',true);
+    if (level === 8) {
+      assert.throws(()=>planContact(base,world,site,id,'attack',true), /equipo de bronce/);
+      assert.equal(deployed.camps[0].stock.bronzeGear,0);
+      assert.equal(deployed.ledger.at(-1).good,'bronzeGear');
+      const [m] = deployed.missions;
+      assert.equal(m.cargo.bronzeGear,1);
+      assert.deepEqual(restoreMissions([m],deployed,world),[m]);
+      const legacy = {...m,cargo:{food:2,wood:2,copper:1}};
+      assert.deepEqual(restoreMissions([legacy],deployed,world),[legacy]);
+      assert.throws(()=>restoreMissions([{...m,cargo:{...m.cargo,copper:1}}],deployed,world));
+    }
     assert.equal(deployed.missions[0].cargo.copper,cost);
     const arrived = tick({...deployed,tech},deployed.missions[0].due);
     const [mission] = arrived.missions;

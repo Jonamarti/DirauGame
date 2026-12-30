@@ -62,7 +62,7 @@ export const TECHNOLOGIES = {
   },
   bronze: {
     name: 'Bronce', cost: { wood: 16, food: 10, copper: 6 }, turns: 5, requires: [['copperwork', 'kilns']],
-    description: 'El equipo de incursión aporta 2 de presión por 1 de cobre. La prueba usa cobre como insumo de taller.',
+    description: 'Permite alear cobre y estaño y fabricar equipos de bronce. Cada incursión equipada consume un equipo y aporta 2 de presión.',
   },
   iron: {
     name: 'Hierro', cost: { wood: 22, food: 12, copper: 8 }, turns: 6,

@@ -125,3 +125,10 @@ PLAYWRIGHT_MODULE=/workspace/dirau-tools/node_modules/playwright-core/index.mjs 
 ## Fundición sobre 6cf9e0e
 
 El laboratorio de productividad compara la previsión con el cierre de Mina, verifica la veta agotada y contrasta el lote de 24 horas con la recarga a las seis horas. El ensayo de taller verifica la devolución completa y el rechazo sin tecnología e insumos. Chromium a 360 px carga una localidad equipada, reserva mineral y carbón, recarga y avanza al vencimiento. Se usan existencias iniciales de carbón controladas para aislar la receta.
+
+## Bronce sobre 87a0ece
+
+- Node 24.24.0, desde la raíz, `node ci/preview.test.mjs` pasó 334/334. Después de ampliar la comprobación de entrega, `node prototype/origins/continuo/economic-cycle.test.mjs` pasó 3/3.
+- En Albor se fundaron Vega y Mina sin añadir existencias. Tras investigar Bronce, cuatro lotes de carbón en Vega abastecieron la fundición. Mina fundió cobre y estaño, aleó cuatro bronces y convirtió uno en equipo. Quedaron tres bronces y el equipo llegó a Vega. Se comparó avance en bloque con recargas y conciliación horaria. La prueba militar separada verifica que falta de equipo bloquea la salida equipada, que se descuenta una unidad y que una incursión antigua con cobre sigue siendo válida.
+- Chromium pasó 14/14 en Continuo. El taller a 360 px usa ocho carbones iniciales, minerales extraídos y recarga por lote. Falta móvil físico.
+- En una copia aparte, la PR #228 se aplicó sin conflictos y sus seis pruebas de expedición inicial pasaron. Esta rama no incluye esa migración.
