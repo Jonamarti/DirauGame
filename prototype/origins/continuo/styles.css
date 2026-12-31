@@ -282,7 +282,7 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
   #site, #potential, .camp-form { padding:.45rem .7rem }
   .site-intro { margin:0 }
   .site-intro p { font-size:.73rem }
-  .camp-form label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .camp-form label[for="camp-name"] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   .camp-form input { padding:.4rem; font-size:.8rem }
   .camp-form .primary { margin:0 }
   .site-panel .section-head { padding:.3rem .7rem }
@@ -314,12 +314,17 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
 #welcome p { margin:.12rem 0 0 }
 #welcome strong { font-size:.94rem }
 #welcome button { flex-shrink:0 }
+#opening-profile-label { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; margin-top:.3rem }
+#opening-profile { max-width:100%; min-width:0 }
 #arrival { margin-bottom:.45rem }
 #arrival span { overflow-wrap:anywhere }
 #fitness-key { padding:.28rem 1rem; font-size:.74rem; background:#f5f0e2; color:#454b3f }
 #fitness-key i { width:5rem; height:.5rem; border-radius:.2rem; background:linear-gradient(to right,#c56351,#d6bd65,#5da574) }
 #foreign-key { color:#94506a }
-#scout { margin:0 .7rem .6rem }
+#scout-plan { padding:.55rem .7rem; border-top:1px solid var(--line) }
+#scout { width:100%; margin-top:.5rem }
+.expedition-size { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem; font-size:.8rem }
+.expedition-size select { min-width:4rem; min-height:2.4rem }
 #agenda .foundation { display:flex; align-items:center; gap:.25rem .7rem; flex-wrap:wrap }
 #agenda progress { max-width:9rem; height:.55rem; accent-color:var(--tribe) }
 #agenda .foundation button { min-height:1.65rem; padding:.12rem .45rem }
@@ -340,6 +345,11 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
   #fitness-key i { width:3.3rem }
 }
 .births { margin-top:.5rem; border-top:1px solid var(--line); padding-top:.35rem }
+.household-summary { border-block:1px solid var(--line); padding-block:.65rem; margin-block:.6rem }
+.household-summary ul { list-style:none; margin:.6rem 0; padding:0 }
+.household-summary li { display:grid; grid-template-columns:7rem minmax(0,1fr) 2rem; align-items:center; gap:.3rem; font-size:.78rem }
+.household-summary meter { width:100%; min-width:0 }
+.household-summary b { text-align:right; font-variant-numeric:tabular-nums }
 .births progress { width:100%; height:.6rem; accent-color:var(--dark) }
 .births label { display:flex; align-items:center; gap:.4rem; margin:.6rem 0 .2rem; cursor:pointer }
 .births input { width:1rem; height:1rem; min-height:0; margin:0; accent-color:var(--dark) }

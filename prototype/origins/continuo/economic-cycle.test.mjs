@@ -114,7 +114,7 @@ test('Albor · de la madera al tablón entregado y al regreso del porteador', ()
   reconcile(game, initial);
 });
 
-test('Albor · carbón de Vega a Mina, saldo horario y consumo tras recargar', () => {
+function alborWithWorkshop() {
   let game = found(elapse(found(start(world.seed), vega), world, 48), mine);
   game = elapse(research(game, world, vega, 'tools', 1), world, 48);
   game = elapse(build(game, world, vega, 'woodshed', 1), world, 48);
@@ -123,6 +123,11 @@ test('Albor · carbón de Vega a Mina, saldo horario y consumo tras recargar', (
   game = elapse(build(game, world, mine, 'workshop', 1), world, 96);
   game = setLabor(game, vega, {mode:'industry'});
   game = enableShifts(game, mine);
+  return game;
+}
+
+test('Albor · carbón de Vega a Mina, saldo horario y consumo tras recargar', () => {
+  let game = alborWithWorkshop();
   const initial = game;
   game = startCraft(game, vega, 'charcoal');
   game = setRoute(game, world, vega, mine, 'charcoal', 3);
@@ -136,4 +141,46 @@ test('Albor · carbón de Vega a Mina, saldo horario y consumo tras recargar', (
   const moves = game.ledger.filter(entry=>entry.good==='charcoal');
   assert.deepEqual(moves.slice(0,3).map(entry=>entry.delta),[3,-3,3]);
   assert.ok(moves.some(entry=>entry.kind==='consumption' && entry.site===mine));
+});
+
+test('Albor · de la veta y el carbón transportado al equipo de bronce sin añadir existencias', () => {
+  let game = alborWithWorkshop();
+  game = setRoute(game, world, vega, mine, 'wood', 3);
+  game = elapse(research(game, world, mine, 'fire', 1), world, 120);
+  game = elapse(research(game, world, mine, 'kilns', 1), world, 144);
+  game = removeRoute(game, game.routes.find(route => route.good === 'wood').id);
+  game = elapse(research(game, world, mine, 'bronze', 1), world, 144);
+  game = setLabor(game, mine, {
+    mode:'manual', farmers:0, gatherers:0, loggers:0, miners:7, artisans:1, porters:0,
+  });
+  game = setRoute(game, world, vega, mine, 'charcoal', 3);
+  const initial = game;
+  const advance = hours => {
+    const batch = elapse(game, world, hours);
+    for (let h = 0; h < hours; h++) {
+      if (h === 3 || h === hours - 1) game = loadCampaign(saveGame(game), world);
+      game = elapse(game, world, 1);
+      reconcile(game, initial);
+    }
+    assert.deepEqual(game, batch);
+  };
+  for (let i = 0; i < 4; i++) {
+    game = startCraft(game, vega, 'charcoal');
+    advance(24);
+  }
+  const stock = () => game.camps[1].stock;
+  assert.ok(stock().tinOre >= 2 && stock().charcoal >= 3);
+  for (const product of ['copper', 'tin', 'bronze', 'bronzeGear']) {
+    game = startCraft(game, mine, product);
+    advance(game.camps[1].craft.due - game.hour);
+    assert.ok(stock()[product] > 0);
+  }
+  assert.equal(stock().tin, 0);
+  assert.equal(stock().bronze, 3);
+  assert.equal(stock().bronzeGear, 1);
+  game = setLabor(game, mine, {mode:'manual', farmers:0, gatherers:0, loggers:1, miners:5, artisans:1, porters:1});
+  game = setRoute(game, world, mine, vega, 'bronzeGear', 1);
+  advance(48);
+  assert.equal(stock().bronzeGear, 0);
+  assert.equal(game.camps[0].stock.bronzeGear, 1);
 });

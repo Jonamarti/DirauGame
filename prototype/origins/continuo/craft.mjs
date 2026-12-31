@@ -12,8 +12,9 @@ function checkProduct(product) {
 }
 
 function requirements(game, buildings, product) {
-  if (product === 'copper') {
+  if (product !== 'boards' && product !== 'charcoal') {
     if (!game.tech.includes('kilns') || !game.tech.includes('copperwork')) return 'Investiga Hornos y Cobre trabajado.';
+    if ((product === 'bronze' || product === 'bronzeGear') && !game.tech.includes('bronze')) return 'Investiga Bronce.';
     return buildings.includes('workshop') ? '' : 'Construye un taller de cobre.';
   }
   return buildings.includes('woodshed') ? '' : 'Construye un cobertizo forestal.';
@@ -32,6 +33,11 @@ function moveInputs(game, camp, product, sign) {
 }
 
 // A batch keeps the working conditions quoted when its materials are reserved.
+function metalDiscount(game, product) {
+  if (game.pace !== 2 || !['copper','tin','bronze','bronzeGear'].includes(product)) return 0;
+  return ['bronzeHeat','ironHeat','steelHeat'].filter(key => game.tech.includes(key)).length;
+}
+
 function duration(game, camp) {
   if (!camp?.shift || !Number.isSafeInteger(game.hour)) return RECIPE.hours;
   const month = civil(game.hour).month;
@@ -46,7 +52,7 @@ export function craftQuote(game, id, product = 'boards') {
   checkProduct(product);
   const camp = game.camps.find(site => site.id === id);
   const hours = camp?.craft ? camp.craft.due - camp.craft.start
-    : duration(game, camp);
+    : Math.max(7, duration(game, camp) - metalDiscount(game,product));
   const due = game.hour + hours;
   const inputs = materials(product);
   const missing = Object.entries(inputs).filter(([good,n]) => (camp?.stock[good] ?? 0) < n);
@@ -55,6 +61,7 @@ export function craftQuote(game, id, product = 'boards') {
   else if (!Number.isSafeInteger(due)) reason = 'La fabricación requiere el reloj de campaña.';
   else if (camp.craft) reason = 'Ya hay un encargo en curso.';
   else if (requirements(game, camp.buildings, product)) reason = requirements(game, camp.buildings, product);
+  else if (product === 'bronzeGear' && game.pace === 2 && !game.tech.includes('bronzeWeapons')) reason = 'Investiga Armas de bronce.';
   else if (!(freeJobs(game, camp).artisans >= RECIPE.artisans)) reason = 'Falta un artesano disponible.';
   else if (missing.length) reason = 'Falta ' + missing.map(([g,n]) => (n - (camp.stock[g] ?? 0)) + ' de ' + GOODS[g]).join(', ') + '.';
   else if (!Number.isSafeInteger((camp.stock[product] ?? 0) + products[product])) reason = 'No hay espacio para el producto.';
@@ -98,9 +105,12 @@ export function validateCraft(game) {
   for (const { craft, buildings, shift } of game.camps) {
     if (craft === undefined) continue;
     if (craft?.product !== undefined) checkProduct(craft.product);
+    // Honor earlier reservations even when a new discovery is now required.
+    const discount = metalDiscount(game,craft?.product);
+    const minimum = (shift ? 10 : RECIPE.hours) - discount;
     if (requirements(game, buildings, craft?.product ?? 'boards') || !Number.isSafeInteger(craft?.start) || craft.start < 0
       || !Number.isSafeInteger(craft.due) || craft.due !== craft.start + (craft.hours ?? RECIPE.hours)
-      || (craft.hours !== undefined && (!shift || !Number.isSafeInteger(craft.hours) || craft.hours < 10 || craft.hours > 32))
+      || (craft.hours !== undefined && (!Number.isSafeInteger(craft.hours) || craft.hours < minimum || craft.hours > (shift ? 32 : RECIPE.hours) || (!shift && !discount)))
       || !(craft.start <= game.hour && game.hour < craft.due)) {
       throw Error('Encargo de fabricación no válido.');
     }

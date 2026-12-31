@@ -83,7 +83,18 @@ export function journeyStep(world, trip, hour) {
   return path.length - 1;
 }
 
+export const defaultScoutRadius = 7;
+export const maxScoutRadius = 16;
+export function minScoutRadius(cell) {
+  return cell.elevation >= 60 ? 6 : cell.biome === 'Bosque' ? 4 : 5;
+}
+
+export function scoutRange(cell, radius) {
+  return radius + (cell.elevation >= 60 ? 2 : 0);
+}
+
 function sight(trip, cell) {
+  if (trip.kind === 'scout' && trip.radius !== undefined) return Math.min(travelerRadius, trip.radius);
   if (trip.key !== 'attack') return travelerRadius;
   if (cell.biome === 'Bosque') return 2;
   return cell.elevation >= 60 ? 6 : travelerRadius;
@@ -110,6 +121,10 @@ export function visibility(game, world) {
   for (const trip of journeys(game)) {
     const id = trip.path[Math.round(journeyStep(world, trip, game.hour ?? 0))];
     reveal(world, result, id, sight(trip, world.cells[id]), 2);
+    // Reveal the surveyed area only at completion. The return retains it as dated memory.
+    if (trip.kind === 'scout' && trip.radius !== undefined && trip.stage === 'return' && trip.start === game.hour) {
+      reveal(world, result, trip.to, scoutRange(world.cells[trip.to], trip.radius), 2);
+    }
   }
   return result;
 }
@@ -124,7 +139,10 @@ export function observedNeighbors(game, world, campId) {
     if (!memory && !visible[id]) return [];
     return [{id, name, status:memory?.status ?? 'Estado desconocido',
       description:memory?.description ?? 'No hay un avistamiento fechado de esta comunidad.',
-      actions:[], remembered:true, observedHour:memory?.observedHour ?? null}];
+      // A dated sighting lets a selected camp send an envoy without live vision.
+      actions:campId !== undefined && memory?.status === 'Sin contacto' && !game.politics?.[id]
+        ? neighbor.actions.filter(action => action.key === 'explore') : [],
+      remembered:true, observedHour:memory?.observedHour ?? null}];
   });
 }
 
@@ -156,8 +174,8 @@ export function rememberExploration(game, world, previousHour = game.hour) {
     }
   }
   const seen = [];
-  for (const [id, value] of visible.entries()) {
-    if (value) seen.push(id);
+  for (let id = 0; id < visible.length; id++) {
+    if (visible[id]) seen.push(id);
   }
   const sightings = new Map((game.neighborSightings ?? []).map(entry => [entry.id, entry]));
   for (const {id, status, description} of towns) {

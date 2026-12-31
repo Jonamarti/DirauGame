@@ -1,11 +1,11 @@
-import { expertise, eraName, prerequisites, researchPhase, urbanFootprint } from './development.mjs';
+import { expertise, eraName, prerequisites, researchPhase, studyExperience, urbanFootprint } from './development.mjs';
 import { build, campFoodNeed, campProduction, developmentOptions, research } from './game.mjs';
 import { adultPopulation } from './demography.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
-const duration = (days) => days === 1 ? '1 día' : `${days} días`;
+const duration = (days) => days === 1 ? '1 día' : `${days} días` + (days >= 365 ? ` (≈ ${(days / 365).toLocaleString('es', {maximumFractionDigits: 1})} años)` : '');
 const remainingTime = (days) => `${days === 1 ? 'Queda' : 'Quedan'} ${duration(days)}`;
 const teamSize = (people) => people === 1 ? '1 persona' : `${people} personas`;
 const graphSlots = {
@@ -13,10 +13,22 @@ const graphSlots = {
   husbandry: [1, 4], horticulture: [3, 0], carpentry: [2, 1], kilns: [2, 3], spears: [1, 2],
   archery: [3, 1], bronze: [3, 3], iron: [4, 3], steel: [5, 3],
 };
-const graphPosition = (key) => {
-  const [column, row] = graphSlots[key];
-  return [(column + .5) * 100 / 6, (row + .5) * 20];
-};
+// Keep the full original atlas. For the extended timeline show the selected
+// node between its immediate prerequisites and the studies that follow it.
+function graphLayout(technologies, selected, pace) {
+  if (pace !== 2) return { slots: graphSlots, width: 6, height: 5 };
+  const columns = [
+    prerequisites(selected, pace),
+    [selected],
+    technologies.filter(({ key }) => prerequisites(key, pace).includes(selected)).map(({ key }) => key),
+  ].filter(column => column.length);
+  const height = Math.max(...columns.map(column => column.length));
+  const slots = {};
+  columns.forEach((column, x) => column.forEach((key, y) => {
+    slots[key] = [x, y + (height - column.length) / 2];
+  }));
+  return { slots, width: columns.length, height };
+}
 
 const panels = {
   construction: { title: 'Construcción', command: build, verb: 'Construir' },
@@ -68,7 +80,7 @@ export function mountDevelopment(root, dispatch) {
 
   function optionCards(id, camp, options, completedKeys) {
     const { verb } = panels[id];
-    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason, used, limitReason, sites }) => {
+    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, hours, fastHours, prepared, reason, used, limitReason, sites }) => {
       const completed = id === 'science' && completedKeys.includes(key);
       const activeConstruction = id === 'construction' && camp.construction?.key === key;
       const inactiveAction = completed || activeConstruction;
@@ -92,7 +104,7 @@ export function mountDevelopment(root, dispatch) {
             </label>`}
             ${site && !camp.construction ? `<p>${site.expands ? 'Ampliar a' : 'Construir en'} <button type="button" class="parcel-link" data-district="${site.id}">${escape(site.coordinates)}</button> · ${escape(name)} en esa celda · ${site.used} de ${site.limit}.</p>` : ''}
             <p>${escape(limitReason)}</p>` : ''}
-          ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${duration(sections[id].people === 2 ? fastDays : days)}</p>`}
+          ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${hours!==undefined?(sections[id].people===2?fastHours:hours)+' h':duration(sections[id].people === 2 ? fastDays : days)}${prepared?' · Preparación del terreno aplicada':''}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
         ${inactiveAction ? '' : `<button class="quiet" type="button" data-development-action="${id}"
@@ -112,12 +124,15 @@ export function mountDevelopment(root, dispatch) {
     const construction = camp.construction;
     if (construction) selectedSites.delete(construction.key);
     const workCell = world.cells[construction?.cellId ?? camp.id];
-    const elapsed = construction ? construction.total - construction.remaining : 0;
+    const hourly=construction?.kind==='field-hour';
+    const totalTime=hourly?construction.due-construction.start:construction?.total;
+    const remaining=hourly?construction.due-game.hour:construction?.remaining;
+    const elapsed=construction?totalTime-remaining:0;
     const inProgress = construction ? `
       <div class="notice development-state" data-construction-progress>
         <strong>En obra · ${escape(construction.name)} en (${workCell.x + 1}, ${workCell.y + 1})</strong>
-        <div>${remainingTime(construction.remaining)} · ${elapsed} de ${construction.total} días completados · ${teamSize(construction.people ?? 1)}</div>
-        <progress value="${elapsed}" max="${construction.total}" aria-label="Progreso de obra"></progress>
+        <div>${hourly?remaining+' h restantes':remainingTime(remaining)} · ${elapsed} de ${totalTime} ${hourly?'horas':'días'} completados · ${teamSize(construction.people ?? 1)}</div>
+        <progress value="${elapsed}" max="${totalTime}" aria-label="Progreso de obra"></progress>
       </div>` : '';
     const {parcels,total} = urbanFootprint(game,world,camp);
     const plots = parcels.map(({id,used,capacity,reserved}) => {
@@ -152,25 +167,34 @@ export function mountDevelopment(root, dispatch) {
     const inProgress = study ? `
       <div class="notice development-state">
         <strong>En estudio · ${escape(study.name)}</strong>
-        ${researchPhase(study)} · ${remainingTime(study.remaining)} · ${teamSize(study.people ?? 1)}${location ? ` · ${escape(location.name)}` : ''}
+        ${researchPhase(study)} · ${study.kind==='idea'? (study.due-game.hour)+' h' : remainingTime(study.remaining)} · ${teamSize(study.people ?? 1)}${location ? ` · ${escape(location.name)}` : ''}
       </div>` : '';
     const { technologies, freeWorkers } = developmentOptions(game, world, camp?.id);
     section.options = technologies;
     const options = new Map(technologies.map((option) => [option.key, option]));
+    if (!options.has(selectedTech)) selectedTech = 'tools';
     const detail = options.get(selectedTech);
     const skill = expertise(camp,selectedTech);
     const status = (key) => game.tech.includes(key) ? 'Conocida'
       : study?.key === key ? researchPhase(study)
         : options.get(key).locked ? 'Bloqueada' : 'Por estudiar';
-    const connections = technologies.flatMap(({ key }) => prerequisites(key).map((dependency) => {
+    const extended = game.pace === 2;
+    const { slots, width, height } = graphLayout(technologies, selectedTech, game.pace);
+    const graphPosition = key => {
+      const [x, y] = slots[key];
+      return [(x + .5) * 100 / width, (y + .5) * 100 / height];
+    };
+    const visible = technologies.filter(({ key }) => Object.hasOwn(slots, key));
+    const connections = visible.flatMap(({ key }) => prerequisites(key, game.pace)
+      .filter(dep => Object.hasOwn(slots, dep)).map((dependency) => {
       const [x1, y1] = graphPosition(dependency), [x2, y2] = graphPosition(key);
       const active = selectedTech === key || selectedTech === dependency;
       const open = game.tech.includes(dependency);
       return `<path class="${open ? 'open' : ''}${active ? ' active' : ''}" d="M${x1} ${y1} C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}"/>`;
     })).join('');
-    const nodes = technologies.map(({ key, name }) => {
+    const nodes = visible.map(({ key, name }) => {
       const [x,y] = graphPosition(key);
-      return `<button type="button" class="tech-node" style="--x:${x}%;--y:${y}%"
+      return `<button type="button" class="tech-node" style="--x:${x}%;--y:${y}%;width:${80 / width}%"
         data-tech-node="${key}" aria-pressed="${key === selectedTech}" data-known="${game.tech.includes(key)}">
         <strong>${escape(name)}</strong><small>${status(key)}</small>
       </button>`;
@@ -180,14 +204,25 @@ export function mountDevelopment(root, dispatch) {
       <ul>${detail.paths.map((path) => `<li>${path.map((key) =>
         `${escape(options.get(key).name)} (${game.tech.includes(key) ? 'conocida' : 'pendiente'})`).join(' + ')}</li>`).join('')}</ul>
     </div>` : '';
+    const experience = extended && camp
+      ? studyExperience(game, camp, selectedTech, freeWorkers < 2 ? 1 : section.people) : null;
+    const selector = extended ? `<label class="field">Explorar conocimientos
+      <select data-study-picker>${technologies.map(({ key, name }) =>
+        `<option value="${key}"${key === selectedTech ? ' selected' : ''}>${escape(name)} · ${status(key)}</option>`).join('')}</select>
+      </label><p>Elige una técnica para ver sus requisitos a la izquierda y lo que desbloquea a la derecha.</p>` : '';
     section.content.innerHTML = `${inProgress}
       <p class="tech-era"><strong>${escape(eraName(game.tech))}</strong> · ${game.tech.length} de ${technologies.length} conocimientos</p>
+      ${game.pace === 2 ? '<p>Dos personas se reparten la experimentación. El último día se dedica a la difusión. El plazo se fija al empezar.</p>' : ''}
+      ${selector}
       <div class="tech-scroll" role="region" aria-label="Grafo de tecnologías, desplazamiento horizontal" tabindex="0" data-tech-scroll="true">
-        <div class="tech-graph">
+        <div class="tech-graph"${extended ? ` style="min-width:${width * 9.5}rem;height:${height * 5}rem"` : ''}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${connections}</svg>${nodes}
         </div>
       </div>
       <div class="tech-detail">
+        ${experience ? `<p><b>${experience.name}</b> · Nivel ${experience.depth + 1} · ${duration(experience.days)} con una persona antes de ajustes.</p>
+          <p>Experiencia local · ${experience.local} jornadas de investigación${experience.shared ? ` · ${experience.shared} compartidas` : ''}.
+          Ahorro por especialidad ${experience.experience} %, aprendizaje ${experience.training} % y división del trabajo ${experience.teamwork} %.</p>` : ''}
         ${skill.label ? `<p>Práctica local · ${skill.label} días · ${skill.trained ? 'Experiencia aplicada' : 'Cinco días con cultivos, guardia o talleres y cobertizos ahorran un día en su rama. Duración mínima de dos días.'}</p>` : ''}
         ${requirement}
         ${camp && !detail.reason ? workers('science', freeWorkers) : ''}
@@ -200,6 +235,12 @@ export function mountDevelopment(root, dispatch) {
   const renderPanel = { construction: renderConstruction, science: renderScience };
 
   root.addEventListener('change', (event) => {
+    if (event.target.hasAttribute('data-study-picker')) {
+      selectedTech = event.target.value;
+      renderScience();
+      sections.science.content.querySelector('[data-study-picker]').focus({ preventScroll: true });
+      return;
+    }
     const site = event.target.dataset.developmentSite;
     if (site) {
       if (event.target.value === '') selectedSites.delete(site);
@@ -259,7 +300,9 @@ export function mountDevelopment(root, dispatch) {
       if (id === 'construction' && campId !== section.campId) selectedSites.clear();
       section.campId = campId;
       renderPanel[id]();
-      if (focused.techNode) {
+      if (focused.studyPicker !== undefined) {
+        section.content.querySelector('[data-study-picker]')?.focus({ preventScroll: true });
+      } else if (focused.techNode) {
         section.content.querySelector(`[data-tech-node="${focused.techNode}"]`)?.focus({ preventScroll: true });
       } else if (focused.techScroll) {
         section.content.querySelector('.tech-scroll')?.focus({ preventScroll: true });

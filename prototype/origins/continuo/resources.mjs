@@ -15,6 +15,11 @@ const spring = { name: 'Primavera', food: 1.1, wood: 1, copper: 0.95 };
 const summer = { name: 'Verano', food: 0.85, wood: 0.95, copper: 1.1 };
 const autumn = { name: 'Otoño', food: 1.05, wood: 1.1, copper: 1.05 };
 const seasons = [winter, winter, spring, spring, spring, summer, summer, summer, autumn, autumn, autumn, winter];
+export function seasonalFoodConditions(hour){
+  const current=seasons[civil(Math.min(hour,24_000_000)).month-1];
+  const report=season=>({name:season.name,percent:Math.round(season.food*100)});
+  return {current:report(current),seasons:[winter,spring,summer,autumn].map(report)};
+}
 
 function capacities(cell) {
   return {

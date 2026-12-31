@@ -10,14 +10,14 @@ const speeds = [
 const hasShortage = (game) => game.camps.some(({ shortage }) => shortage > 0);
 
 function nextMilestone(game) {
-  const study = game?.study?.remaining ?? Infinity;
+  const study = game?.study?.kind==='idea' ? Infinity : game?.study?.remaining ?? Infinity;
   const construction = (game?.camps ?? []).reduce(
-    (earliest, camp) => Math.min(earliest, camp.construction?.remaining ?? Infinity),
+    (earliest, camp) => Math.min(earliest, camp.construction?.kind==='field-hour'?Infinity:camp.construction?.remaining ?? Infinity),
     Infinity,
   );
   const turns = Math.min(study, construction);
   const due = Math.min(...(game.missions ?? []).concat(game.shipments ?? [], game.returns ?? []).map(m => m.due),
-    ...game.camps.map(camp => camp.craft?.due ?? Infinity));
+    ...game.camps.map(camp => camp.craft?.due ?? Infinity), ...game.camps.map(c=>c.construction?.kind==='field-hour'?c.construction.due:Infinity), game.study?.kind==='idea'?game.study.due:Infinity);
   if (Number.isFinite(due) && due <= now(game) + turns * 24 - now(game)%24) {
     return {hours:due-now(game), label:'▷|', hint:'Avanzar al siguiente evento'};
   }
@@ -43,6 +43,7 @@ export function mountTimebar(root, step) {
         <option value="" disabled>Más</option>
         ${speeds.map(([value, name]) => `<option value="${value}">${name}</option>`).join('')}
         <option value="skip-days">Avanzar 30 días</option>
+        <option value="skip-year">Avanzar 365 días</option>
       </select>
     </div>
     <div class="timebar-controls">
@@ -59,6 +60,8 @@ export function mountTimebar(root, step) {
   const milestone = find('next-milestone');
   let game;
   let speed = 0;
+  let jumpTimer;
+  let jumpEnd = null;
   const run = driver(
     () => { tick(); },
     (callback, delay) => time.setTimeout(callback, delay * BASE_INTERVAL / 1_000),
@@ -66,6 +69,9 @@ export function mountTimebar(root, step) {
   );
 
   function setSpeed(next) {
+    if (jumpTimer !== undefined) time.clearTimeout(jumpTimer);
+    jumpTimer = undefined;
+    jumpEnd = null;
     speed = next && active(game) && !page.hidden ? next : 0;
     run(speed);
     stopButton.setAttribute('aria-pressed', String(speed === 0));
@@ -86,7 +92,7 @@ export function mountTimebar(root, step) {
     milestone.textContent = milestoneLabel;
     milestone.title = hint;
     milestone.setAttribute('aria-label', hint);
-    if (speed && (!occupied || hasShortage(game))) pause();
+    if ((speed || jumpEnd !== null) && (!occupied || hasShortage(game))) pause();
   }
 
   function tick(hours = 1) {
@@ -119,7 +125,25 @@ export function mountTimebar(root, step) {
 
   function manual(hours) {
     pause();
-    tick(hours);
+    if (hours <= 90 * 24) return tick(hours);
+    // Each batch goes through the normal render/save path and yields to pause.
+    jumpEnd = now(game) + hours;
+    stopButton.setAttribute('aria-pressed', 'false');
+    function batch() {
+      jumpTimer = undefined;
+      const before = now(game);
+      const duration = Math.min(90 * 24, jumpEnd - before);
+      if (!tick(duration) || jumpEnd === null || now(game) !== before + duration || now(game) >= jumpEnd) {
+        pause();
+        return;
+      }
+      const expected = game;
+      jumpTimer = time.setTimeout(() => {
+        if (game !== expected) pause();
+        else batch();
+      }, 16);
+    }
+    batch();
   }
   find('hour-step').addEventListener('click', () => manual(1));
 
@@ -127,6 +151,7 @@ export function mountTimebar(root, step) {
   playButton.addEventListener('click', () => setSpeed(1));
   pace.addEventListener('change', () => {
     if (pace.value === 'skip-days') manual(30 * 24);
+    else if (pace.value === 'skip-year') manual(365 * 24);
     else setSpeed(Number(pace.value));
   });
   turnButton.addEventListener('click', () => manual(24));

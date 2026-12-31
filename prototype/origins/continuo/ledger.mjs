@@ -1,5 +1,6 @@
 import { materials } from './recipes.mjs';
-export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones', charcoal: 'Carbón vegetal', ore: 'Mineral de cobre' };
+export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones', charcoal: 'Carbón vegetal', ore: 'Mineral de cobre',
+  tinOre: 'Mineral de estaño', tin: 'Estaño', bronze: 'Bronce', bronzeGear: 'Equipo de bronce' };
 export const LEDGER_DAYS = 90;
 
 export function addMovement(entries, turn, site, good, delta, kind, label, peer = null) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   advanceDevelopment, build, canStudy, developmentOptions, eraName, plotSummary, prerequisites,
-  productionBonuses, research, researchPhase, restoreDevelopment, TECHNOLOGIES, urbanOwner,
+  productionBonuses, research, researchPhase, restoreDevelopment, studyDays, studyExperience, technologies, TECHNOLOGIES, urbanOwner,
 } from './development.mjs';
 
 const world = { cells: [{ food: 80, wood: 80, copper: 80 }] };
@@ -269,4 +269,121 @@ test('la influencia territorial no basta para construir fuera del centro', () =>
   assert.throws(() => build(game, atlas, 0, 'housing'), /control propio/);
   const low = { ...atlas, cells: [atlas.cells[0], { ...atlas.cells[1], elevation: 0 }] };
   assert.equal(build(game, low, 0, 'housing').camps[0].construction.cellId, 1);
+});
+
+test('Ritmo 2 · duración prevista y guardados respetan el equipo y la difusión final', () => {
+  const game = { ...settlement(), pace: 2 };
+  Object.assign(game.camps[0], { capacity: 48, baseHousing: 48 });
+  const tools = developmentOptions(game, world, 0).technologies.find(item => item.key === 'tools');
+  assert.equal(tools.days, 90);
+  assert.equal(tools.fastDays, 46);
+  assert.match(tools.cost, /90 días/);
+  for (const people of [1, 2]) {
+    const active = research(game, world, 0, 'tools', people);
+    assert.equal(active.study.remaining, people === 1 ? tools.days : tools.fastDays);
+    assert.deepEqual(restoreDevelopment(active, active.camps, world).study, active.study);
+    const legacy = { ...settlement(), study: active.study };
+    assert.throws(() => restoreDevelopment(legacy, legacy.camps, world), /investigación no válida/);
+    const invalid = { ...active.study, remaining: active.study.remaining + 1 };
+    assert.throws(() => restoreDevelopment({ ...active, study: invalid }, active.camps, world), /investigación no válida/);
+    let state = active;
+    while (state.study.remaining > 1) state = advanceDevelopment(state, []);
+    assert.deepEqual(state.tech, []);
+    assert.equal(researchPhase(state.study), 'Difusión');
+    assert.deepEqual(advanceDevelopment(state, []).tech, ['tools']);
+  }
+});
+
+test('Ritmo 2 · dos investigadores con existencias estables alcanzan el bronce y completan siglos de investigación', async () => {
+  const { previewPlan } = await import('./research-plan.mjs');
+  let game = { ...settlement(), pace: 2 };
+  game.camps[0].stock = { food: 1000, wood: 1000, copper: 1000 };
+  const keys = Object.keys(technologies(2));
+  assert.equal(keys.length, 35);
+  let elapsed = 0;
+  for (const sector of ['goal:bronze', 'balanced']) {
+    const plan = { campId: 0, sector, people: 2, reserve: 2 };
+    for (let i = 0; i < keys.length; i++) {
+      const next = previewPlan(game, plan);
+      if (!next.key) break;
+      game = research(game, world, 0, next.key, plan.people);
+      assert.equal(game.study.remaining, next.days);
+      while (game.study) {
+        game = advanceDevelopment(game, []);
+        elapsed++;
+      }
+    }
+    if (sector === 'goal:bronze') {
+      assert.equal(eraName(game.tech), 'Edad del Bronce');
+      assert.equal(elapsed, 4526);
+    }
+  }
+  assert.deepEqual([...game.tech].sort(), keys.sort());
+  assert.equal(elapsed, 88528);
+  assert.equal(Object.values(game.camps[0].researchDays).reduce((a,b) => a+b, 0), elapsed * 2);
+});
+
+test('Metalurgia · cada rama avanza por técnicas sucesivas y las armas necesitan forja y lanzas', async () => {
+  const { previewPlan } = await import('./research-plan.mjs');
+  const game = { ...settlement(), pace: 2 };
+  const keys = Object.keys(technologies(2));
+  for (const key of keys) {
+    for (const dep of prerequisites(key, 2)) assert.ok(keys.includes(dep));
+  }
+  for (const [metal, base] of [['copper','copperwork'], ['bronze','bronze'], ['iron','iron'], ['steel','steel']]) {
+    const chain = [base, ...['Heat','Mould','Forge','Tools'].map(suffix => metal + suffix)];
+    chain.slice(1).forEach((key,i) => {
+      assert.ok(prerequisites(key, 2).includes(chain[i]));
+      assert.ok(studyDays(game, game.camps[0], key, 1) > studyDays(game, game.camps[0], chain[i], 1));
+      assert.equal(canStudy(key, keys), false);
+    });
+  }
+  assert.ok(!canStudy('bronze', ['copperwork','kilns'], 2));
+  assert.ok(!canStudy('bronzeWeapons', ['bronzeForge'], 2));
+  assert.ok(canStudy('bronzeWeapons', ['bronzeForge', 'spears'], 2));
+  assert.deepEqual(productionBonuses(['copperHeat','copperTools','bronzeTools'], ['workshop','woodshed'], {}),
+    { food: 0, wood: 4, copper: 3 });
+  const plan = { campId: 0, people: 1, reserve: 2, sector: 'goal:steelTools' };
+  assert.throws(() => previewPlan(settlement(), plan));
+  assert.ok(previewPlan(game, plan).key);
+  assert.throws(() => research(settlement(), world, 0, 'learning'));
+});
+
+test('Especialidades · el equipo acumula jornadas locales y la transmisión comparte la mitad sin sumarlas', () => {
+  const game = { ...settlement(), pace: 2 };
+  const local = game.camps[0];
+  Object.assign(local, { capacity: 48, baseHousing: 48 });
+  const active = research(game, world, 0, 'tools', 2);
+  const updated = advanceDevelopment(active, []);
+  assert.equal(active.camps[0].researchDays, undefined);
+  assert.deepEqual(updated.camps[0].researchDays, { craft: 2 });
+  assert.deepEqual(restoreDevelopment(updated, updated.camps, world).camps, updated.camps);
+  for (const researchDays of [{ steel: -1 }, { iron: 2.5 }, { first: 3 }, { craft: 2000001 }, []]) {
+    assert.throws(() => restoreDevelopment(updated, [{ ...local, researchDays }], world), /Experiencia/);
+  }
+  game.camps.push({ id: 1, researchDays: { steel: 20 * 365 } });
+  assert.equal(studyExperience(game, local, 'steelHeat', 2).experience, 0);
+  game.tech = ['learning', 'division', 'transmission'];
+  const shared = studyExperience(game, local, 'steelHeat', 2);
+  assert.equal(shared.shared, 10 * 365);
+  assert.equal(shared.experience, 10);
+  assert.equal(shared.teamwork, 5);
+  assert.equal(shared.training, 5);
+  assert.equal(studyExperience(game, local, 'steelHeat', 1).teamwork, 0);
+  assert.equal(studyExperience(game, local, 'bronzeForge', 2).experience, 0);
+  local.researchDays = { steel: 19 * 365 };
+  assert.equal(studyExperience(game, local, 'steelHeat', 2).experience, 15);
+});
+
+test('Guardado · el bronce del grafo anterior conserva plazo y desbloqueos sin permitir nuevas investigaciones antiguas', () => {
+  const game = { ...settlement(), pace: 2, tech: ['tools','fire','kilns','copperwork'] };
+  Object.assign(game.camps[0], { capacity: 48, baseHousing: 48 });
+  assert.throws(() => research(game, world, 0, 'bronze'), /Requiere/);
+  const study = { key: 'bronze', name: 'Bronce', campId: 0, remaining: 112, people: 2 };
+  const loaded = restoreDevelopment({ ...game, study }, game.camps, world);
+  assert.deepEqual(loaded.study, study);
+  assert.throws(() => restoreDevelopment({ ...game, study: { ...study, remaining: 114 } }, game.camps, world));
+  assert.deepEqual(restoreDevelopment({ ...game, tech: [...game.tech, 'bronze'] }, game.camps, world).tech,
+    [...game.tech, 'bronze']);
+  assert.throws(() => restoreDevelopment({ ...game, tech: [...game.tech, 'learning', 'bronze'] }, game.camps, world));
 });

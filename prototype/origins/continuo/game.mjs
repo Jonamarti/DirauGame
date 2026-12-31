@@ -1,3 +1,6 @@
+import {validateOpeningProfile} from './opening-profile.mjs';
+import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
+export { enableKnowledgeObservations, startIdeaResearch, ideaResearchOptions, localCropConditions } from './knowledge-campaign.mjs';
 import { workplace, projectWork, workHour, validateWork } from './productivity.mjs';
 import { taskFactor } from './careers.mjs';
 import { settle, validateShift } from './shifts.mjs';
@@ -5,10 +8,10 @@ import { PORTER_CAPACITY, travelHours, portersNeeded, returnLeg } from './logist
 import { dispatchWorkers, freeJobs, reservations } from './jobs.mjs';
 import { laborRates, validateLabor } from './labor.mjs';
 import {validatePlan, previewPlan} from './research-plan.mjs';
-import {adultPopulation, workOccupants, validateDemography} from './demography.mjs';
+import {adultPopulation, workOccupants, validateDemography, ageTravelers} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
 import {
-  INITIAL_POPULATION, availableWorkers, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
+  INITIAL_POPULATION, availableWorkers, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment, completeHourlyField, hourlyFieldLabel,
   build as startBuilding, research as startResearch,
 } from './development.mjs';
 import { advancePolitics, isNeighborCell, restorePolitics } from './politics.mjs';
@@ -141,7 +144,7 @@ export function workInterval(game, world, hours) {
   const entries = [];
   const camps = game.camps.map(camp => {
     if (!camp.shift) return camp;
-    const updated = projectWork(camp, context(game, world, camp), game.hour, hours);
+    const updated = projectWork(camp, context(game, world, camp), game.hour, hours, true);
     for (const good of ['wood', 'charcoal']) addMovement(entries, game.turn, camp.id, good, (updated.stock[good] ?? 0) - (camp.stock[good] ?? 0),
       'consumption', 'Combustible del taller de cobre');
     return updated;
@@ -153,13 +156,31 @@ export function workInterval(game, world, hours) {
 // Recover low-grade ore from the same material already extracted during shifts.
 function recoverOre(game, camp, goods) {
   if (!camp.shift || !game.tech.includes('kilns') || !camp.buildings.includes('workshop')) return goods;
-  return {...goods, ore: Math.floor(goods.copper / 2)};
+  return {...goods, ore: Math.floor(goods.copper / 2), tinOre: Math.floor(goods.copper / 4)};
+}
+
+// Split only experimental hourly deadlines. The projected copy changes
+// staffing and infrastructure but never observes, pays or records knowledge.
+function forecastWork(game,world,camp,hour,hours,plan=camp.labor){
+  const end=hour+hours;
+  let localGame=game;
+  const study=game.study?.kind==='idea'&&game.study.campId===camp.id?game.study:null;
+  if(study&&study.due<=hour)localGame={...localGame,study:null};
+  while(hour<end){
+    const field=camp.construction?.kind==='field-hour'?camp.construction:null;
+    if(field&&field.due<=hour){camp=completeHourlyField(camp);continue;}
+    const boundary=Math.min(end,localGame.study===study&&study?study.due:Infinity,field?.due??Infinity);
+    camp=projectWork(camp,context(localGame,world,camp,plan),hour,boundary-hour);
+    hour=boundary;
+    if(study?.due===hour)localGame={...localGame,study:null};
+    if(field?.due===hour)camp=completeHourlyField(camp);
+  }
+  return camp;
 }
 
 export function campProduction(game, world, camp, plan = camp.labor) {
   if (camp.shift) {
-    const site = context(game, world, camp, plan);
-    return recoverOre(game, camp, settle(projectWork(camp, site, game.hour, 24 - game.hour % 24).shift).goods);
+    return recoverOre(game, camp, settle(forecastWork(game,world,camp,game.hour,24-game.hour%24,plan).shift).goods);
   }
   const rates = productionRates(game, world, camp, plan);
   return { food: Math.floor(rates.food), wood: Math.floor(rates.wood), copper: Math.floor(rates.copper) };
@@ -170,6 +191,7 @@ export function foodSchedule(game, world, camp, days) {
   const dailyFood = Math.floor(productionRates(game, world, camp).food);
   if (!camp.shift && !camp.shiftsPending) return Array(days).fill(dailyFood);
   const site = context(game, world, camp);
+  const hourly=game.study?.kind==='idea'&&game.study.campId===camp.id||camp.construction?.kind==='field-hour';
   let hour = game.hour;
   return Array.from({ length: days }, () => {
     const hours = 24 - hour % 24;
@@ -178,7 +200,8 @@ export function foodSchedule(game, world, camp, days) {
       camp = { ...camp, shift: emptyShift() };
       return dailyFood;
     }
-    camp = projectWork(camp, site, hour, hours);
+    camp = hourly
+      ? forecastWork(game,world,camp,hour,hours) : projectWork(camp, site, hour, hours);
     const { goods, remainder } = settle(camp.shift);
     hour += hours;
     camp = { ...camp, shift: remainder, stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };
@@ -215,6 +238,7 @@ export function foundationOptions(game, world, id) {
 }
 
 export function foundCamp(game, world, id, label = '') {
+  if(game.openingProfile!==undefined)throw Error('El perfil de 50 requiere fundación mediante expedición.');
   const { reason, source } = foundationOptions(game, world, id);
   if (reason) throw new Error(reason);
   const cell = cellAt(world, id);
@@ -251,7 +275,7 @@ export function foundCamp(game, world, id, label = '') {
 export function build(game, world, id, key, people, siteId) {
   const next = startBuilding(game, world, id, key, people, undefined, siteId);
   const project = next.camps.find((camp) => camp.id === id).construction;
-  return recordChanges(game, next, `Obra: ${project.name}`, 'build');
+  return recordChanges(game, next, project.kind==='field-hour'? hourlyFieldLabel(project) : `Obra: ${project.name}`, 'build');
 }
 
 export function research(game, world, id, key, people) {
@@ -541,6 +565,7 @@ export function advanceTurn(game, world) {
     if (camp.shortage) events.push(`${camp.name} tuvo un déficit de ${camp.shortage} de alimento.`);
   }
   const daily = { ...game, turn: game.turn + 1, camps, ...(civilClock ? { shipments } : {}) };
+  if (game.pace === 2 && game.missions) daily.missions = game.missions.map(ageTravelers);
   const next = advanceDevelopment(daily, events);
   for (const [index, camp] of next.camps.entries()) {
     movement(camp.id, 'food', camp.stock.food - camps[index].stock.food, 'consumption', 'Ayuda a la natalidad');
@@ -557,13 +582,14 @@ export function advanceTurn(game, world) {
 export function restoreGame(snapshot, world) {
   const saved = JSON.parse(snapshot);
   const validNatural = (value) => Number.isSafeInteger(value) && value >= 0;
-  if (!saved || ![1, 2].includes(saved.version) || typeof saved.seed !== 'string' || saved.seed !== world.seed
+  if (!saved || (saved.pace !== undefined && (saved.pace !== 2 || saved.version !== 2)) || ![1, 2].includes(saved.version) || typeof saved.seed !== 'string' || saved.seed !== world.seed
     || !validNatural(saved.turn) || saved.turn < 1 || saved.turn > MAX_TURN || !Array.isArray(saved.camps)
     || !Array.isArray(saved.routes) || !Array.isArray(saved.events)
     || saved.events.length > 24 || !saved.events.every((event) => typeof event === 'string')) {
     throw new Error('El guardado no es válido.');
   }
 
+  validateOpeningProfile(saved);
   const tribe = Object.hasOwn(saved, 'tribe') ? saved.tribe : 0;
   if (!validTribe(tribe)) throw new Error('El guardado contiene una tribu no válida.');
 
@@ -571,12 +597,13 @@ export function restoreGame(snapshot, world) {
   for (const camp of saved.camps) {
     if (!camp || !onLand(cellAt(world, camp.id)) || world.cells[camp.id].river || seen.has(camp.id)
       || typeof camp.name !== 'string' || camp.name.length < 1 || camp.name.length > 40
-      || !camp.stock || !Object.keys(GOODS).every((good) => (['boards', 'charcoal', 'ore'].includes(good) && camp.stock[good] === undefined) || validNatural(camp.stock[good]))
+      || !camp.stock || !Object.keys(GOODS).every((good) => (['boards', 'charcoal', 'ore', 'tinOre', 'tin', 'bronze', 'bronzeGear'].includes(good) && camp.stock[good] === undefined) || validNatural(camp.stock[good]))
       || !validNatural(camp.shortage) || (saved.version === 1 && camp.shortage > FOOD_NEED)) {
       throw new Error('El guardado contiene un campamento no válido.');
     }
     validateDemography(camp);
     validateWork(camp, world.cells[camp.id], saved.hour);
+    validateKnowledgeObservations(camp, saved);
     if (camp.shift !== undefined || camp.shiftsPending !== undefined) {
       if (!validNatural(saved.hour) || (camp.shiftsPending !== undefined &&
           (camp.shiftsPending !== true || camp.shift !== undefined || saved.hour % 24 === 0))) {
@@ -593,7 +620,7 @@ export function restoreGame(snapshot, world) {
     throw new Error("No hay suficientes adultos para los trabajos guardados.");
   }
   let game = {
-    ...createGame(saved.seed, tribe), ...development, turn: saved.turn, events: saved.events,
+    ...createGame(saved.seed, tribe), ...(saved.pace === 2 ? {pace:2} : {}), ...(saved.openingProfile!==undefined?{openingProfile:saved.openingProfile}:{}), ...development, turn: saved.turn, events: saved.events,
     politics: restorePolitics(saved.politics, world, development.camps, saved.turn),
     ledger: restoreLedger(saved.ledger, world, saved.turn),
   };

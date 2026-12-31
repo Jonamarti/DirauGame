@@ -27,13 +27,40 @@ test('static preview packaging after a red outcome preserves the warning and rel
    assert.match(await readFile(join(output,'preview','index.html'),'utf8'),/href=".\/continuo\/index\.html"/);
    const continuous=join(output,'preview','continuo');
    assert.match(await readFile(join(continuous,'index.html'),'utf8'),/PRUEBAS FALLIDAS/);
-   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css','calendar.mjs','civil.mjs','demography.mjs','census.mjs','labor.mjs','shifts.mjs','careers.mjs','resources.mjs','productivity.mjs','jobs.mjs','craft.mjs','recipes.mjs','logistics.mjs','visibility.mjs','missions.mjs','ledger.mjs','economy-ui.mjs','economy.css','graph.css','research-plan.mjs','population-ui.mjs','research-ui.mjs']){
+   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css','calendar.mjs','civil.mjs','demography.mjs','census.mjs','labor.mjs','shifts.mjs','careers.mjs','resources.mjs','productivity.mjs','jobs.mjs','craft.mjs','recipes.mjs','logistics.mjs','visibility.mjs','missions.mjs','ledger.mjs','economy-ui.mjs','economy.css','graph.css','research-plan.mjs','population-ui.mjs','research-ui.mjs','knowledge-pilot.mjs','knowledge-campaign.mjs','opening-profile.mjs']){
      const [actual,source]=await Promise.all([
        readFile(join(continuous,name)),
        readFile(new URL('../prototype/origins/continuo/'+name,import.meta.url)),
      ]);
      assert.deepEqual(actual,source);
    }
+   // The shipped module graph must actually load; byte equality alone missed
+   // the new observation module when its imports were absent from the list.
+   const fromPackage=name=>import(pathToFileURL(join(continuous,name)).href);
+   const {start,elapse,loadCampaign}=await fromPackage('calendar.mjs');
+   const {generate}=await fromPackage('terrain.mjs');
+   const {planFoundation}=await fromPackage('missions.mjs');
+   const {saveGame,enableShifts,enableKnowledgeObservations,setLabor,startIdeaResearch,build,localCropConditions}=await fromPackage('game.mjs');
+   await fromPackage('research-ui.mjs');
+   const world=generate('dirau-115');
+   const opening=planFoundation(start(world.seed,0,2,'50-v1'),world,1681);
+   const camp=elapse(opening,world,opening.missions[0].complete);
+   assert.equal(camp.camps[0].population,50);
+   assert.deepEqual(loadCampaign(saveGame(camp),world),camp);
+   let active=enableShifts(camp,1681);
+   if(active.camps[0].shiftsPending)active=elapse(active,world,24-active.hour%24);
+   active=enableKnowledgeObservations(active,1681);
+   active=elapse(setLabor(active,1681,{mode:'food'}),world,48);
+   assert.ok(active.camps[0].knowledgeObservation.state.ideas.includes('plantGrowth'));
+   const studying=startIdeaResearch(active,world,1681,'plantGrowth',2);
+   const completed=elapse(loadCampaign(saveGame(studying),world),world,4);
+   assert.deepEqual(completed.camps[0].knowledgeObservation.state.known,['plantGrowth']);
+   assert.equal(completed.study,null);
+   assert.ok(localCropConditions(completed,world,1681).cultivable);
+   const construction=build({...completed,tech:['tools','sowing']},world,1681,'field',2);
+   assert.equal(construction.camps[0].construction.kind,'field-hour');
+   const built=elapse(construction,world,construction.camps[0].construction.due-construction.hour);
+   assert.ok(built.camps[0].buildings.includes('field'));
    const maplab=await readFile(join(output,'preview','maplab','index.html'),'utf8');
    assert.match(maplab,/PRUEBAS FALLIDAS/);
    assert.match(maplab,/window\.maplab=/);
@@ -110,3 +137,9 @@ import '../prototype/origins/continuo/shifts-campaign.test.mjs';
 import '../prototype/origins/continuo/careers.test.mjs';
 import '../prototype/origins/continuo/resources.test.mjs';
 import '../prototype/origins/continuo/productivity.test.mjs';
+import '../prototype/origins/continuo/knowledge-pilot.test.mjs';
+import '../prototype/origins/continuo/knowledge-campaign.test.mjs';
+import '../prototype/origins/continuo/idea-research.test.mjs';
+import '../prototype/origins/continuo/knowledge-effects.test.mjs';
+import '../prototype/origins/continuo/opening-profile.test.mjs';
+import '../prototype/origins/continuo/legacy-foundation.test.mjs';

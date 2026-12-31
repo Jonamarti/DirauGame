@@ -203,3 +203,48 @@ test('un salto de treinta días respeta llegada y órdenes de cada encuentro', (
     assert.equal(h.current().hour,5);
   }
 });
+
+test('un estudio plurianual avanza en lotes cancelables y termina al cierre previsto', () => {
+  const h = timebar(campaign({remaining:1100}), progressProjects);
+  h.control('next-milestone').trigger();
+  assert.equal(h.current().turn,91);
+  h.control('pause-turns').trigger();
+  assert.equal(h.timers.size,0);
+  h.control('next-milestone').trigger();
+  while (h.timers.size) h.fire();
+  assert.equal(h.current().turn,1101);
+  assert.equal(h.current().study,null);
+  assert.equal(h.control('pause-turns').getAttribute('aria-pressed'),'true');
+});
+
+test('salto anual conserva hora y se interrumpe al ocultar la página o por hambre', () => {
+  const h = timebar({...campaign(), hour:9});
+  h.control('pace').value = 'skip-year';
+  h.control('pace').trigger('change');
+  while (h.timers.size) h.fire();
+  assert.equal(h.current().hour,365*24+9);
+  h.control('pace').value = 'skip-year';
+  h.control('pace').trigger('change');
+  h.page.hidden = true;
+  h.page.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(h.timers.size,0);
+  const low = timebar(campaign({remaining:500}), game => ({
+    ...game,turn:game.turn+1,camps:[{shortage:game.turn === 100 ? 1 : 0}],
+  }));
+  low.control('next-milestone').trigger();
+  low.fire();
+  assert.equal(low.current().turn,101);
+  assert.equal(low.timers.size,0);
+});
+
+test('el salto de un ensayo local usa su hora exacta, no el cierre de día',()=>{
+  const h=timebar({...campaign({kind:'idea',due:15}),hour:11});
+  h.control('next-milestone').trigger();
+  assert.equal(h.current().hour,15);
+});
+
+test('hito de una parcela horaria: el reloj va al vencimiento y no a medianoche',()=>{
+  const h=timebar({...campaign(),hour:11,camps:[{shortage:0,construction:{kind:'field-hour',due:37}}]});
+  h.control('next-milestone').trigger();
+  assert.equal(h.current().hour,37);
+});

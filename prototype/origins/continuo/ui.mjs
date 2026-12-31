@@ -1,12 +1,14 @@
+import {ATLAS_PILOT} from './knowledge-pilot.mjs';
+import {OPENING_50,selectOpeningProfile} from './opening-profile.mjs';
 import { startCraft, cancelCraft } from './craft.mjs';
 import { awayPorters } from './demography.mjs';
-import {mountPopulation} from './population-ui.mjs';
+import {mountPopulation, rateLabel} from './population-ui.mjs';
 import {mountResearchPlan} from './research-ui.mjs';
-import {eraName, TECHNOLOGIES} from './development.mjs';
+import {eraName, technologies} from './development.mjs';
 import {start, elapse, loadCampaign} from './calendar.mjs';
 import {dateLabel} from './civil.mjs';
-import {visibility, tribalOrigin, observedNeighbors} from './visibility.mjs';
-import {foundationHours, expansionPeople, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote, orderCharge, retreatRaid} from './missions.mjs';
+import {visibility, tribalOrigin, observedNeighbors, minScoutRadius, maxScoutRadius, defaultScoutRadius} from './visibility.mjs';
+import {foundationHours, initialPopulation, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote, orderCharge, retreatRaid} from './missions.mjs';
 import {mountEconomy} from './economy-ui.mjs';
 import { mountTimebar } from './timebar.mjs';
 import {adultPopulation, demographicOutlook, reservedPlaces, setFamilyAid} from "./demography.mjs";
@@ -14,7 +16,7 @@ import { territory, territoryReach, fedPopulation } from './territory.mjs';
 import { generate } from './terrain.mjs';
 import { neighbors, bestKit, raidKits } from './politics.mjs';
 import { mountDevelopment } from './campaign-ui.mjs';
-import { INITIAL_POPULATION, urbanOwner, plotSummary } from './development.mjs';
+import { urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
   TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
@@ -41,7 +43,7 @@ const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
   (id, cancel, product) => apply(() => cancel ? cancelCraft(game, id) : startCraft(game, id, product),
     cancel ? 'Madera devuelta.' : 'Encargo iniciado.'),
   id => apply(() => enableShifts(game, id), 'Jornadas por horas configuradas.'));
-let game = start(DEFAULT_SEED);
+let game = start(DEFAULT_SEED, 0, 2, OPENING_50);
 let world;
 let selectedId;
 let feedbackTimer;
@@ -133,11 +135,14 @@ const raidEta = (mission, hour) => `${raidMilestones[mission.stage]} en ${missio
 function announceChanges(before, after) {
   const messages = [];
   for (const key of after.tech.filter(k=>!before.tech.includes(k))) {
-    messages.push(`Descubrimiento · ${TECHNOLOGIES[key].name}.`);
+    messages.push(`Descubrimiento · ${technologies(after.pace)[key].name}.`);
   }
   if (eraName(before.tech)!==eraName(after.tech)) messages.push(`Nueva etapa · ${eraName(after.tech)}.`);
   for (const camp of before.camps) {
     const current = after.camps.find(c=>c.id===camp.id);
+    for(const key of current?.knowledgeObservation?.state.known??[]) {
+      if(!camp.knowledgeObservation?.state.known.includes(key))messages.push(`Conocimiento local adquirido · ${ATLAS_PILOT[key].name} en ${camp.name}.`);
+    }
     if (camp.construction && current?.buildings.length > camp.buildings.length) {
       messages.push(`Obra terminada · ${camp.construction.name} en ${camp.name} ${coordinates(camp.construction.cellId ?? camp.id)}.`);
     }
@@ -202,7 +207,14 @@ element('agenda').onclick = event => {
   const target = event.target.closest('[data-destination]');
   if (target) showOnMap(Number(target.dataset.destination));
 };
-element('scout').onclick = () => apply(() => planScout(game, world, selectedId), 'Exploradores en camino.');
+element('scout-radius').replaceChildren(...Array.from({length:maxScoutRadius-3}, (_, i) =>
+  option(i+4, (i+4) + ' celdas')));
+element('camp-people').replaceChildren(...Array.from({length:19}, (_, i) => option(i+6, i+6)));
+const scoutRadius = () => Number(element('scout-radius').value);
+const settlers = () => game.camps.length ? Number(element('camp-people').value) : undefined;
+element('scout-radius').onchange = renderSite;
+element('camp-people').onchange = renderSite;
+element('scout').onclick = () => apply(() => planScout(game, world, selectedId, scoutRadius()), 'Exploradores en camino.');
 
 function renderTerritory(contacts) {
   if (lastGame?.camps !== game.camps || lastGame?.tech !== game.tech || lastGame?.tribe !== game.tribe) {
@@ -330,6 +342,8 @@ window.addEventListener('pageshow', event => {
 
 function updateWorld() {
   pause();
+  element('scout-radius').value = String(defaultScoutRadius);
+  element('camp-people').value = '10';
   const regions = element('region');
   regions.replaceChildren(option('', 'Todas las regiones'), ...world.regions.map(({ id, name }) => option(id, name)));
   element('seed').value = game.seed;
@@ -385,10 +399,16 @@ function renderSite() {
   element('coord-y').value = cell.y + 1;
   element('inspect-region').hidden = element('region').value === '';
   element('site-extra').hidden = !known;
-  element('scout').hidden = !game.camps.length || known === 2 || Boolean(pending) || scouting;
-  if (!element('scout').hidden) {
-    const quote = scoutQuote(game, world, selectedId);
-    element('scout').textContent = quote.cost ? 'Explorar · ' + quote.cost : 'Enviar dos exploradores';
+  element('expansion-size').hidden = !game.camps.length;
+  element('scout-plan').hidden = !game.camps.length || known === 2 || Boolean(pending) || scouting;
+  if (!element('scout-plan').hidden) {
+    const minimum = minScoutRadius(cell);
+    const select = element('scout-radius');
+    for (const opt of select.options) opt.disabled = Number(opt.value) < minimum;
+    if (scoutRadius() < minimum) select.value = String(minimum);
+    const quote = scoutQuote(game, world, selectedId, scoutRadius());
+    element('scout-cost').textContent = `Mínimo por terreno · ${minimum} celdas. ${quote.reason || quote.cost}`;
+    element('scout').disabled = Boolean(quote.reason);
   }
   if (!known) {
     const message = pending ? 'Expedición en marcha.' : scouting ? 'Exploradores en camino.' :
@@ -405,10 +425,10 @@ function renderSite() {
   let apt = cell.viable ? 'Buena aptitud para fundar' : 'Aptitud limitada para fundar';
   if (water) apt = cell.river ? 'Cauce fluvial' : 'Mar abierto';
   const other = knownNeighbors().find(n => n.id === selectedId);
-  const proposal = foundationQuote(game, world, selectedId);
+  const proposal = foundationQuote(game, world, selectedId, settlers());
   const reach = camp && territoryReach(fedPopulation(camp),game.tech.includes('roads'));
   const district = camp && camp.id !== selectedId;
-  const siteCamp = camp ?? {id:cell.id, population:game.camps.length ? expansionPeople : INITIAL_POPULATION, shortage:0, buildings:[]};
+  const siteCamp = camp ?? {id:cell.id, population:settlers() ?? initialPopulation(game), shortage:0, buildings:[]};
   const forecast = campProduction(game, world, siteCamp);
   const need = campFoodNeed(siteCamp);
   const balance = forecast.food - need;
@@ -454,12 +474,14 @@ function renderCamps() {
 
     const reserved = reservedPlaces(game,camp);
     const outlook = demographicOutlook(camp,reserved);
-    const timing = outlook.blocked || `Próximo nacimiento en unos ${outlook.days} días si se mantienen las condiciones.`;
+    const timing = outlook.blocked || (outlook.days === null
+      ? 'La etapa fértil de las cohortes actuales termina antes del próximo nacimiento previsto.'
+      : `Próximo nacimiento en unos ${outlook.days} días si se mantienen las condiciones.`);
     const aid = camp.familyAid && !outlook.supported ? ' · En pausa por falta de espacio o reservas' : '';
     const shortage = camp.shortage ? `<p class="shortage">Faltaron ${camp.shortage} de alimento en el último día. La extracción de cobre baja este día.</p>` : '';
     return `<li class="row-card camp-row"><div><button type="button" class="quiet" data-camp-id="${camp.id}">${escape(camp.name)}</button><span class="camp-coordinates">(${cell.x + 1}, ${cell.y + 1})</span><p>${camp.population} residentes · ${adultPopulation(camp)} adultos · ${camp.children?.length ?? 0} menores de 16 años · ${camp.capacity} plazas${reserved ? ' · ' + reserved + ' reservadas para el regreso' : ''}</p>
       <div class="births">
-        <p><strong>Natalidad</strong> · ${outlook.blocked ? 'En pausa' : outlook.rate + ' por mil al año'}</p>
+        <p><strong>Natalidad</strong> · ${outlook.blocked ? 'En pausa' : rateLabel(camp, outlook.rate)}</p>
         <progress value="${outlook.percent}" max="100" aria-label="Progreso hasta el próximo nacimiento"></progress>
         <p>${timing}</p>
         <label><input type="checkbox" data-aid="${camp.id}" ${camp.familyAid ? 'checked' : ''}> Ayuda a la natalidad${aid}</label>
@@ -564,12 +586,18 @@ function begin(seed) {
   const nextWorld = generate(seed);
   world = nextWorld;
   unreadableSave = false;
-  game = start(seed, game.tribe);
+  game = start(seed, game.tribe, 2, OPENING_50);
   selectedId = defaultSite();
   updateWorld();
   feedback('Mundo generado.');
   store();
 }
+
+element('opening-profile').addEventListener('change', event => {
+  const profile=event.target.value || undefined;
+  if(!apply(()=>selectOpeningProfile(game,profile),'Perfil inicial actualizado.'))
+    event.target.value=game.openingProfile ?? '';
+});
 
 element('seed-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -651,7 +679,7 @@ element('map').addEventListener('keydown', (event) => {
 element('camp-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const name = element('camp-name').value.trim() || (game.camps.length ? '' : TRIBES[game.tribe].home);
-  if (apply(() => planFoundation(game, world, selectedId, name), 'Expedición en marcha.')) {
+  if (apply(() => planFoundation(game, world, selectedId, name, settlers()), 'Expedición en marcha.')) {
     map.focusCell(selectedId);
     element('clock').parentElement.scrollIntoView();
   }
@@ -688,6 +716,9 @@ function renderCampaign() {
   const reserves = Object.keys(GOODS).map(key =>
     `<span><strong>${game.camps.reduce((sum,c) => sum + (c.stock[key] ?? 0), 0)}</strong> ${GOODS[key].toLowerCase()}</span>`);
   const contacts = knownNeighbors();
+  element('starting-population').textContent = initialPopulation(game);
+  element('opening-profile-label').hidden = game.pace !== 2;
+  element('opening-profile').value = game.openingProfile ?? '';
   element('welcome').hidden = !starting();
   if (starting()) element('locate-origin').textContent = 'Ver mi tribu · ' + coordinates(tribalOrigin(game,world));
   const works = game.camps.filter(camp => camp.construction);
@@ -696,7 +727,7 @@ function renderCampaign() {
     `<a href="#science">${escape(eraName(game.tech))}</a>`,
     ...(game.camps.length ? [`<span>${people} habitantes${outside ? ' · ' + outside + ' fuera del campamento' : ''}</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
     ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
-    ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} días</a>`] : []),
+    ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.kind==='idea'?(game.study.due-game.hour)+' h':game.study.remaining+' días'}</a>`] : []),
     ...(wars ? [`<a href="#war" class="negative">En guerra · ${wars}</a>`] : []),
   ].join('');
   const stages = {travel:'Viaje', survey:'Reconocimiento', work:'Obra', talks:'Negociación', return:'Regreso'};
@@ -713,7 +744,7 @@ function renderCampaign() {
       return `<div class="foundation"><button type="button" class="quiet" data-destination="${m.to}">${escape(m.title)} ↗</button>
         <strong>${foundationStages[m.stage]} · ${m.due-game.hour} h</strong>
         <progress aria-label="Progreso de la expedición" max="${total}" value="${total-remaining}"></progress>
-        <span>${finish} en ${remaining} h · ${dateLabel(m.complete)}</span></div>`;
+        <span>${finish} en ${remaining} h · ${m.people} personas · ${dateLabel(m.complete)}</span></div>`;
     }
     if (m.key === 'attack') {
       const {battle, people, stage} = m;
@@ -729,7 +760,7 @@ function renderCampaign() {
           ${stage === 'battle' ? `<button type="button" class="quiet" data-retreat="${m.to}">Ordenar retirada</button>` : ''}</span></div>`;
     }
     const details = m.good ? `${m.quantity} de ${GOODS[m.good]} en tránsito${m.people ? ` · ${m.people} porteadores · regreso ${dateLabel(m.due + m.due - m.start)}` : ""}` : `${stages[m.stage]} · ${m.people} personas`;
-    return `<div><strong>${escape(m.title)}</strong> · ${details} · ${dateLabel(m.due)} · faltan ${m.due-game.hour} h</div>`;
+    return `<div><strong>${escape(m.title)}</strong> · ${details}${m.kind === 'scout' && m.radius ? ' · Radio ' + m.radius : ''} · ${dateLabel(m.due)} · faltan ${m.due-game.hour} h</div>`;
   }).join('');
   timebar.render(game);
   renderEconomy(game,world);
@@ -796,7 +827,7 @@ function renderContact() {
   </div>`).join('');
   panel.innerHTML = `<div class="notice"><strong>${escape(n.name)} · ${escape(n.status)}</strong>
     ${escape(n.description)}${lastSeen(n)}</div>
-    ${military ? `<p class="readiness"><strong>${escape(source.name)}</strong> · ${source.population} residentes · ${source.stock.food} alimento · ${source.stock.wood} madera · ${source.stock.copper} cobre</p>` : ''}
+    ${military ? `<p class="readiness"><strong>${escape(source.name)}</strong> · ${source.population} residentes · ${source.stock.food} alimento · ${source.stock.wood} madera · ${source.stock.copper} cobre · ${source.stock.bronzeGear ?? 0} equipos de bronce</p>` : ''}
     ${military && report ? `<p class="readiness"><b>Última incursión · ${dateLabel((report.turn-1)*24).split(' · ')[1]}</b> ${escape(report.message)}</p>` : ''}
     ${pending ? `<p class="readiness">${escape(pending.title)} · ${pending.key === 'attack' ? raidEta(pending, game.hour) : `${pending.stage === 'return' ? 'Regreso' : pending.stage === 'travel' ? 'Llegada' : 'Respuesta'} en ${pending.due-game.hour} h`}</p>` : ''}
     <div class="contact-actions">${actions}</div>`;

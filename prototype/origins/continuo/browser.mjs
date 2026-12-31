@@ -52,12 +52,12 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     const next = planFoundation(game, atlas, id)
     return elapse(next, atlas, next.missions[0].complete - next.hour)
   }
-  await t.test('Fundición · reservar dos insumos, recargar y recibir el metal', async t => {
+  await t.test('Fundición · reservar insumos, recargar y fabricar equipo de bronce', async t => {
     const mine = 4546
     let game = enableShifts(foundCamp(start(atlas.seed),atlas,mine),mine)
-    game.tech = ['tools','fire','kilns','copperwork']
+    game.tech = ['tools','fire','kilns','copperwork','bronze']
     Object.assign(game.camps[0],{buildings:['workshop'],buildingCells:[mine]})
-    game.camps[0].stock.charcoal = 5
+    game.camps[0].stock.charcoal = 8
     game = setLabor(elapse(game,atlas,48),mine,{mode:'industry'})
     const page = await browser.newPage({viewport:{width:360,height:800},hasTouch:true})
     t.after(() => page.close())
@@ -76,6 +76,19 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await page.reload()
     await page.click('#next-milestone')
     assert.equal((await readState(page)).camps[0].stock.copper,batch.stock.copper+1)
+    for (const [product, amount] of [['tin',1], ['bronze',4], ['bronzeGear',1]]) {
+      await page.click('#tab-economy')
+      await page.click('#economy-labor summary')
+      await page.selectOption('#economy-labor-product',product)
+      assert.doesNotMatch(await page.innerText('#economy-labor-output'),/NaN|undefined/)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),360)
+      await page.click('#economy-labor-craft')
+      assert.equal((await readState(page)).camps[0].craft?.product,product)
+      await page.reload()
+      await page.click('#next-milestone')
+      assert.equal((await readState(page)).camps[0].stock[product],amount)
+    }
+    assert.equal((await readState(page)).camps[0].stock.bronze,3)
   })
   const vega = 5157
   let fixture = found(elapse(found(start(atlas.seed), vega), atlas, 48), 4546)
@@ -145,6 +158,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`)
       await page.locator('#region option[value="24"]').waitFor({ state: 'attached' })
       assert.equal(await page.locator('#region option').count(), 26)
+      assert.deepEqual(errors, [])
       assert.equal(await page.getByRole('heading', { name: 'Mundo continuo', exact: true }).count(), 1)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
       assert.equal(await page.getByRole('link', { name: /Volver a Orígenes/, includeHidden: true }).getAttribute('href'), '../v4/index.html')
@@ -152,7 +166,10 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1)
       assert.ok(await page.locator('#clock').evaluate(el => el.offsetHeight <= 44 && el.scrollWidth <= el.clientWidth))
       assert.equal(await page.locator('#tabs [aria-selected="true"]').innerText(), 'Mapa')
-      assert.match(await page.innerText('#welcome'), /primer asentamiento/)
+      assert.match(await page.innerText('#welcome'), /primer asentamiento.*50 personas/s)
+      await page.selectOption('#opening-profile','')
+      assert.match(await page.innerText('#welcome'), /primer asentamiento.*40 personas/s)
+      assert.equal(await page.isVisible('#camp-people'), false)
       assert.match(await page.innerText('#locate-origin'), /Ver mi tribu/)
       assert.equal(await page.inputValue('#layer'), 'score')
       assert.match(await page.innerText('#site'), /Parcelas/)
@@ -195,15 +212,24 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await completeMission(page)
       assert.match(await page.innerText('#arrival'), /Se ha fundado/)
       const founded = await readState(page)
+      assert.equal(founded.pace, 2)
+      assert.equal(founded.camps[0].population, 40)
+      assert.equal(founded.camps[0].capacity, 48)
       assert.equal(await page.locator('#zone-info').getAttribute('data-zone'), '2')
       assert.equal(await page.locator('#show-zones').isChecked(), true)
       await page.click('#tab-economy')
       assert.equal(await page.locator('#map').isVisible(), false)
       await campButton.waitFor()
+      assert.match(await page.innerText('[data-family-summary]'), /20 mujeres sin hijos/)
+      assert.match(await page.innerText('#camps'), /200 nacimientos al año por cada mil mujeres/)
+      const households = page.locator('.household-summary')
+      assert.match(await households.innerText(), /10 hogares estimados · Dependientes menores de 16 años · 0 · 0 mayores/)
+      assert.match(await households.innerText(), /4 oficios activos · 25 %/)
+      assert.equal(await households.locator('meter').evaluateAll(nodes => nodes.reduce((sum,n) => sum+n.value,0)),40)
       assert.equal(await campButton.getAttribute('data-camp-id'), String(selected.id))
       await page.click('#economy-labor summary')
       await page.selectOption('#economy-labor-mode', 'manual')
-      await page.fill('#economy-labor-farmers', '25')
+      await page.fill('#economy-labor-farmers', '41')
       assert.ok(await page.isDisabled('#economy-labor-apply'))
       assert.equal((await readState(page)).camps[0].labor, undefined)
       await page.selectOption('#economy-labor-mode', 'food')
@@ -211,6 +237,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
       await page.click('#economy-labor-apply')
       assert.equal((await readState(page)).camps[0].labor.mode, 'food')
+      assert.match(await households.innerText(), /4 oficios activos · 38 %/)
       await page.click('#economy-labor-shifts-activate')
       assert.ok(await page.isDisabled('#economy-labor-shifts-activate'))
       await page.getByRole('button', { name: /Avanzar un día/ }).click()
@@ -228,12 +255,16 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await page.click('#economy-work-preview summary')
       assert.ok(await page.locator('[data-work-proposal="loggers"]').isVisible())
       assert.equal((await readState(page)).camps[0].labor.mode, 'food')
+      assert.match(await households.innerText(), /4 oficios activos · 38 %/)
       assert.equal(await page.innerText('#economy-labor-shifts-hours'), (stored.hour % 24) + ' de 24 h')
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
 
       await page.reload()
       await campButton.waitFor()
+      assert.match(await page.innerText('[data-family-summary]'), /20 mujeres sin hijos/)
+      assert.match(await page.innerText('#camps'), /200 nacimientos al año por cada mil mujeres/)
       assert.equal((await readState(page)).camps[0].labor.mode, 'food')
+      assert.match(await households.innerText(), /4 oficios activos · 38 %/)
       assert.equal(await campButton.getAttribute('data-camp-id'), String(selected.id))
       assert.equal(await page.locator('#turn-label').textContent(),dateLabel(stored.hour))
       assert.equal(await page.locator('#seed').inputValue(), seed)
@@ -266,13 +297,70 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await page.click('#coordinates-form button')
       assert.match(await page.innerText('#site'), /Sin explorar/)
       assert.equal(await page.isVisible('#site-extra'),false)
+      assert.equal(await page.inputValue('#scout-radius'), '7')
+      const standard = await page.innerText('#scout-cost')
+      await page.selectOption('#scout-radius', '12')
+      assert.notEqual(await page.innerText('#scout-cost'), standard)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
       await page.click('#scout')
+      assert.equal((await readState(page)).missions[0].radius, 12)
+      await page.reload()
+      assert.match(await page.innerText('#agenda'), /Radio 12/)
       await completeMission(page)
       await page.reload()
       assert.ok((await readState(page)).seen.includes(target.id))
       assert.deepEqual(errors, [])
     })
   }
+
+  await t.test('perfil nuevo de 50 · fundación, recarga y observación', async t => {
+    const page=await browser.newPage({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>page.close());
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.equal(await page.inputValue('#opening-profile'),'50-v1');
+    assert.match(await page.innerText('#welcome'),/50 personas/);
+    await page.click('#map-extra summary');
+    await page.fill('#coord-x','82');
+    await page.fill('#coord-y','9');
+    await page.click('#coordinates-form button');
+    await page.click('#found-camp');
+    assert.equal((await readState(page)).missions[0].people,50);
+    await page.reload();
+    await completeMission(page);
+    const g=await readState(page);
+    assert.equal(g.openingProfile,'50-v1');
+    assert.equal(g.camps[0].population,50);
+    assert.equal(g.camps[0].capacity,64);
+    assert.equal(g.camps[0].children.length,6);
+    await page.reload();
+    assert.deepEqual(await readState(page),g);
+    await page.click('#tab-economy');
+    await page.click('#economy-labor summary');
+    await page.click('#economy-labor-shifts-activate');
+    if((await readState(page)).camps[0].shiftsPending)await page.click('#turn');
+    await page.click('#plan-heading');
+    await page.click('#plan-discovery-enable');
+    await page.selectOption('#economy-labor-mode','food');
+    await page.click('#economy-labor-apply');
+    await page.click('#turn');
+    await page.click('#turn');
+    assert.ok((await readState(page)).camps[0].knowledgeObservation.state.ideas.includes('plantGrowth'));
+    await page.selectOption('#plan-idea-people','2');
+    await page.click('[data-idea="plantGrowth"]');
+    const before=await readState(page);
+    assert.equal(before.study.kind,'idea');
+    assert.equal(before.study.due-before.hour,4);
+    await page.reload();
+    await page.click('#next-milestone');
+    const after=await readState(page);
+    assert.equal(after.study,null);
+    assert.deepEqual(after.camps[0].knowledgeObservation.state.known,['plantGrowth']);
+    await page.click('#tab-economy');
+    if(!await page.locator('#research-plan').evaluate(el=>el.open))await page.click('#plan-heading');
+    assert.match(await page.innerText('#plan-crop-conditions'),/Primavera 110 %/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  });
 
   await t.test('dos asentamientos refuerzan el corredor de Valle', async t => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
@@ -284,17 +372,23 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await page.fill('#coord-y', String(y))
       await page.click('#coordinates-form button')
     }
+    await page.selectOption('#opening-profile','')
     await visit(88, 63)
     await page.click('#found-camp')
     await completeMission(page)
-    await visit(87, 55)
+    await visit(85, 55)
     assert.match(await page.innerText('#zone-info'), /Sin control civil/)
     await page.click('#turn')
     await page.click('#turn')
-    await visit(83, 54)
+    await visit(80, 54)
+    assert.equal(await page.inputValue('#camp-people'), '10')
+    await page.selectOption('#camp-people','12')
     await page.click('#found-camp')
+    assert.equal((await readState(page)).missions[0].people,12)
+    await page.reload()
     await completeMission(page)
-    await visit(87, 55)
+    assert.equal((await readState(page)).camps[1].population,12)
+    await visit(85, 55)
     assert.match(await page.innerText('#zone-info'), /Control de .*Refuerzo entre asentamientos/)
   })
 
@@ -319,6 +413,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       }
     })
     await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`)
+    await page.selectOption('#opening-profile','')
     await click('#map-extra summary')
     await page.fill('#coord-x', '158')
     await page.fill('#coord-y', '26')
@@ -329,17 +424,31 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await click('#tab-economy')
     await click('[data-ledger-good="wood"]')
     assert.match(await page.innerText('#economy-detail'),/Madera/)
-    assert.match(await page.innerText('#economy-detail'), /Vega.*\+4/s)
+    assert.match(await page.innerText('#economy-detail'), /Vega.*\+6/s)
     await click('#tab-construction')
     assert.equal(await page.locator('[data-option="field"]').count(), 0)
     await click('#tab-science')
+    assert.equal(await page.locator('[data-study-picker] option').count(), 35)
+    await page.selectOption('[data-study-picker]', 'bronzeForge')
+    assert.equal(await page.getAttribute('[data-tech-node="bronzeForge"]', 'aria-pressed'), 'true')
+    assert.ok(await page.isVisible('[data-tech-node="bronzeMould"]'))
+    assert.ok(await page.isVisible('[data-tech-node="bronzeTools"]'))
+    assert.match(await page.innerText('.tech-detail'), /Experiencia local · 0 jornadas de investigación/)
+    await click('[data-tech-node="bronzeTools"]')
+    assert.equal(await page.inputValue('[data-study-picker]'), 'bronzeTools')
+    assert.ok(await page.isVisible('[data-tech-node="iron"]'))
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),390)
+    await page.selectOption('[data-study-picker]', 'tools')
     await click('[data-option="tools"]')
     await click('#turn')
     await page.reload()
-    assert.equal((await snapshot()).study.remaining, 1)
-    await click('#turn')
+    assert.equal((await snapshot()).study.remaining, 89)
+    await page.selectOption('#pace','skip-days')
+    assert.equal((await snapshot()).study.remaining, 59)
+    await click('#next-milestone')
     assert.deepEqual((await snapshot()).tech, ['tools'])
     assert.match(await page.innerText('#arrival'), /Descubrimiento · Herramientas/)
+    assert.match(await page.innerText('.tech-detail'), /Experiencia local · 90 jornadas de investigación/)
     await click('#tab-construction')
     await waitForHousingSupplies()
     const home = (await snapshot()).camps[0].id
@@ -351,24 +460,27 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     const started = (await snapshot()).camps[0]
     assert.equal(started.construction.remaining, 2)
     assert.equal(started.construction.cellId, Number(parcel))
-    assert.equal(started.capacity, 24)
+    assert.equal(started.capacity, 48)
     await click('#turn')
     await page.reload()
     const unfinished = (await snapshot()).camps[0]
     assert.equal(unfinished.construction.remaining, 1)
-    assert.equal(unfinished.capacity, 24)
-    assert.equal(unfinished.population, 24)
+    assert.equal(unfinished.capacity, 48)
+    assert.equal(unfinished.population, 40)
     await click('#next-milestone')
     const finished = (await snapshot()).camps[0]
-    assert.equal(finished.capacity, 40)
+    assert.equal(finished.capacity, 64)
     assert.match(await page.innerText('#arrival'), /Obra terminada/)
     assert.ok(finished.buildings.includes('housing'))
     assert.equal(finished.buildingCells[0], Number(parcel))
-    assert.equal(finished.population, 24)
+    assert.equal(finished.population, 41)
+    assert.equal(finished.children.length, 1)
     await click('#turn')
-    assert.equal((await snapshot()).camps[0].population, 24)
+    assert.equal((await snapshot()).camps[0].population, 41)
     await click('#tab-economy')
     assert.match(await page.innerText('#camps'), /Próximo nacimiento/)
+    assert.match(await page.innerText('.household-summary'), /11 hogares estimados · Dependientes menores de 16 años · 1/)
+    assert.match(await page.innerText('[data-family-summary]'), /19 mujeres sin hijos · 1 mujer con 1 hijo/)
     await click('[data-moderation]')
     assert.equal((await snapshot()).camps[0].familyModeration,true)
     await click('[data-aid]')
@@ -378,11 +490,12 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await housing.click()
     await click('#next-milestone')
     await page.reload()
-    assert.equal((await snapshot()).camps[0].capacity, 56)
+    assert.equal((await snapshot()).camps[0].capacity, 80)
     assert.match(await page.innerText('#construction'), /Suelo compartido/)
     await click(`.districts button[data-district="${parcel}"]`)
     assert.ok(await page.isVisible('#map'))
     if (process.env.DIRAU_SHOTS) await page.screenshot({path:'/tmp/dirau-district.png'})
+    assert.equal(await page.isVisible('#opening-profile'),false)
     await click('#map-extra summary')
     await page.fill('#coord-x', '158')
     await page.fill('#coord-y', '28')
@@ -561,5 +674,35 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     const [fallback]=await Promise.all([c.waitForEvent('download'),c.locator('#download').click()]);
     assert.equal(await readFile(await fallback.path(),'utf8'),oldExport);
   });
+
+  await t.test('recupera expedición anterior a la actualización desde el mismo guardado local', async t => {
+    const old = JSON.parse(await readFile(new URL('./legacy-foundation.fixture.json', import.meta.url), 'utf8')).snapshots[1];
+    const bytes=JSON.stringify(old);
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const page=await context.newPage();
+    await page.addInitScript(({key,bytes})=>{
+      if(localStorage.getItem(key)===null) localStorage.setItem(key,bytes);
+    },{key:SAVE_KEY,bytes});
+    const url=`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`;
+    await page.goto(url);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await page.locator('#save-status').getByText('Guardado en este navegador').waitFor({state:'attached'});
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),SAVE_KEY),bytes);
+    assert.equal(await page.locator('#turn-label').textContent(),dateLabel(old.hour));
+    assert.match(await page.innerText('#agenda'),/En camino/);
+    await page.click('#next-milestone');
+    const landed=await readState(page);
+    assert.equal(landed.missions[0].stage,'survey');
+    assert.deepEqual(landed.missions[0].path,old.missions[0].path);
+    await page.reload();
+    await page.locator('#save-status').getByText('Guardado en este navegador').waitFor({state:'attached'});
+    assert.deepEqual(await readState(page),landed);
+    await completeMission(page);
+    const finished=await readState(page);
+    assert.equal(finished.camps[0].id,old.missions[0].to);
+    assert.equal(finished.camps[0].population,24);
+  });
+
 
 })

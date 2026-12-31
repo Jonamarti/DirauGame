@@ -1,0 +1,185 @@
+{
+  "source": "4ee4d7188d040ab9ceb081814c7eed5af2d1e502",
+  "key": "dirau.origins.continuo.civil.v1",
+  "snapshots": {
+    "1": {
+      "version": 2,
+      "seed": "dirau-115",
+      "tribe": 0,
+      "turn": 1,
+      "camps": [],
+      "events": [
+        "Vega: salió la expedición. Llegada en 3 h, luego reconocimiento y obra."
+      ],
+      "tech": [],
+      "study": null,
+      "politics": {},
+      "ledger": [],
+      "hour": 1,
+      "missions": [
+        {
+          "kind": "foundation",
+          "stage": "travel",
+          "to": 5157,
+          "from": null,
+          "people": 24,
+          "travel": 3,
+          "path": [
+            4957,
+            5157
+          ],
+          "title": "Vega",
+          "start": 0,
+          "due": 3,
+          "cargo": {
+            "food": 12,
+            "wood": 10,
+            "copper": 0
+          },
+          "complete": 39
+        }
+      ],
+      "shipments": [],
+      "routes": []
+    },
+    "3": {
+      "version": 2,
+      "seed": "dirau-115",
+      "tribe": 0,
+      "turn": 1,
+      "camps": [],
+      "events": [
+        "Vega: llegó la expedición. Empieza el reconocimiento.",
+        "Vega: salió la expedición. Llegada en 3 h, luego reconocimiento y obra."
+      ],
+      "tech": [],
+      "study": null,
+      "politics": {},
+      "ledger": [],
+      "hour": 3,
+      "missions": [
+        {
+          "kind": "foundation",
+          "stage": "survey",
+          "to": 5157,
+          "from": null,
+          "people": 24,
+          "travel": 3,
+          "path": [
+            4957,
+            5157
+          ],
+          "title": "Vega",
+          "start": 3,
+          "due": 15,
+          "cargo": {
+            "food": 12,
+            "wood": 10,
+            "copper": 0
+          },
+          "complete": 39
+        }
+      ],
+      "shipments": [],
+      "routes": []
+    },
+    "15": {
+      "version": 2,
+      "seed": "dirau-115",
+      "tribe": 0,
+      "turn": 1,
+      "camps": [],
+      "events": [
+        "Vega: reconocimiento terminado. Empieza la obra.",
+        "Vega: llegó la expedición. Empieza el reconocimiento.",
+        "Vega: salió la expedición. Llegada en 3 h, luego reconocimiento y obra."
+      ],
+      "tech": [],
+      "study": null,
+      "politics": {},
+      "ledger": [],
+      "hour": 15,
+      "missions": [
+        {
+          "kind": "foundation",
+          "stage": "work",
+          "to": 5157,
+          "from": null,
+          "people": 24,
+          "travel": 3,
+          "path": [
+            4957,
+            5157
+          ],
+          "title": "Vega",
+          "start": 15,
+          "due": 39,
+          "cargo": {
+            "food": 12,
+            "wood": 10,
+            "copper": 0
+          },
+          "complete": 39
+        }
+      ],
+      "shipments": [],
+      "routes": []
+    },
+    "39": {
+      "version": 2,
+      "seed": "dirau-115",
+      "tribe": 0,
+      "turn": 2,
+      "camps": [
+        {
+          "id": 5157,
+          "name": "Vega",
+          "population": 24,
+          "capacity": 24,
+          "stock": {
+            "food": 12,
+            "wood": 8,
+            "copper": 0
+          },
+          "shortage": 0,
+          "buildings": [],
+          "construction": null
+        }
+      ],
+      "events": [
+        "Se fundó Vega tras el reconocimiento y la obra.",
+        "Día 2 · sin incidencias",
+        "Vega: reconocimiento terminado. Empieza la obra.",
+        "Vega: llegó la expedición. Empieza el reconocimiento.",
+        "Vega: salió la expedición. Llegada en 3 h, luego reconocimiento y obra."
+      ],
+      "tech": [],
+      "study": null,
+      "politics": {},
+      "ledger": [
+        {
+          "turn": 2,
+          "site": 5157,
+          "good": "food",
+          "delta": 12,
+          "kind": "foundation",
+          "label": "Vega",
+          "peer": null
+        },
+        {
+          "turn": 2,
+          "site": 5157,
+          "good": "wood",
+          "delta": 8,
+          "kind": "foundation",
+          "label": "Vega",
+          "peer": null
+        }
+      ],
+      "hour": 39,
+      "missions": [],
+      "shipments": [],
+      "routes": []
+    }
+  }
+}

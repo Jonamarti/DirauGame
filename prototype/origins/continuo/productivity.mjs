@@ -1,3 +1,4 @@
+import { observeCompletedHour } from './knowledge-campaign.mjs';
 import { careerStep, validateCareers } from './careers.mjs';
 import { resourceHour, validateResources } from './resources.mjs';
 import { freeJobs, reservations } from './jobs.mjs';
@@ -53,11 +54,12 @@ function ratesFor(site, factors, fuel) {
   return rates;
 }
 
-export function workHour(camp, site, hour, describe = false) {
+export function workHour(camp, site, hour, describe = false, observe = false) {
   const { staff, cell, tech, bonus, fed } = site;
   const source = camp.stock.charcoal ? 'charcoal' : 'wood';
   const fuel = Boolean(camp.fueled || camp.stock[source]);
-  const { factors, careers, rows } = careerStep(camp, tech, staff, describe);
+  const observing = observe && camp.knowledgeObservation !== undefined;
+  const { factors, careers, rows } = careerStep(camp, tech, staff, describe || observing);
   const rates = ratesFor(site, factors, fuel);
   const { gains, resources, season, limits } = resourceHour(camp, cell, hour, rates, describe);
   // Charge the workshop once, only when it increases actual output after caps.
@@ -84,6 +86,7 @@ export function workHour(camp, site, hour, describe = false) {
     if (!gains.copper) active.miners = 0;
     next.careers = careerStep(camp, tech, active, false).careers;
   }
+  if (observing) next.knowledgeObservation = observeCompletedHour(camp, site, hour, gains, rows);
   if (camp.retraining) delete next.retraining;
   if (burn) {
     next.stock = { ...camp.stock, [source]: camp.stock[source] - 1 };
@@ -93,7 +96,7 @@ export function workHour(camp, site, hour, describe = false) {
   return next;
 }
 
-export function projectWork(camp, site, hour, hours) {
-  for (let h = hour; h < hour + hours; h++) camp = workHour(camp, site, h);
+export function projectWork(camp, site, hour, hours, observe = false) {
+  for (let h = hour; h < hour + hours; h++) camp = workHour(camp, site, h, false, observe);
   return camp;
 }
