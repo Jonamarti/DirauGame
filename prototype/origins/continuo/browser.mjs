@@ -356,6 +356,9 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     const after=await readState(page);
     assert.equal(after.study,null);
     assert.deepEqual(after.camps[0].knowledgeObservation.state.known,['plantGrowth']);
+    await page.click('#tab-economy');
+    if(!await page.locator('#research-plan').evaluate(el=>el.open))await page.click('#plan-heading');
+    assert.match(await page.innerText('#plan-crop-conditions'),/Primavera 110 %/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
   });
 

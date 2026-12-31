@@ -242,3 +242,9 @@ test('el salto de un ensayo local usa su hora exacta, no el cierre de día',()=>
   h.control('next-milestone').trigger();
   assert.equal(h.current().hour,15);
 });
+
+test('hito de una parcela horaria: el reloj va al vencimiento y no a medianoche',()=>{
+  const h=timebar({...campaign(),hour:11,camps:[{shortage:0,construction:{kind:'field-hour',due:37}}]});
+  h.control('next-milestone').trigger();
+  assert.equal(h.current().hour,37);
+});

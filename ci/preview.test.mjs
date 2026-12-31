@@ -40,7 +40,7 @@ test('static preview packaging after a red outcome preserves the warning and rel
    const {start,elapse,loadCampaign}=await fromPackage('calendar.mjs');
    const {generate}=await fromPackage('terrain.mjs');
    const {planFoundation}=await fromPackage('missions.mjs');
-   const {saveGame,enableShifts,enableKnowledgeObservations,setLabor,startIdeaResearch}=await fromPackage('game.mjs');
+   const {saveGame,enableShifts,enableKnowledgeObservations,setLabor,startIdeaResearch,build,localCropConditions}=await fromPackage('game.mjs');
    await fromPackage('research-ui.mjs');
    const world=generate('dirau-115');
    const opening=planFoundation(start(world.seed,0,2,'50-v1'),world,1681);
@@ -56,6 +56,11 @@ test('static preview packaging after a red outcome preserves the warning and rel
    const completed=elapse(loadCampaign(saveGame(studying),world),world,4);
    assert.deepEqual(completed.camps[0].knowledgeObservation.state.known,['plantGrowth']);
    assert.equal(completed.study,null);
+   assert.ok(localCropConditions(completed,world,1681).cultivable);
+   const construction=build({...completed,tech:['tools','sowing']},world,1681,'field',2);
+   assert.equal(construction.camps[0].construction.kind,'field-hour');
+   const built=elapse(construction,world,construction.camps[0].construction.due-construction.hour);
+   assert.ok(built.camps[0].buildings.includes('field'));
    const maplab=await readFile(join(output,'preview','maplab','index.html'),'utf8');
    assert.match(maplab,/PRUEBAS FALLIDAS/);
    assert.match(maplab,/window\.maplab=/);
@@ -135,5 +140,6 @@ import '../prototype/origins/continuo/productivity.test.mjs';
 import '../prototype/origins/continuo/knowledge-pilot.test.mjs';
 import '../prototype/origins/continuo/knowledge-campaign.test.mjs';
 import '../prototype/origins/continuo/idea-research.test.mjs';
+import '../prototype/origins/continuo/knowledge-effects.test.mjs';
 import '../prototype/origins/continuo/opening-profile.test.mjs';
 import '../prototype/origins/continuo/legacy-foundation.test.mjs';

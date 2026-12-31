@@ -1,4 +1,4 @@
-import {validateIdeaStudy} from './knowledge-campaign.mjs';
+import {validateIdeaStudy,localSoilPreparation} from './knowledge-campaign.mjs';
 import {openingHousing} from './opening-profile.mjs';
 import { taskFactor } from './careers.mjs';
 import { isNeighborCell, neighbors } from './politics.mjs';
@@ -363,6 +363,10 @@ export function expertise(camp,key) {
   return {trained:days >= practiceDays, label:area ? occupations[area] + ' · ' + days + '/' + practiceDays : ''};
 }
 
+export const hourlyFieldLabel=job=>`Obra: ${job.name} · hora ${job.start} · ${job.prepared?'suelo preparado':'método ordinario'} · ${job.baselineHours} h base`;
+const fieldHours=(game,camp,key,days)=>game.pace===2&&key==='field'&&camp?.shift&&camp.knowledgeObservation
+  ? {baselineHours:days*24,hours:Math.ceil(days*24*(localSoilPreparation(camp)?0.9:1)),prepared:localSoilPreparation(camp)} : null;
+
 function buildDays(camp, tech, item, people) {
   const discount = Number(taskFactor(camp, tech, 'builders', people) >= 1.05);
   return Math.max(1, projectDays(item, people) - discount);
@@ -475,13 +479,16 @@ export function developmentOptions(game, world, id, canExpand) {
       const { site, sites } = construction ? sitesFor(game, world, camp, key, canExpand) : {};
       const cell = site?.cell;
       const days = construction ? buildDays(camp, game.tech, item, 1) : studyDays(game, camp, key, 1);
+      const fastDays=construction?buildDays(camp,game.tech,item,2):studyDays(game,camp,key,2);
+      const hourly=construction?fieldHours(game,camp,key,days):null;
+      const fastHourly=construction?fieldHours(game,camp,key,fastDays):null;
       return {
         key, name: item.name, description: item.description,
         requires: typeof item.requires === 'string' ? item.requires : null,
         ...(construction ? {} : { paths: requirementPaths(item), locked: !canStudy(key, game.tech, game.pace) }),
         materials: plannedCost(item), cost: `${plannedCost(item)} · ${construction ? item.turns : days} días`,
         days,
-        fastDays: construction ? buildDays(camp,game.tech,item,2) : studyDays(game, camp, key, 2),
+        fastDays, ...(hourly?{hours:hourly.hours,fastHours:fastHourly.hours,prepared:hourly.prepared}:{}),
         reason: available(game, camp, key, catalog, 1, site),
         ...(construction ? {
           used: countBuilt(camp?.buildings ?? [], key),
@@ -517,12 +524,14 @@ export function build(game, world, id, key, people = 1, canExpand, siteId) {
   const item = BUILDINGS[key];
   const { name, cost } = item;
   const days = buildDays(camp, game.tech, item, people);
-  const construction = { key, name, cellId: site.id, remaining: days, total: days, ...(people > 1 ? { people } : {}) };
+  const hourly=fieldHours(game,camp,key,days);
+  const construction = { key, name, cellId: site.id, ...(people > 1 ? { people } : {}),
+    ...(hourly?{kind:'field-hour',start:game.hour,due:game.hour+hourly.hours,baselineHours:hourly.baselineHours,prepared:hourly.prepared}:{remaining:days,total:days}) };
   const started = { ...spend(camp, cost), construction };
   return {
     ...game,
     camps: game.camps.map((entry) => entry.id === id ? started : entry),
-    events: [`${camp.name} inició la obra de ${name} (${days === 1 ? '1 día' : `${days} días`}).`, ...game.events].slice(0, 24),
+    events: [`${camp.name} inició la obra de ${name} (${hourly?hourly.hours+' h':days === 1 ? '1 día' : `${days} días`}).`, ...game.events].slice(0, 24),
   };
 }
 
@@ -542,15 +551,31 @@ export function research(game, world, id, key, people = 1) {
 
 
 
-function advanceConstruction(camp, events) {
-  if (!camp.construction) return camp;
-  const construction = { ...camp.construction, remaining: camp.construction.remaining - 1 };
-  if (construction.remaining) return { ...camp, construction };
-
-  const buildings = [...camp.buildings, construction.key];
+function completeConstruction(camp) {
+  const construction=camp.construction;
+  const buildings=[...camp.buildings,construction.key];
+  const buildingCells=[...sitesOf(camp),construction.cellId??camp.id];
+  return {...camp,buildings,buildingCells,capacity:campHousing(buildings,camp.baseHousing),construction:null};
+}
+export function completeHourlyField(camp){
+  if(camp.construction?.kind!=='field-hour')return camp;
+  return completeConstruction(camp);
+}
+export function resolveHourlyFields(game){
+  const events=[];
+  const camps=game.camps.map(camp=>{
+    if(camp.construction?.kind!=='field-hour'||camp.construction.due!==game.hour)return camp;
+    events.push(`${camp.name} terminó la obra: ${camp.construction.name}.`);
+    return completeHourlyField(camp);
+  });
+  return events.length?{...game,camps,events:[...events,...game.events].slice(0,24)}:game;
+}
+function advanceConstruction(camp,events) {
+  if(!camp.construction||camp.construction.kind==='field-hour')return camp;
+  const construction={...camp.construction,remaining:camp.construction.remaining-1};
+  if(construction.remaining)return {...camp,construction};
   events.push(`${camp.name} terminó la obra: ${construction.name}.`);
-  const buildingCells = [...sitesOf(camp), construction.cellId ?? camp.id];
-  return { ...camp, buildings, buildingCells, capacity: campHousing(buildings, camp.baseHousing), construction: null };
+  return completeConstruction(camp);
 }
 
 export function advanceDevelopment(game, events) {
@@ -640,9 +665,22 @@ export function restoreDevelopment(saved, camps, world) {
     if (construction !== null) {
       const item = Object.hasOwn(BUILDINGS, construction.key) ? BUILDINGS[construction.key] : null;
       const people = construction.people ?? 1;
-      if (!item || !place(construction.key, construction.cellId)
-        || ![1, 2].includes(people) || construction.name !== item.name || ![projectDays(item, people), buildDays(camp, tech, item, people)].includes(construction.total)
-        || !Number.isInteger(construction.remaining) || construction.remaining < 1 || construction.remaining > construction.total) {
+      const invalid=()=>{throw Error('El guardado contiene una obra no válida.');};
+      if(!item||!place(construction.key,construction.cellId)||![1,2].includes(people)||construction.name!==item.name)invalid();
+      if(construction.kind==='field-hour'){
+        const {start,due,baselineHours,prepared}=construction;
+        if(saved.pace!==2||construction.key!=='field'||!camp.shift||!camp.knowledgeObservation
+          ||!Number.isSafeInteger(start)||start<camp.knowledgeObservation.startedAt||start>saved.hour
+          ||!Number.isSafeInteger(baselineHours)||![24*projectDays(item,people),24*Math.max(1,projectDays(item,people)-1)].includes(baselineHours)
+          ||typeof prepared!=='boolean'||(prepared&&!localSoilPreparation(camp))
+          ||due!==start+Math.ceil(baselineHours*(prepared?0.9:1))||due<=saved.hour)invalid();
+        for(const [good,qty] of Object.entries(item.cost)){
+          const entries=(saved.ledger??[]).filter(e=>e.kind==='build'&&e.site===camp.id&&e.good===good
+            &&e.turn===1+Math.floor(start/24)&&e.label===hourlyFieldLabel(construction));
+          if(entries.length!==1||entries[0].delta!==-qty)invalid();
+        }
+      } else if(construction.kind!==undefined||![projectDays(item,people),buildDays(camp,tech,item,people)].includes(construction.total)
+        ||!Number.isInteger(construction.remaining)||construction.remaining<1||construction.remaining>construction.total) {
         throw new Error('El guardado contiene una obra no válida.');
       }
     }

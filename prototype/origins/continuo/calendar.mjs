@@ -1,3 +1,4 @@
+import {resolveHourlyFields} from './development.mjs';
 import {resolveIdeaResearch} from './knowledge-campaign.mjs';
 import {selectOpeningProfile} from './opening-profile.mjs';
 import { resolveCraft, validateCraft } from './craft.mjs';
@@ -41,7 +42,8 @@ export function elapse(game, world, hours, stopAtClose) {
     let craftDue = Infinity;
     for (const camp of next.camps) if (camp.craft) craftDue = Math.min(craftDue, camp.craft.due);
     const ideaDue=next.study?.kind==='idea'?next.study.due:Infinity;
-    const due = Math.min(end, midnight, craftDue, ideaDue,
+    const fieldDue=Math.min(Infinity,...next.camps.map(c=>c.construction?.kind==='field-hour'?c.construction.due:Infinity));
+    const due = Math.min(end, midnight, craftDue, ideaDue,fieldDue,
       ...next.missions.concat(next.shipments, next.returns ?? []).map(m => m.due));
     const delta = due - agenda.now;
     schedule(agenda,delta,0,'boundary');
@@ -50,6 +52,7 @@ export function elapse(game, world, hours, stopAtClose) {
       next = beforeEvents;
       if (due === midnight) next = advanceTurn(next, world);
       if (due === ideaDue) next = resolveIdeaResearch(next);
+      if (due === fieldDue) next = resolveHourlyFields(next);
       if (craftDue === due) next = resolveCraft(next);
       if (next.shipments.some(s => s.due === due) || next.returns?.some(s => s.due === due)) next = resolveShipments(next, world);
       if (next.missions.some(m => m.due === due)) next = resolveMissions(next, world);

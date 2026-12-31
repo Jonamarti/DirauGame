@@ -12,12 +12,12 @@ const hasShortage = (game) => game.camps.some(({ shortage }) => shortage > 0);
 function nextMilestone(game) {
   const study = game?.study?.kind==='idea' ? Infinity : game?.study?.remaining ?? Infinity;
   const construction = (game?.camps ?? []).reduce(
-    (earliest, camp) => Math.min(earliest, camp.construction?.remaining ?? Infinity),
+    (earliest, camp) => Math.min(earliest, camp.construction?.kind==='field-hour'?Infinity:camp.construction?.remaining ?? Infinity),
     Infinity,
   );
   const turns = Math.min(study, construction);
   const due = Math.min(...(game.missions ?? []).concat(game.shipments ?? [], game.returns ?? []).map(m => m.due),
-    ...game.camps.map(camp => camp.craft?.due ?? Infinity), game.study?.kind==='idea'?game.study.due:Infinity);
+    ...game.camps.map(camp => camp.craft?.due ?? Infinity), ...game.camps.map(c=>c.construction?.kind==='field-hour'?c.construction.due:Infinity), game.study?.kind==='idea'?game.study.due:Infinity);
   if (Number.isFinite(due) && due <= now(game) + turns * 24 - now(game)%24) {
     return {hours:due-now(game), label:'▷|', hint:'Avanzar al siguiente evento'};
   }

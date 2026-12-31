@@ -1,6 +1,6 @@
 import {validateOpeningProfile} from './opening-profile.mjs';
 import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
-export { enableKnowledgeObservations, startIdeaResearch, ideaResearchOptions } from './knowledge-campaign.mjs';
+export { enableKnowledgeObservations, startIdeaResearch, ideaResearchOptions, localCropConditions } from './knowledge-campaign.mjs';
 import { workplace, projectWork, workHour, validateWork } from './productivity.mjs';
 import { taskFactor } from './careers.mjs';
 import { settle, validateShift } from './shifts.mjs';
@@ -11,7 +11,7 @@ import {validatePlan, previewPlan} from './research-plan.mjs';
 import {adultPopulation, workOccupants, validateDemography, ageTravelers} from './demography.mjs';
 import { accessEffort } from './territory.mjs';
 import {
-  INITIAL_POPULATION, availableWorkers, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment,
+  INITIAL_POPULATION, availableWorkers, urbanOwner, advanceDevelopment, campFoodNeed, productionBonuses, restoreDevelopment, completeHourlyField, hourlyFieldLabel,
   build as startBuilding, research as startResearch,
 } from './development.mjs';
 import { advancePolitics, isNeighborCell, restorePolitics } from './politics.mjs';
@@ -159,17 +159,23 @@ function recoverOre(game, camp, goods) {
   return {...goods, ore: Math.floor(goods.copper / 2), tinOre: Math.floor(goods.copper / 4)};
 }
 
-// The forecast must release a short experimental team at its actual
-// deadline, without running research or discovery in the projected copy.
+// Split only experimental hourly deadlines. The projected copy changes
+// staffing and infrastructure but never observes, pays or records knowledge.
 function forecastWork(game,world,camp,hour,hours,plan=camp.labor){
-  const study=game.study?.kind==='idea'&&game.study.campId===camp.id?game.study:null;
-  if(!study||study.due>=hour+hours)return projectWork(camp,context(game,world,camp,plan),hour,hours);
   const end=hour+hours;
-  if(study.due>hour){
-    camp=projectWork(camp,context(game,world,camp,plan),hour,study.due-hour);
-    hour=study.due;
+  let localGame=game;
+  const study=game.study?.kind==='idea'&&game.study.campId===camp.id?game.study:null;
+  if(study&&study.due<=hour)localGame={...localGame,study:null};
+  while(hour<end){
+    const field=camp.construction?.kind==='field-hour'?camp.construction:null;
+    if(field&&field.due<=hour){camp=completeHourlyField(camp);continue;}
+    const boundary=Math.min(end,localGame.study===study&&study?study.due:Infinity,field?.due??Infinity);
+    camp=projectWork(camp,context(localGame,world,camp,plan),hour,boundary-hour);
+    hour=boundary;
+    if(study?.due===hour)localGame={...localGame,study:null};
+    if(field?.due===hour)camp=completeHourlyField(camp);
   }
-  return projectWork(camp,context({...game,study:null},world,camp,plan),hour,end-hour);
+  return camp;
 }
 
 export function campProduction(game, world, camp, plan = camp.labor) {
@@ -185,6 +191,7 @@ export function foodSchedule(game, world, camp, days) {
   const dailyFood = Math.floor(productionRates(game, world, camp).food);
   if (!camp.shift && !camp.shiftsPending) return Array(days).fill(dailyFood);
   const site = context(game, world, camp);
+  const hourly=game.study?.kind==='idea'&&game.study.campId===camp.id||camp.construction?.kind==='field-hour';
   let hour = game.hour;
   return Array.from({ length: days }, () => {
     const hours = 24 - hour % 24;
@@ -193,7 +200,7 @@ export function foodSchedule(game, world, camp, days) {
       camp = { ...camp, shift: emptyShift() };
       return dailyFood;
     }
-    camp = game.study?.kind==='idea'&&game.study.campId===camp.id
+    camp = hourly
       ? forecastWork(game,world,camp,hour,hours) : projectWork(camp, site, hour, hours);
     const { goods, remainder } = settle(camp.shift);
     hour += hours;
@@ -268,7 +275,7 @@ export function foundCamp(game, world, id, label = '') {
 export function build(game, world, id, key, people, siteId) {
   const next = startBuilding(game, world, id, key, people, undefined, siteId);
   const project = next.camps.find((camp) => camp.id === id).construction;
-  return recordChanges(game, next, `Obra: ${project.name}`, 'build');
+  return recordChanges(game, next, project.kind==='field-hour'? hourlyFieldLabel(project) : `Obra: ${project.name}`, 'build');
 }
 
 export function research(game, world, id, key, people) {

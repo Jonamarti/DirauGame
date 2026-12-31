@@ -89,7 +89,7 @@ test('la preparación del suelo necesita el campo terminado y el saber vegetal l
   // Prepared old-catalog prefix; then an actual build command and production.
   g={...g,tech:['tools','sowing']};
   g=build(g,world,forest,'field',2);
-  g=elapse(g,world,24*local(g).construction.remaining);
+  g=elapse(g,world,local(g).construction.due-g.hour);
   assert.ok(local(g).buildings.includes('field'));
   g=elapse(g,world,24);
   assert.ok(journal(g).ideas.includes('soilPreparation'));

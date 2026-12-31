@@ -174,3 +174,28 @@ individuales. Son costes y umbrales de piloto, no calibración histórica.
   y rechazo de un expediente sin cargo. Se prueba el artefacto
   empaquetado mediante importación y ejecución real del ensayo.
   El flujo visual Chromium queda pendiente.
+
+## Primeras aplicaciones causales (#233/D)
+
+- **Crecimiento vegetal**: el saber local abre un informe de condiciones
+  agrícolas. Se obtiene del potencial de alimento y del mismo calendario
+  estacional que usa el motor (100 % invierno, 110 % primavera, 85 %
+  verano, 105 % otoño). Es información de planificación, no alimento
+  adicional ni una bonificación.
+- **Preparación del terreno**: una localidad que domina el saber, ha
+  construido un campo y emplea a sus constructores puede implantar otra
+  parcela en el 90 % del plazo ordinario, redondeando hacia arriba a horas
+  completas. Se paga la obra normal (6 madera y 4 alimento), reserva
+  suelo y personal y sólo se añade físicamente la parcela cuando termina.
+  No se modifica la cosecha de campos existentes ni se aplica en otras
+  localidades u otras clases de obra.
+- Las nuevas parcelas del piloto, con o sin preparación, usan la agenda
+  horaria, de modo que la comparación parte de un plazo idéntico y no
+  de la ventaja accidental de empezar una obra diaria antes de medianoche.
+  El resto de obras y los guardados anteriores conservan su modelo
+  de cierre diario. El recibo de materiales registra método, hora y base;
+  recarga valida ese recibo y no cobra dos veces. El pronóstico contempla
+  la hora de instalación, sin producir sobre un campo futuro.
+- El descuento 10 % es una hipótesis de balance, no una equivalencia
+  histórica. Sigue sin haber difusión interlocal ni adopción de las demás
+  capacidades del catálogo. La aplicación no duplica el viejo grafo.

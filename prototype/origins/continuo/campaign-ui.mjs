@@ -80,7 +80,7 @@ export function mountDevelopment(root, dispatch) {
 
   function optionCards(id, camp, options, completedKeys) {
     const { verb } = panels[id];
-    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, reason, used, limitReason, sites }) => {
+    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, hours, fastHours, prepared, reason, used, limitReason, sites }) => {
       const completed = id === 'science' && completedKeys.includes(key);
       const activeConstruction = id === 'construction' && camp.construction?.key === key;
       const inactiveAction = completed || activeConstruction;
@@ -104,7 +104,7 @@ export function mountDevelopment(root, dispatch) {
             </label>`}
             ${site && !camp.construction ? `<p>${site.expands ? 'Ampliar a' : 'Construir en'} <button type="button" class="parcel-link" data-district="${site.id}">${escape(site.coordinates)}</button> · ${escape(name)} en esa celda · ${site.used} de ${site.limit}.</p>` : ''}
             <p>${escape(limitReason)}</p>` : ''}
-          ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${duration(sections[id].people === 2 ? fastDays : days)}</p>`}
+          ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${hours!==undefined?(sections[id].people===2?fastHours:hours)+' h':duration(sections[id].people === 2 ? fastDays : days)}${prepared?' · Preparación del terreno aplicada':''}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
         ${inactiveAction ? '' : `<button class="quiet" type="button" data-development-action="${id}"
@@ -124,12 +124,15 @@ export function mountDevelopment(root, dispatch) {
     const construction = camp.construction;
     if (construction) selectedSites.delete(construction.key);
     const workCell = world.cells[construction?.cellId ?? camp.id];
-    const elapsed = construction ? construction.total - construction.remaining : 0;
+    const hourly=construction?.kind==='field-hour';
+    const totalTime=hourly?construction.due-construction.start:construction?.total;
+    const remaining=hourly?construction.due-game.hour:construction?.remaining;
+    const elapsed=construction?totalTime-remaining:0;
     const inProgress = construction ? `
       <div class="notice development-state" data-construction-progress>
         <strong>En obra · ${escape(construction.name)} en (${workCell.x + 1}, ${workCell.y + 1})</strong>
-        <div>${remainingTime(construction.remaining)} · ${elapsed} de ${construction.total} días completados · ${teamSize(construction.people ?? 1)}</div>
-        <progress value="${elapsed}" max="${construction.total}" aria-label="Progreso de obra"></progress>
+        <div>${hourly?remaining+' h restantes':remainingTime(remaining)} · ${elapsed} de ${totalTime} ${hourly?'horas':'días'} completados · ${teamSize(construction.people ?? 1)}</div>
+        <progress value="${elapsed}" max="${totalTime}" aria-label="Progreso de obra"></progress>
       </div>` : '';
     const {parcels,total} = urbanFootprint(game,world,camp);
     const plots = parcels.map(({id,used,capacity,reserved}) => {

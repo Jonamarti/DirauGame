@@ -3,6 +3,7 @@
 import {ATLAS_PILOT,createKnowledgeLaboratory, observeWork, restoreKnowledge,researchStatus,studyKnowledge} from './knowledge-pilot.mjs';
 import {adultPopulation,workOccupants,campFoodNeed} from './demography.mjs';
 import {recordChanges} from './ledger.mjs';
+import {seasonalFoodConditions} from './resources.mjs';
 
 const allowedIdeas = new Set(['plantGrowth','soilPreparation']);
 const rank = ['generalista','aprendiz','especialista','maestro','encargado','oficial'];
@@ -135,4 +136,16 @@ export function resolveIdeaResearch(game){
   if(!completed)throw Error('Ensayo incompleto.');
   return {...game,study:null,camps:game.camps.map(c=>c===camp?{...c,knowledgeObservation:{...j,state}}:c),
     events:[`${camp.name} · Conocimiento local adquirido: ${study.name}.`,...game.events].slice(0,24)};
+}
+
+// Information is the first capability; no extra food is minted by knowing it.
+export function localCropConditions(game,world,id){
+  const camp=game.camps.find(c=>c.id===id);
+  if(!camp?.knowledgeObservation?.state.known.includes('plantGrowth'))return null;
+  const cell=world.cells[id];
+  return {foodPotential:cell.food,cultivable:cell.food>=40,...seasonalFoodConditions(game.hour)};
+}
+export function localSoilPreparation(camp){
+  return Boolean(camp?.shift&&camp.buildings.includes('field')
+    &&camp.knowledgeObservation?.state.known.includes('soilPreparation'));
 }

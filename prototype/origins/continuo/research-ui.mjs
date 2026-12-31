@@ -1,4 +1,4 @@
-import {setResearchPlan,enableKnowledgeObservations,startIdeaResearch,ideaResearchOptions} from './game.mjs';
+import {setResearchPlan,enableKnowledgeObservations,startIdeaResearch,ideaResearchOptions,localCropConditions} from './game.mjs';
 import {ATLAS_PILOT,visibleIdeas} from './knowledge-pilot.mjs';
 import {sectorsFor,previewPlan} from './research-plan.mjs';
 
@@ -22,6 +22,7 @@ export function mountResearchPlan(root,apply) {
     <div id="plan-idea-projects" hidden>
       <label>Equipo de ensayo<select id="plan-idea-people"><option value="1">1 adulto</option><option value="2">2 adultos</option></select></label>
       <div id="plan-idea-list"></div>
+      <p id="plan-crop-conditions" hidden></p>
     </div></div>`;
   const el = key=>root.querySelector('#plan-'+key);
   let sectors;
@@ -41,6 +42,12 @@ export function mountResearchPlan(root,apply) {
       ? (visibleIdeas(journal.state).map(k=>ATLAS_PILOT[k].name).join(' · ') || 'Aún no hay ideas descubiertas.')
       : camp?.shift ? 'La observación aún no está activada.' : 'Activa primero las jornadas por horas.';
     el('idea-projects').hidden = !journal;
+    const conditions=localCropConditions(game,world,plan.campId);
+    el('crop-conditions').hidden=!conditions;
+    el('crop-conditions').textContent=conditions
+      ? 'Observación agrícola local · Suelo '+conditions.foodPotential+'/100 · '+(conditions.cultivable?'apto para cultivar':'insuficiente para parcela')
+        +' · '+conditions.current.name+' '+conditions.current.percent+' % · '+conditions.seasons.map(s=>s.name+' '+s.percent+' %').join(' · ')
+      : '';
     const people=Number(el('idea-people').value);
     const doc=root.ownerDocument;
     el('idea-list').replaceChildren(...ideaResearchOptions(game,world,plan.campId,people).map(option=>{
