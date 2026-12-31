@@ -1,6 +1,9 @@
+import {emptySources,validateSources,settleSources,sourceReceiptLabel} from './source-receipts.mjs';
 import {validateCropParcel} from './crop-cycle.mjs';
+import {validateWildSite} from './wild-food.mjs';
+export {selectWildSource} from './wild-food.mjs';
 export {enableCropParcel,sowCropParcel} from './crop-cycle.mjs';
-import {validateLabProfile,CROP_PROFILE} from './lab-profile.mjs';
+import {validateLabProfile,isCropProfile,WILD_PROFILE} from './lab-profile.mjs';
 import {validateOpeningProfile} from './opening-profile.mjs';
 import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
 export { enableKnowledgeObservations, startIdeaResearch, ideaResearchOptions, localCropConditions } from './knowledge-campaign.mjs';
@@ -107,10 +110,12 @@ function productionRates(game, world, camp, plan = camp.labor) {
   const available = availableWorkers(game, camp);
   const need = campFoodNeed(camp);
   const fed = need === 0 ? 0 : Math.max(0, need - camp.shortage) / need;
-  const cropMode=game.labProfile===CROP_PROFILE;
+  const cropMode=isCropProfile(game.labProfile);
+  const wildMode=game.labProfile===WILD_PROFILE;
   if (plan && plan.mode !== 'balanced') {
     const jobs=freeJobs(game,camp,plan);
     if(cropMode)jobs.farmers=0;
+    if(wildMode)jobs.gatherers=0;
     return laborRates({
       food: base.food, wood: base.wood + bonus.wood,
       copper: (campCell.copper * 0.055 + bonus.copper) * fed,
@@ -119,7 +124,7 @@ function productionRates(game, world, camp, plan = camp.labor) {
   // Generalists rotate within the day, retaining the original campaign yields.
   const workers = available / INITIAL_POPULATION;
   return {
-    food: cropMode?base.food*available/48:(base.food + bonus.food) * workers,
+    food: wildMode?0:cropMode?base.food*available/48:(base.food + bonus.food) * workers,
     wood: (base.wood + bonus.wood) * workers,
     copper: (campCell.copper * 0.055 + bonus.copper) * workers * fed,
   };
@@ -131,7 +136,7 @@ export function enableShifts(game, id) {
   const site = game.camps.find(c => c.id === id);
   if (!site || !Number.isSafeInteger(game.hour)) throw Error('Se requiere una localidad con reloj.');
   if (site.shift || site.shiftsPending) throw Error('Jornadas ya activadas.');
-  const change = game.hour % 24 ? { shiftsPending: true } : { shift: emptyShift() };
+  const change = game.hour % 24 ? { shiftsPending: true } : { shift: emptyShift(), ...(game.labProfile===WILD_PROFILE?{wildShift:emptySources()}:{}) };
   return { ...game, camps: game.camps.map(c => c === site ? { ...c, ...change } : c) };
 }
 
@@ -207,7 +212,7 @@ export function foodSchedule(game, world, camp, days) {
     const hours = 24 - hour % 24;
     if (!camp.shift) {
       hour += hours;
-      camp = { ...camp, shift: emptyShift() };
+      camp = { ...camp, shift: emptyShift(), ...(game.labProfile===WILD_PROFILE?{wildShift:emptySources()}:{}) };
       return dailyFood;
     }
     const foodBefore=camp.stock.food;
@@ -215,7 +220,7 @@ export function foodSchedule(game, world, camp, days) {
       ? forecastWork(game,world,camp,hour,hours) : projectWork(camp, site, hour, hours);
     const { goods, remainder } = settle(camp.shift);
     hour += hours;
-    camp = { ...camp, shift: remainder, stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };
+    camp = { ...camp, shift: remainder, ...(game.labProfile===WILD_PROFILE?{wildShift:settleSources(camp.wildShift,camp.shift.food).remainder}:{}), stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };
     return goods.food+camp.stock.food-foodBefore;
   });
 }
@@ -509,21 +514,26 @@ export function advanceTurn(game, world) {
     addMovement(entries, game.turn, site, good, delta, kind, label, peer);
   const camps = game.camps.map((camp) => {
     const closedShift = camp.shift && settle(camp.shift);
+    const sourceClose=game.labProfile===WILD_PROFILE&&camp.shift?settleSources(camp.wildShift,camp.shift.food):null;
     const yieldThisTurn = closedShift ? recoverOre(game, camp, closedShift.goods) : campProduction(game, world, camp);
     const foodNeed = campFoodNeed(camp);
     const stock = { ...camp.stock };
     for (const [good, quantity] of Object.entries(yieldThisTurn)) {
       stock[good] = (stock[good] ?? 0) + quantity;
-      movement(camp.id, good, quantity, 'production', 'Producción local');
+      if(good==='food'&&sourceClose){
+        for(const receipt of sourceClose.receipts)movement(camp.id,'food',receipt.quantity,'production',sourceReceiptLabel(receipt));
+      }else movement(camp.id, good, quantity, 'production', 'Producción local');
     }
     const shortage = Math.max(0, foodNeed - stock.food);
     movement(camp.id, 'food', -(foodNeed - shortage), 'consumption', 'Raciones consumidas');
     stock.food = Math.max(0, stock.food - foodNeed);
     const updated = { ...camp, stock, shortage };
     if (closedShift) updated.shift = closedShift.remainder;
+    if(sourceClose)updated.wildShift=sourceClose.remainder;
     if (camp.shiftsPending) {
       delete updated.shiftsPending;
       updated.shift = emptyShift();
+      if(game.labProfile===WILD_PROFILE)updated.wildShift=emptySources();
     }
     return updated;
   });
@@ -616,6 +626,9 @@ export function restoreGame(snapshot, world) {
     validateDemography(camp);
     validateWork(camp, world.cells[camp.id], saved.hour);
     validateCropParcel(camp,saved);
+    validateWildSite(camp,saved,world.cells[camp.id]);
+    if(saved.labProfile===WILD_PROFILE&&camp.shift)validateSources(camp.wildShift,camp.shift.food);
+    else if(camp.wildShift!==undefined)throw Error('Acumulador silvestre fuera del laboratorio o sin jornadas');
     validateKnowledgeObservations(camp, saved);
     if (camp.shift !== undefined || camp.shiftsPending !== undefined) {
       if (!validNatural(saved.hour) || (camp.shiftsPending !== undefined &&

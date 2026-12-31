@@ -76,28 +76,28 @@ export function restoreCropTrial(raw,{siteId,parcelId,hour}){
 // The first native pilot owns one completed field in the locality's own cell.
 // Two seeds are an explicit one-time experimental opening kit, not food,
 // and cannot be granted by re-enabling a harvested or failed plot.
-import {CROP_PROFILE} from './lab-profile.mjs';
+import {isCropProfile} from './lab-profile.mjs';
 function fieldAt(camp,index) {
  return Number.isSafeInteger(index)&&index>=0&&camp.buildings[index]==='field'&&
    (camp.buildingCells?.[index]??camp.id)===camp.id;
 }
 export function enableCropParcel(game,id,index){
  const camp=game.camps.find(c=>c.id===id);
- if(game.labProfile!==CROP_PROFILE||!camp?.shift||camp.cropTrial!==undefined||!fieldAt(camp,index))
+ if(!isCropProfile(game.labProfile)||!camp?.shift||camp.cropTrial!==undefined||!fieldAt(camp,index))
   throw Error('Se requiere una parcela terminada en el laboratorio de cultivo.');
  const cropTrial=createCropTrial({siteId:id,parcelId:index,hour:game.hour,seeds:2});
  return {...game,camps:game.camps.map(c=>c===camp?{...c,cropTrial}:c)};
 }
 export function sowCropParcel(game,id){
  const camp=game.camps.find(c=>c.id===id);
- if(game.labProfile!==CROP_PROFILE||!camp?.cropTrial||!fieldAt(camp,camp.cropTrial.parcelId))
+ if(!isCropProfile(game.labProfile)||!camp?.cropTrial||!fieldAt(camp,camp.cropTrial.parcelId))
   throw Error('Prepara primero una parcela del laboratorio.');
  const cropTrial=beginSowing(camp.cropTrial,game.hour);
  return {...game,camps:game.camps.map(c=>c===camp?{...c,cropTrial}:c)};
 }
 export function validateCropParcel(camp,game){
  if(camp.cropTrial===undefined)return;
- if(game.labProfile!==CROP_PROFILE||!camp.shift||!fieldAt(camp,camp.cropTrial?.parcelId))
+ if(!isCropProfile(game.labProfile)||!camp.shift||!fieldAt(camp,camp.cropTrial?.parcelId))
   throw Error('Cultivo experimental fuera de su parcela o perfil.');
  const t=restoreCropTrial(camp.cropTrial,{siteId:camp.id,parcelId:camp.cropTrial.parcelId,hour:game.hour});
  if(t.seeds>2||t.harvestedSeeds%2!==0||

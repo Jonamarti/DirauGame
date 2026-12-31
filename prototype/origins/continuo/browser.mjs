@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { buildPreview } from '../../../ci/preview.mjs'
 import { dateLabel } from './civil.mjs'
-import {CROP_PROFILE,selectLabProfile,labSaveKey} from './lab-profile.mjs'
+import {CROP_PROFILE,WILD_PROFILE,selectLabProfile,labSaveKey} from './lab-profile.mjs'
 import { SAVE_KEY } from './game.mjs'
 import { visibility } from './visibility.mjs'
 import { territory } from './territory.mjs'
@@ -761,6 +761,30 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
     await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
     assert.deepEqual(await readState(page,key),planted);
+  });
+
+  await t.test('laboratorio silvestre: fuente seleccionada, hábitat y guardados separados',async t=>{
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const id=1681;
+    let seed=selectLabProfile(start(atlas.seed,0,2,'50-v1'),WILD_PROFILE);
+    seed=found(seed,id);seed=enableShifts(seed,id);
+    if(seed.camps[0].shiftsPending)seed=elapse(seed,atlas,24-seed.hour%24);
+    const key=labSaveKey(SAVE_KEY,WILD_PROFILE),bytes=saveGame(seed);
+    const page=await context.newPage();
+    await page.addInitScript(({key,bytes})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,bytes);},{key,bytes});
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html?lab=wild-01`);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.match(await page.innerText('#lab-mode'),/Fuentes silvestres/);
+    await page.getByRole('tab',{name:'Economía'}).click();
+    assert.equal(await page.locator('[data-wild-source="fish"]').isDisabled(),true);
+    await page.locator('[data-wild-source="game"]').click();
+    const chosen=await readState(page,key);
+    assert.equal(chosen.camps[0].wildSource,'game');
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),labSaveKey(SAVE_KEY,CROP_PROFILE)),null);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
+    await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.deepEqual(await readState(page,key),chosen);
   });
 
 

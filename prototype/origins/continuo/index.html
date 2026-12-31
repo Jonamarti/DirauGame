@@ -20,7 +20,7 @@
   </header>
   <main>
     <p id="lab-mode" class="notice" role="status" hidden></p>
-    <details class="panel"><summary>Laboratorio · comparar variantes</summary><p>Mismo motor, semilla y órdenes; sólo cambia la mejora máxima de preparación del terreno. Cada variante conserva una partida independiente.</p><p><a href="./index.html">Campaña normal</a> · <a href="?lab=soil-00">Control 0 %</a> · <a href="?lab=soil-05">5 %</a> · <a href="?lab=soil-10">10 %</a> · <a href="?lab=soil-20">20 %</a></p><p><a href="?lab=crop-01">Cultivo experimental</a> · Una parcela y ciclo estacional independiente.</p></details>
+    <details class="panel"><summary>Laboratorio · comparar variantes</summary><p>Mismo motor, semilla y órdenes; sólo cambia la mejora máxima de preparación del terreno. Cada variante conserva una partida independiente.</p><p><a href="./index.html">Campaña normal</a> · <a href="?lab=soil-00">Control 0 %</a> · <a href="?lab=soil-05">5 %</a> · <a href="?lab=soil-10">10 %</a> · <a href="?lab=soil-20">20 %</a></p><p><a href="?lab=crop-01">Cultivo experimental</a> · Una parcela y ciclo estacional independiente. · <a href="?lab=wild-01">Fuentes silvestres</a> · Mismo cultivo, reservas de frutos, fauna y pesca separadas.</p></details>
     <div id="clock" role="group" aria-label="Tiempo de juego"></div>
     <nav id="tabs" role="tablist" aria-label="Campaña">
       <button role="tab" aria-controls="territory">Mapa</button>
@@ -114,6 +114,7 @@
       <details class="panel" id="research-plan" hidden></details>
       <div id="balances"></div>
       <section id="crop-panel" class="panel" hidden><header class="section-head"><h2>Cultivo experimental</h2></header><div class="panel-content"><p>Prototipo de una parcela por localidad. Los agricultores no producen alimento instantáneo; activa las jornadas por horas para sembrar. La recolección de plantas silvestres sigue disponible; valores provisionales.</p><ul id="crop-camps" class="list"></ul></div></section>
+      <section id="wild-panel" class="panel" hidden><header class="section-head"><h2>Fuentes silvestres experimentales</h2></header><div class="panel-content"><p>Elige una fuente por localidad. Sólo los recolectores disponibles trabajan esa fuente. Las reservas se regeneran según estación y bioma; sin fauna o peces disponibles no hay producción. Valores provisionales.</p><ul id="wild-camps" class="list"></ul></div></section>
       <section class="panel settlement-panel" aria-labelledby="camps-title">
         <header class="section-head">
           <div><h2 id="camps-title">Campamentos</h2></div>
