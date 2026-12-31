@@ -21,15 +21,15 @@ export function enableKnowledgeObservations(game,id) {
 // One completed integer simulation hour is the canonical boundary. Do not
 // observe on caller intervals or on planning projections. No fractional
 // bucket is needed because the native worker already consumes whole hours.
-export function observeCompletedHour(camp,site,hour,gains,rows) {
+export function observeCompletedHour(camp,site,hour,gains,rows,operations) {
   const journal=camp.knowledgeObservation;
   if(journal.nextHour !== hour)throw Error('Hora de observación discontinua.');
   let state=journal.state;
-  const observe=(role,context)=>{
+  const observe=(role,context,limit=Infinity)=>{
     const row=rows.find(r=>r.key===role);
     if(!row?.people)return;
     const expertise=Math.min(3,Math.max(0,rank.indexOf(row.rank)));
-    state=observeWork(state,{sequence:state.sequence+1,role,personHours:row.people,expertise,context}).state;
+    state=observeWork(state,{sequence:state.sequence+1,role,personHours:Math.min(row.people,limit),expertise,context}).state;
   };
   if(gains.food>0){
     // Native food is an aggregate. The exact forest opportunity and a
@@ -37,13 +37,14 @@ export function observeCompletedHour(camp,site,hour,gains,rows) {
     // no fabricated seed, stone, ember or other inventory token.
     if(site.cell.opportunity==='Madera y frutos silvestres')observe('gatherers',['wildPlants']);
     // A completed field and actual food yield are evidence of soil work.
-    if(camp.buildings.includes('field'))observe('farmers',['soil']);
+    if(!operations&&camp.buildings.includes('field'))observe('farmers',['soil']);
   }
+  if(operations?.soilPersonHours>0)observe('farmers',['soil'],operations.soilPersonHours);
   // This is an aggregate local diffusion pilot, not individual mastery. Only
   // the actual staffed agricultural hour after acquisition contributes.
   let adoption=journal.adoption;
-  if(journal.version===2&&adoption&&hour>=adoption.knownAt&&gains.food>0&&camp.buildings.includes('field')) {
-    const people=rows.find(r=>r.key==='farmers')?.people??0;
+  if(journal.version===2&&adoption&&hour>=adoption.knownAt&&(operations?operations.soilPersonHours>0:gains.food>0)&&camp.buildings.includes('field')) {
+    const people=operations?operations.soilPersonHours:rows.find(r=>r.key==='farmers')?.people??0;
     if(people>0&&adoption.progress<adoption.target)adoption={...adoption,
       progress:Math.min(adoption.target,adoption.progress+people),lastHour:hour};
   }

@@ -1,4 +1,4 @@
-import {LAB_PROFILES, selectLabProfile, labSaveKey, assertLabMatch} from './lab-profile.mjs';
+import {CROP_PROFILE, LAB_PROFILES, selectLabProfile, labSaveKey, assertLabMatch} from './lab-profile.mjs';
 import {ATLAS_PILOT} from './knowledge-pilot.mjs';
 import {OPENING_50,selectOpeningProfile} from './opening-profile.mjs';
 import { startCraft, cancelCraft } from './craft.mjs';
@@ -7,7 +7,8 @@ import {mountPopulation, rateLabel} from './population-ui.mjs';
 import {mountResearchPlan} from './research-ui.mjs';
 import {eraName, technologies} from './development.mjs';
 import {start, elapse, loadCampaign} from './calendar.mjs';
-import {dateLabel} from './civil.mjs';
+import {dateLabel,civil} from './civil.mjs';
+import {CROP_SPEC} from './crop-cycle.mjs';
 import {visibility, tribalOrigin, observedNeighbors, minScoutRadius, maxScoutRadius, defaultScoutRadius} from './visibility.mjs';
 import {foundationHours, initialPopulation, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote, orderCharge, retreatRaid} from './missions.mjs';
 import {mountEconomy} from './economy-ui.mjs';
@@ -21,7 +22,7 @@ import { urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
   TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY as BASE_SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
-  campFoodNeed, campProduction, enableShifts, shipmentQuote, saveGame,
+  campFoodNeed, campProduction, enableShifts, enableCropParcel, sowCropParcel, shipmentQuote, saveGame,
 } from './game.mjs';
 
 const element = (id) => document.getElementById(id);
@@ -47,7 +48,7 @@ const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
 const labId = new URLSearchParams(location.search).get('lab') ?? undefined;
 const SAVE_KEY = labSaveKey(BASE_SAVE_KEY,labId);
 function newGame(seed,tribe){const base=start(seed,tribe,2,OPENING_50);return labId===undefined?base:selectLabProfile(base,labId);}
-if(labId!==undefined){const p=LAB_PROFILES.find(p=>p.id===labId);element('lab-mode').hidden=false;element('lab-mode').textContent=`LABORATORIO · Preparación del terreno: hasta ${p.percent} % menos tiempo · guardado independiente`;}
+if(labId!==undefined){const p=LAB_PROFILES.find(p=>p.id===labId);element('lab-mode').hidden=false;element('lab-mode').textContent=labId===CROP_PROFILE?'LABORATORIO · Cultivo y cosecha experimental · guardado independiente':`LABORATORIO · Preparación del terreno: hasta ${p.percent} % menos tiempo · guardado independiente`;}
 let game = newGame(DEFAULT_SEED,0);
 let world;
 let selectedId;
@@ -549,7 +550,31 @@ function renderEvents() {
     : '<p class="empty">Aquí se anotan las fundaciones, los envíos y las faltas de alimento.</p>';
 }
 
+function renderCrop(){
+  const panel=element('crop-panel');panel.hidden=labId!==CROP_PROFILE;
+  if(panel.hidden)return;
+  const phases={empty:'Sin sembrar',sowing:'Sembrando',growing:'Creciendo',ripe:'Maduro',harvesting:'Cosechando',harvested:'Cosechado',lost:'Perdido'};
+  element('crop-camps').innerHTML=game.camps.map(camp=>{
+    const f=camp.buildings.findIndex((key,i)=>key==='field'&&(camp.buildingCells?.[i]??camp.id)===camp.id);
+    const t=camp.cropTrial;
+    const title=`<strong>${escape(camp.name)}</strong>`;
+    if(!camp.shift)return `<li>${title}<p>Activa las jornadas por horas para sembrar; los agricultores no producen alimento instantáneo.</p></li>`;
+    if(!t)return `<li>${title}<p>${f<0?'Construye primero un campo en la celda de la localidad.':'Una parcela terminada; kit experimental de dos semillas.'}</p><button type="button" class="quiet" data-crop-enable="${camp.id}" data-plot="${f}" ${f<0?'disabled':''}>Preparar parcela experimental</button></li>`;
+    const month=civil(game.hour).month;
+    const canSow=['empty','harvested','lost'].includes(t.phase)&&t.seeds>=CROP_SPEC.seedCost&&month>=3&&month<=5;
+    return `<li>${title}<p>${phases[t.phase]} · Semillas: ${t.seeds} · Cosecha acumulada: ${t.harvestedFood}</p>
+      <p>Siembra ${t.sow}/${CROP_SPEC.sowWork} h-persona · Crecimiento ${Math.floor(100*t.growth/CROP_SPEC.maturity)} % · Cuidados ${t.care}/${CROP_SPEC.careTarget} · Recolección ${t.harvest}/${CROP_SPEC.harvestWork}</p>
+      <button type="button" class="quiet" data-crop-sow="${camp.id}" ${canSow?'':'disabled'}>Sembrar 2 semillas</button><p>Siembra marzo–mayo; recolección julio–octubre. Asigna agricultores para trabajar la parcela.</p></li>`;
+  }).join('')||'<li>Funda una localidad para comenzar.</li>';
+}
+element('crop-panel').addEventListener('click',event=>{
+  const enable=event.target.closest('[data-crop-enable]'),sow=event.target.closest('[data-crop-sow]');
+  if(enable&&!enable.disabled)apply(()=>enableCropParcel(game,Number(enable.dataset.cropEnable),Number(enable.dataset.plot)),'Parcela experimental preparada.');
+  if(sow&&!sow.disabled)apply(()=>sowCropParcel(game,Number(sow.dataset.cropSow)),'Siembra iniciada. No se ha producido alimento.');
+});
+
 function render() {
+  renderCrop();
   renderSite();
   renderCamps();
   renderLogistics();
