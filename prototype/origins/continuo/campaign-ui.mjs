@@ -164,7 +164,7 @@ export function mountDevelopment(root, dispatch) {
     const inProgress = study ? `
       <div class="notice development-state">
         <strong>En estudio · ${escape(study.name)}</strong>
-        ${researchPhase(study)} · ${remainingTime(study.remaining)} · ${teamSize(study.people ?? 1)}${location ? ` · ${escape(location.name)}` : ''}
+        ${researchPhase(study)} · ${study.kind==='idea'? (study.due-game.hour)+' h' : remainingTime(study.remaining)} · ${teamSize(study.people ?? 1)}${location ? ` · ${escape(location.name)}` : ''}
       </div>` : '';
     const { technologies, freeWorkers } = developmentOptions(game, world, camp?.id);
     section.options = technologies;

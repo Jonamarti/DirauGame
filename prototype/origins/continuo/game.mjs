@@ -1,6 +1,6 @@
 import {validateOpeningProfile} from './opening-profile.mjs';
 import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
-export { enableKnowledgeObservations } from './knowledge-campaign.mjs';
+export { enableKnowledgeObservations, startIdeaResearch, ideaResearchOptions } from './knowledge-campaign.mjs';
 import { workplace, projectWork, workHour, validateWork } from './productivity.mjs';
 import { taskFactor } from './careers.mjs';
 import { settle, validateShift } from './shifts.mjs';
@@ -159,10 +159,22 @@ function recoverOre(game, camp, goods) {
   return {...goods, ore: Math.floor(goods.copper / 2), tinOre: Math.floor(goods.copper / 4)};
 }
 
+// The forecast must release a short experimental team at its actual
+// deadline, without running research or discovery in the projected copy.
+function forecastWork(game,world,camp,hour,hours,plan=camp.labor){
+  const study=game.study?.kind==='idea'&&game.study.campId===camp.id?game.study:null;
+  if(!study||study.due>=hour+hours)return projectWork(camp,context(game,world,camp,plan),hour,hours);
+  const end=hour+hours;
+  if(study.due>hour){
+    camp=projectWork(camp,context(game,world,camp,plan),hour,study.due-hour);
+    hour=study.due;
+  }
+  return projectWork(camp,context({...game,study:null},world,camp,plan),hour,end-hour);
+}
+
 export function campProduction(game, world, camp, plan = camp.labor) {
   if (camp.shift) {
-    const site = context(game, world, camp, plan);
-    return recoverOre(game, camp, settle(projectWork(camp, site, game.hour, 24 - game.hour % 24).shift).goods);
+    return recoverOre(game, camp, settle(forecastWork(game,world,camp,game.hour,24-game.hour%24,plan).shift).goods);
   }
   const rates = productionRates(game, world, camp, plan);
   return { food: Math.floor(rates.food), wood: Math.floor(rates.wood), copper: Math.floor(rates.copper) };
@@ -181,7 +193,8 @@ export function foodSchedule(game, world, camp, days) {
       camp = { ...camp, shift: emptyShift() };
       return dailyFood;
     }
-    camp = projectWork(camp, site, hour, hours);
+    camp = game.study?.kind==='idea'&&game.study.campId===camp.id
+      ? forecastWork(game,world,camp,hour,hours) : projectWork(camp, site, hour, hours);
     const { goods, remainder } = settle(camp.shift);
     hour += hours;
     camp = { ...camp, shift: remainder, stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };

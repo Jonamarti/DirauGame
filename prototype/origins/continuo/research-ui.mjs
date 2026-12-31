@@ -1,4 +1,4 @@
-import {setResearchPlan,enableKnowledgeObservations} from './game.mjs';
+import {setResearchPlan,enableKnowledgeObservations,startIdeaResearch,ideaResearchOptions} from './game.mjs';
 import {ATLAS_PILOT,visibleIdeas} from './knowledge-pilot.mjs';
 import {sectorsFor,previewPlan} from './research-plan.mjs';
 
@@ -16,9 +16,13 @@ export function mountResearchPlan(root,apply) {
     <p>Se pagan los materiales al iniciar cada estudio. El equipo come con el resto y deja de producir. El plan comprueba la reserva antes de gastar y vuelve a intentarlo cada día. Desactivarlo deja terminar el estudio actual.</p>
     <p>Se priorizan estudios asequibles de la rama y sus requisitos, primero los más breves a igual prioridad. Con un objetivo se comparan las vías por días de estudio y se programan sus requisitos. Con Necesidades actuales se prioriza la agricultura si queda alimento para menos de cinco días. Si hay reservas suficientes, se prioriza la defensa en guerra y la producción en paz.</p>
     <div id="plan-discovery" hidden><h3>Hallazgos espontáneos (piloto)</h3>
-    <p>Observación local de jornadas reales, sin modificar todavía el árbol ni la producción.</p>
+    <p>Las jornadas pueden revelar ideas. Ensayarlas ocupa el mismo equipo de investigación y consume medios reales. El saber local todavía no da mejoras automáticas.</p>
     <button id="plan-discovery-enable" type="button">Activar observación</button>
-    <p id="plan-discovery-result" role="status"></p></div>`;
+    <p id="plan-discovery-result" role="status"></p>
+    <div id="plan-idea-projects" hidden>
+      <label>Equipo de ensayo<select id="plan-idea-people"><option value="1">1 adulto</option><option value="2">2 adultos</option></select></label>
+      <div id="plan-idea-list"></div>
+    </div></div>`;
   const el = key=>root.querySelector('#plan-'+key);
   let sectors;
   let game,world,signature;
@@ -36,6 +40,21 @@ export function mountResearchPlan(root,apply) {
     el('discovery-result').textContent = journal
       ? (visibleIdeas(journal.state).map(k=>ATLAS_PILOT[k].name).join(' · ') || 'Aún no hay ideas descubiertas.')
       : camp?.shift ? 'La observación aún no está activada.' : 'Activa primero las jornadas por horas.';
+    el('idea-projects').hidden = !journal;
+    const people=Number(el('idea-people').value);
+    const doc=root.ownerDocument;
+    el('idea-list').replaceChildren(...ideaResearchOptions(game,world,plan.campId,people).map(option=>{
+      const row=doc.createElement('div'), label=doc.createElement('p'), button=doc.createElement('button');
+      const active=game.study?.kind==='idea'&&game.study.key===option.key&&game.study.campId===plan.campId;
+      label.textContent=option.name+' · '+option.cost.food+' alimento, '+option.cost.wood+' madera · '+(active?game.study.due-game.hour:option.hours)+' h';
+      button.type='button';
+      button.textContent=active?'Ensayo en curso':journal.state.known.includes(option.key)?'Conocimiento local adquirido':option.reason||'Investigar idea';
+      button.disabled=Boolean(option.reason)||active;
+      button.dataset.idea=option.key;
+      button.onclick=()=>apply(()=>startIdeaResearch(game,world,plan.campId,option.key,people),'Ensayo iniciado.');
+      row.append(label,button);
+      return row;
+    }));
     const same = game.researchPlan && Object.entries(plan).every(([k,v])=>game.researchPlan[k]===v);
     el('preview').textContent = next.reason || `Siguiente estudio · ${next.name} · ${next.cost} · ${next.days} días`;
     el('save').disabled = Boolean(same);

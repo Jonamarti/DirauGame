@@ -1,3 +1,4 @@
+import {ATLAS_PILOT} from './knowledge-pilot.mjs';
 import {OPENING_50,selectOpeningProfile} from './opening-profile.mjs';
 import { startCraft, cancelCraft } from './craft.mjs';
 import { awayPorters } from './demography.mjs';
@@ -139,6 +140,9 @@ function announceChanges(before, after) {
   if (eraName(before.tech)!==eraName(after.tech)) messages.push(`Nueva etapa · ${eraName(after.tech)}.`);
   for (const camp of before.camps) {
     const current = after.camps.find(c=>c.id===camp.id);
+    for(const key of current?.knowledgeObservation?.state.known??[]) {
+      if(!camp.knowledgeObservation?.state.known.includes(key))messages.push(`Conocimiento local adquirido · ${ATLAS_PILOT[key].name} en ${camp.name}.`);
+    }
     if (camp.construction && current?.buildings.length > camp.buildings.length) {
       messages.push(`Obra terminada · ${camp.construction.name} en ${camp.name} ${coordinates(camp.construction.cellId ?? camp.id)}.`);
     }
@@ -723,7 +727,7 @@ function renderCampaign() {
     `<a href="#science">${escape(eraName(game.tech))}</a>`,
     ...(game.camps.length ? [`<span>${people} habitantes${outside ? ' · ' + outside + ' fuera del campamento' : ''}</span>`, ...reserves] : [starting() ? 'Elige dónde establecerte' : 'Primera expedición en curso']),
     ...(works.length ? [`<a href="#construction">${works.length === 1 ? '1 obra' : works.length + ' obras'} en curso</a>`] : []),
-    ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.remaining} días</a>`] : []),
+    ...(game.study ? [`<a href="#science">${escape(game.study.name)} · ${game.study.kind==='idea'?(game.study.due-game.hour)+' h':game.study.remaining+' días'}</a>`] : []),
     ...(wars ? [`<a href="#war" class="negative">En guerra · ${wars}</a>`] : []),
   ].join('');
   const stages = {travel:'Viaje', survey:'Reconocimiento', work:'Obra', talks:'Negociación', return:'Regreso'};

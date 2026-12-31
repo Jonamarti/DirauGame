@@ -130,3 +130,47 @@ en un mundo nuevo de la UI; se puede elegir el perfil anterior de
   prueba carga realmente el paquete y ejecuta fundación y hallazgo.
   Las pruebas Chromium de interfaz se han actualizado; ejecución
   física/navegador pendiente. No se toca main, CI remoto ni Pages.
+
+## Primer ensayo material y horario (#233/C–D)
+
+Las dos ideas conectadas al trabajo pueden pasar a saber local mediante
+la **misma** plaza de investigación `game.study`: no existe otra cola
+de investigadores ni se concede automáticamente el nodo del árbol
+anterior. El botón del diario de hallazgos muestra coste y tiempo.
+
+| Idea | Contexto real | Insumos consumidos | Horas-persona |
+|---|---|---|---:|
+| Observación del crecimiento vegetal | Bosque con frutos silvestres y reserva positiva | 1 alimento, 1 madera | 8 |
+| Preparación del terreno | Campo construido y saber vegetal ya adquirido | 1 alimento, 2 madera | 24 |
+
+Las unidades de alimento y madera son existencias reales; representan
+muestras y medios de ensayo de forma agregada, no semillas/objetos
+individuales. Son costes y umbrales de piloto, no calibración histórica.
+
+- El equipo de uno o dos adultos queda reservado en el censo nativo y
+  deja de producir durante el plazo que trabaja; no puede existir una
+  investigación diaria simultánea. El coste se descuenta una sola vez
+  y queda contabilizado en el libro de existencias. Se conservan dos
+  raciones diarias de toda la población después de pagar el ensayo.
+- El plazo de horas-persona lo divide el tamaño del equipo: 8/4 h o
+  24/12 h. La agenda integra el trabajo previo al vencimiento y libera
+  el equipo en la hora exacta, incluso a medianoche. No usa el contador
+  de días de la investigación anterior. Este piloto aún no incorpora
+  un descuento de duración por investigadores veteranos.
+- El guardado del ensayo contiene localidad, inicio, vencimiento y
+  equipo; valida el estado de ideas, los medios persistentes y los
+  dos cargos del libro de existencias. La recarga no vuelve a cobrar.
+  Los ensayos completados crean un recibo de conocimiento local.
+  No se anticipa el resultado en pronósticos; su cálculo de personal
+  sí contempla la liberación al plazo previsto.
+- El saldo global de tecnologías y los efectos sobre producción se
+  mantienen intactos. Difusión, transferencia, dominio y aplicación
+  física de más nodos requieren aún un contrato común en el atlas.
+  El catálogo antiguo y los estudios diarios vigentes no se migran.
+- La prueba nativa de inicio a las 23:00 certifica que el primer
+  cierre sólo consume una hora, no una jornada ficticia. Otras pruebas
+  comprueban costes, censo, rendimiento durante el ensayo, reanudación,
+  paso horario exacto, requisitos, préstamo de la plaza de investigación
+  y rechazo de un expediente sin cargo. Se prueba el artefacto
+  empaquetado mediante importación y ejecución real del ensayo.
+  El flujo visual Chromium queda pendiente.

@@ -236,3 +236,9 @@ test('salto anual conserva hora y se interrumpe al ocultar la página o por hamb
   assert.equal(low.current().turn,101);
   assert.equal(low.timers.size,0);
 });
+
+test('el salto de un ensayo local usa su hora exacta, no el cierre de día',()=>{
+  const h=timebar({...campaign({kind:'idea',due:15}),hour:11});
+  h.control('next-milestone').trigger();
+  assert.equal(h.current().hour,15);
+});

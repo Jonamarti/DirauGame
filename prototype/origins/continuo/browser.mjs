@@ -341,8 +341,21 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     if((await readState(page)).camps[0].shiftsPending)await page.click('#turn');
     await page.click('#plan-heading');
     await page.click('#plan-discovery-enable');
+    await page.selectOption('#economy-labor-mode','food');
+    await page.click('#economy-labor-apply');
+    await page.click('#turn');
     await page.click('#turn');
     assert.ok((await readState(page)).camps[0].knowledgeObservation.state.ideas.includes('plantGrowth'));
+    await page.selectOption('#plan-idea-people','2');
+    await page.click('[data-idea="plantGrowth"]');
+    const before=await readState(page);
+    assert.equal(before.study.kind,'idea');
+    assert.equal(before.study.due-before.hour,4);
+    await page.reload();
+    await page.click('#next-milestone');
+    const after=await readState(page);
+    assert.equal(after.study,null);
+    assert.deepEqual(after.camps[0].knowledgeObservation.state.known,['plantGrowth']);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
   });
 

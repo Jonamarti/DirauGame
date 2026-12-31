@@ -1,3 +1,4 @@
+import {validateIdeaStudy} from './knowledge-campaign.mjs';
 import {openingHousing} from './opening-profile.mjs';
 import { taskFactor } from './careers.mjs';
 import { isNeighborCell, neighbors } from './politics.mjs';
@@ -425,7 +426,7 @@ export function availableWorkers(game, camp) {
 }
 
 export function researchPhase(study) {
-  return study.remaining === 1 ? 'Difusión' : 'Experimentación';
+  return study.kind==='idea' ? 'Experimentación local' : study.remaining === 1 ? 'Difusión' : 'Experimentación';
 }
 
 function prerequisite(item, tech, cell, checkTerrain = true) {
@@ -558,7 +559,7 @@ export function advanceDevelopment(game, events) {
     if (mission.kind === 'contact' || mission.kind === 'scout') housing.set(mission.from, (housing.get(mission.from) ?? 0) + mission.people);
   }
   const camps = game.camps.map((camp) => advanceConstruction(growCamp(train(camp,game), events, housing.get(camp.id) ?? 0, workOccupants(game, camp)), events));
-  if (!game.study) return { ...game, camps };
+  if (!game.study || game.study.kind==='idea') return { ...game, camps };
   if (game.pace === 2) {
     const index = camps.findIndex(c => c.id === game.study.campId);
     const site = camps[index];
@@ -650,6 +651,7 @@ export function restoreDevelopment(saved, camps, world) {
     };
   });
   const study = saved.version === 1 ? null : saved.study;
+  if(study?.kind==='idea')return {camps:restoredCamps,tech,study:validateIdeaStudy(saved,restoredCamps,world)};
   if (study !== null) {
     const project = study && technology(study.key, saved.pace);
     const people = study?.people ?? 1;

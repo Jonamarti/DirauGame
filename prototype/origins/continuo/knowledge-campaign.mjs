@@ -1,6 +1,8 @@
 // #233/C: opt-in observations of completed native work, not a second research
 // tree. The laboratory's first observations remain separate from legacy tech.
-import {createKnowledgeLaboratory, observeWork, restoreKnowledge} from './knowledge-pilot.mjs';
+import {ATLAS_PILOT,createKnowledgeLaboratory, observeWork, restoreKnowledge,researchStatus,studyKnowledge} from './knowledge-pilot.mjs';
+import {adultPopulation,workOccupants,campFoodNeed} from './demography.mjs';
+import {recordChanges} from './ledger.mjs';
 
 const allowedIdeas = new Set(['plantGrowth','soilPreparation']);
 const rank = ['generalista','aprendiz','especialista','maestro','encargado','oficial'];
@@ -47,8 +49,90 @@ export function validateKnowledgeObservations(camp,game) {
     ||!natural(j.startedAt)||j.startedAt>game.hour||j.nextHour!==game.hour||!j.state)invalid();
   const state=restoreKnowledge(JSON.stringify(j.state));
   const elapsed=j.nextHour-j.startedAt;
-  // At most two work observations per hour, no synthetic study or imported
-  // knowledge in this adapter. Each camp retains an independent journal.
-  if(state.site!==String(camp.id)||state.sequence>2*elapsed||state.known.length||Object.keys(state.study).length
-    ||Object.keys(state.evidence).some(k=>!allowedIdeas.has(k)))invalid();
+  // At most two work observations per hour plus one receipt per completed native
+  // study. Partial progress belongs to the single campaign study slot.
+  if(state.site!==String(camp.id)||state.sequence>2*elapsed+state.known.length||Object.keys(state.study).length
+    ||state.known.some(k=>!allowedIdeas.has(k))||Object.keys(state.evidence).some(k=>!allowedIdeas.has(k))
+    ||(state.sequence===0&&Object.keys(state.evidence).length))invalid();
+}
+
+// Deliberate experiment costs are provisional gameplay units, not historical
+// quantities. The physical stock and shared census are the existing ones.
+const experiments=Object.freeze({
+  plantGrowth:{cost:{food:1,wood:1},context:['wildPlants']},
+  soilPreparation:{cost:{food:1,wood:2},context:['soil']},
+});
+const isTeam=people=>people===1||people===2;
+const validKey=key=>Object.hasOwn(experiments,key);
+const duration=(key,people)=>Math.ceil(ATLAS_PILOT[key].studyHours/people);
+const labelFor=study=>`Ensayo ${study.name} · hora ${study.start}`;
+function means(camp,world,key,atStart=false) {
+  if(key==='plantGrowth')return world.cells[camp.id]?.opportunity==='Madera y frutos silvestres'
+    &&(!atStart||camp.resources?.food>0);
+  return key==='soilPreparation'&&camp.buildings.includes('field');
+}
+function quote(game,world,camp,key,people) {
+  if(!validKey(key)||!isTeam(people))throw Error('Experimento o equipo no válido.');
+  const node=ATLAS_PILOT[key], cost=experiments[key].cost;
+  const result={key,name:node.name,cost:{...cost},hours:duration(key,people)};
+  const state=camp?.knowledgeObservation?.state;
+  let reason;
+  if(!state||!camp.shift||game.pace!==2)reason='Activa primero la observación local.';
+  else if(!state.ideas.includes(key))reason='idea no descubierta';
+  else if(state.known.includes(key))reason='Ya conocida en esta localidad.';
+  else if(game.study)reason='Hay una investigación en curso.';
+  else if(people>adultPopulation(camp)-workOccupants(game,camp))reason='No hay suficientes adultos libres.';
+  else if(!means(camp,world,key,true))reason='Faltan medios reales de experimentación.';
+  else {
+    const status=researchStatus(state,key,experiments[key].context);
+    if(!status.allowed)reason=status.reason;
+    else if(camp.shortage||camp.stock.food-cost.food<2*campFoodNeed(camp))reason='Conserva dos días de alimento después de pagar el ensayo.';
+    else if(camp.stock.wood<cost.wood)reason='Falta madera para el ensayo.';
+  }
+  return {...result,reason:reason??''};
+}
+export function ideaResearchOptions(game,world,id,people=1) {
+  const camp=game.camps.find(c=>c.id===id);
+  return (camp?.knowledgeObservation?.state.ideas??[])
+    .filter(validKey).map(key=>quote(game,world,camp,key,people));
+}
+export function startIdeaResearch(game,world,id,key,people=1){
+  const camp=game.camps.find(c=>c.id===id);
+  const option=quote(game,world,camp,key,people);
+  if(option.reason)throw Error(option.reason);
+  const study={kind:'idea',key,name:option.name,campId:id,people,start:game.hour,due:game.hour+option.hours};
+  const stock={...camp.stock};
+  for(const [good,n] of Object.entries(option.cost))stock[good]-=n;
+  const next={...game,study,camps:game.camps.map(c=>c===camp?{...c,stock}:c),
+    events:[`${camp.name} inició el ensayo: ${option.name}.`,...game.events].slice(0,24)};
+  return recordChanges(game,next,labelFor(study),'idea-research');
+}
+export function validateIdeaStudy(saved,camps,world){
+  const study=saved.study;
+  const invalid=()=>{throw Error('Ensayo de conocimiento no válido.');};
+  const camp=camps.find(c=>c.id===study.campId);
+  const j=camp?.knowledgeObservation;
+  if(saved.pace!==2||!j||!camp.shift||!validKey(study.key)||!isTeam(study.people)
+    ||study.name!==ATLAS_PILOT[study.key].name||!natural(study.start)||study.start<j.startedAt
+    ||study.start>saved.hour||study.due!==study.start+duration(study.key,study.people)||study.due<=saved.hour
+    ||!means(camp,world,study.key)||!researchStatus(j.state,study.key,experiments[study.key].context).allowed)invalid();
+  // Active short studies cannot outlive the 90-day stock ledger. Require
+  // the exact start debits, never silently manufacture an unpaid study.
+  for(const [good,n] of Object.entries(experiments[study.key].cost)){
+    const entries=(saved.ledger??[]).filter(e=>e.kind==='idea-research'&&e.site===camp.id&&e.good===good
+      &&e.label===labelFor(study)&&e.turn===1+Math.floor(study.start/24));
+    if(entries.length!==1||entries[0].delta!==-n)invalid();
+  }
+  return study;
+}
+export function resolveIdeaResearch(game){
+  const study=game.study;
+  if(study?.kind!=='idea'||study.due!==game.hour)return game;
+  const camp=game.camps.find(c=>c.id===study.campId);
+  const j=camp.knowledgeObservation;
+  const {state,completed}=studyKnowledge(j.state,{sequence:j.state.sequence+1,key:study.key,
+    people:study.people,personHours:(study.due-study.start)*study.people,context:experiments[study.key].context});
+  if(!completed)throw Error('Ensayo incompleto.');
+  return {...game,study:null,camps:game.camps.map(c=>c===camp?{...c,knowledgeObservation:{...j,state}}:c),
+    events:[`${camp.name} · Conocimiento local adquirido: ${study.name}.`,...game.events].slice(0,24)};
 }
