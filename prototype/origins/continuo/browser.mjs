@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { buildPreview } from '../../../ci/preview.mjs'
 import { dateLabel } from './civil.mjs'
+import {CROP_PROFILE,selectLabProfile,labSaveKey} from './lab-profile.mjs'
 import { SAVE_KEY } from './game.mjs'
 import { visibility } from './visibility.mjs'
 import { territory } from './territory.mjs'
@@ -730,5 +731,37 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await lab.reload(); await lab.locator('#region option[value="24"]').waitFor({state:'attached'});
     assert.equal(await lab.evaluate(key=>localStorage.getItem(key),labKey),raw);
   });
+
+  await t.test('laboratorio de cultivos: parcela física, siembra, persistencia y perfil aislado',async t=>{
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const id=1681;
+    let seed=selectLabProfile(start(atlas.seed,0,2,'50-v1'),CROP_PROFILE);
+    seed=found(seed,id);seed=enableShifts(seed,id);
+    if(seed.camps[0].shiftsPending)seed=elapse(seed,atlas,24-seed.hour%24);
+    seed={...seed,tech:['tools','sowing'],camps:[{...seed.camps[0],stock:{...seed.camps[0].stock,food:10000,wood:1000}}]};
+    seed=build(seed,atlas,id,'field',2);
+    while(seed.camps[0].construction)seed=elapse(seed,atlas,24);
+    while(seed.hour<59*24)seed=elapse(seed,atlas,Math.min(59*24-seed.hour,24*365));
+    const key=labSaveKey(SAVE_KEY,CROP_PROFILE),bytes=saveGame(seed);
+    const page=await context.newPage();
+    await page.addInitScript(({key,bytes})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,bytes);},{key,bytes});
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html?lab=crop-01`);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.match(await page.innerText('#lab-mode'),/Cultivo y cosecha/);
+    await page.getByRole('tab',{name:'Economía'}).click();
+    await page.locator('[data-crop-enable]').click();
+    const prepared=await readState(page,key);
+    assert.equal(prepared.camps[0].cropTrial.seeds,2);
+    await page.locator('[data-crop-sow]').click();
+    const planted=await readState(page,key);
+    assert.equal(planted.camps[0].cropTrial.phase,'sowing');
+    assert.equal(planted.camps[0].cropTrial.seeds,0);
+    assert.equal(planted.camps[0].stock.food,prepared.camps[0].stock.food);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
+    await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.deepEqual(await readState(page,key),planted);
+  });
+
 
 })

@@ -1,4 +1,6 @@
-import {validateLabProfile} from './lab-profile.mjs';
+import {validateCropParcel} from './crop-cycle.mjs';
+export {enableCropParcel,sowCropParcel} from './crop-cycle.mjs';
+import {validateLabProfile,CROP_PROFILE} from './lab-profile.mjs';
 import {validateOpeningProfile} from './opening-profile.mjs';
 import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
 export { enableKnowledgeObservations, startIdeaResearch, ideaResearchOptions, localCropConditions } from './knowledge-campaign.mjs';
@@ -105,16 +107,19 @@ function productionRates(game, world, camp, plan = camp.labor) {
   const available = availableWorkers(game, camp);
   const need = campFoodNeed(camp);
   const fed = need === 0 ? 0 : Math.max(0, need - camp.shortage) / need;
+  const cropMode=game.labProfile===CROP_PROFILE;
   if (plan && plan.mode !== 'balanced') {
+    const jobs=freeJobs(game,camp,plan);
+    if(cropMode)jobs.farmers=0;
     return laborRates({
       food: base.food, wood: base.wood + bonus.wood,
       copper: (campCell.copper * 0.055 + bonus.copper) * fed,
-    }, freeJobs(game, camp, plan), bonus.food);
+    }, jobs, cropMode?0:bonus.food);
   }
   // Generalists rotate within the day, retaining the original campaign yields.
   const workers = available / INITIAL_POPULATION;
   return {
-    food: (base.food + bonus.food) * workers,
+    food: cropMode?base.food*available/48:(base.food + bonus.food) * workers,
     wood: (base.wood + bonus.wood) * workers,
     copper: (campCell.copper * 0.055 + bonus.copper) * workers * fed,
   };
@@ -146,6 +151,7 @@ export function workInterval(game, world, hours) {
   const camps = game.camps.map(camp => {
     if (!camp.shift) return camp;
     const updated = projectWork(camp, context(game, world, camp), game.hour, hours, true);
+    addMovement(entries,game.turn,camp.id,'food',updated.stock.food-camp.stock.food,'production','Cosecha experimental');
     for (const good of ['wood', 'charcoal']) addMovement(entries, game.turn, camp.id, good, (updated.stock[good] ?? 0) - (camp.stock[good] ?? 0),
       'consumption', 'Combustible del taller de cobre');
     return updated;
@@ -181,7 +187,10 @@ function forecastWork(game,world,camp,hour,hours,plan=camp.labor){
 
 export function campProduction(game, world, camp, plan = camp.labor) {
   if (camp.shift) {
-    return recoverOre(game, camp, settle(forecastWork(game,world,camp,game.hour,24-game.hour%24,plan).shift).goods);
+    const projected=forecastWork(game,world,camp,game.hour,24-game.hour%24,plan);
+    const goods=settle(projected.shift).goods;
+    goods.food+=projected.stock.food-camp.stock.food;
+    return recoverOre(game,camp,goods);
   }
   const rates = productionRates(game, world, camp, plan);
   return { food: Math.floor(rates.food), wood: Math.floor(rates.wood), copper: Math.floor(rates.copper) };
@@ -201,12 +210,13 @@ export function foodSchedule(game, world, camp, days) {
       camp = { ...camp, shift: emptyShift() };
       return dailyFood;
     }
+    const foodBefore=camp.stock.food;
     camp = hourly
       ? forecastWork(game,world,camp,hour,hours) : projectWork(camp, site, hour, hours);
     const { goods, remainder } = settle(camp.shift);
     hour += hours;
     camp = { ...camp, shift: remainder, stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };
-    return goods.food;
+    return goods.food+camp.stock.food-foodBefore;
   });
 }
 
@@ -605,6 +615,7 @@ export function restoreGame(snapshot, world) {
     }
     validateDemography(camp);
     validateWork(camp, world.cells[camp.id], saved.hour);
+    validateCropParcel(camp,saved);
     validateKnowledgeObservations(camp, saved);
     if (camp.shift !== undefined || camp.shiftsPending !== undefined) {
       if (!validNatural(saved.hour) || (camp.shiftsPending !== undefined &&
