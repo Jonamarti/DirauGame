@@ -57,3 +57,44 @@ independiente. El primer fallo test-first fue la inexistencia del módulo.
 La prueba no ejecuta una campaña ni representa producción real.
 No alterar los guardados legacy ni añadir `pace` hasta definir el perfil
 explícito, conciliar el censo, recuperar #228 y probar la migración.
+
+## Primer puente a la campaña (#233/C, voluntario)
+
+En el ritmo experimental 2, con jornadas activas, el panel de investigación
+permite activar una observación por localidad. No se modifica la población,
+la tecnología global ni el balance; el diario muestra exclusivamente ideas
+descubiertas. Sigue existiendo el atlas anterior mientras se valida el puente.
+
+- El reloj ya simula cada hora entera en `workHour`. Sólo el trabajo
+  efectivamente ejecutado por `workInterval` alimenta el diario. Una
+  previsión de existencias no observa y una hora sin salida pertinente
+  no concede evidencia. La secuencia es independiente de los botones
+  de avanzar, de los cortes de la agenda y de las recargas. No se necesita
+  un acumulador fraccional: el motor no entrega fracciones de hora.
+- Se usan los cupos reales de oficio y su rango anterior a la hora,
+  limitado a 0–3. Para esta primera prueba el bosque con la oportunidad
+  explícita «Madera y frutos silvestres», recolectores trabajando y producción
+  de alimento positiva permite observar crecimiento vegetal. Un campo
+  terminado con agricultores trabajando y rendimiento positivo permite
+  observar preparación del suelo, una vez aparecida la idea vegetal.
+  Son aproximaciones de producción agregada; el motor aún no desglosa
+  frutos, semillas, suelo preparado u otras salidas físicas.
+- No se fabrican oportunidades para semillas, roca, brasas ni herramientas
+  a partir de existencias genéricas. La mayoría de los 16 nodos sigue siendo
+  exclusivamente de laboratorio. No se permite estudio sintético en el
+  diario de campaña, no se revela el grafo futuro ni se aplica una ventaja.
+- Estado local opcional y versionado: inicio, siguiente hora y estado de
+  conocimiento; validación en carga, sin migrar retroactivamente ni
+  activar las campañas guardadas. Se conserva al reanudar, sin rellenar
+  horas anteriores. Todavía no se transfiere entre localidades.
+- Los ensayos se ejecutan por la entrada real `elapse` y la carga
+  `loadCampaign`: 24 avances de 1h frente a 24h, recarga parcial,
+  cambio de oficio, falta de recursos, hábitat, pronóstico, dos ideas,
+  y rechazo de estados inválidos. El caso del campo usa un estado de
+  infraestructura preparado, no certifica el recorrido completo hasta
+  construirlo. La interfaz queda por probar en navegador.
+
+Siguiente: perfil explícito de 50 habitantes con vivienda proporcional,
+compatibilidad #228, taxonomía de salidas físicas vinculada a recursos y
+trabajos, y un flujo de experimentación que consuma medios reales antes
+de dominar/difundir cada nodo. No integrar #233 como un segundo árbol.

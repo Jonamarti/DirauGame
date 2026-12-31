@@ -1,4 +1,5 @@
-import {setResearchPlan} from './game.mjs';
+import {setResearchPlan,enableKnowledgeObservations} from './game.mjs';
+import {ATLAS_PILOT,visibleIdeas} from './knowledge-pilot.mjs';
 import {sectorsFor,previewPlan} from './research-plan.mjs';
 
 export function mountResearchPlan(root,apply) {
@@ -13,7 +14,11 @@ export function mountResearchPlan(root,apply) {
     <button id="plan-save" type="button">Activar plan</button>
     <button id="plan-stop" type="button" class="quiet">Volver a manual</button>
     <p>Se pagan los materiales al iniciar cada estudio. El equipo come con el resto y deja de producir. El plan comprueba la reserva antes de gastar y vuelve a intentarlo cada día. Desactivarlo deja terminar el estudio actual.</p>
-    <p>Se priorizan estudios asequibles de la rama y sus requisitos, primero los más breves a igual prioridad. Con un objetivo se comparan las vías por días de estudio y se programan sus requisitos. Con Necesidades actuales se prioriza la agricultura si queda alimento para menos de cinco días. Si hay reservas suficientes, se prioriza la defensa en guerra y la producción en paz.</p>`;
+    <p>Se priorizan estudios asequibles de la rama y sus requisitos, primero los más breves a igual prioridad. Con un objetivo se comparan las vías por días de estudio y se programan sus requisitos. Con Necesidades actuales se prioriza la agricultura si queda alimento para menos de cinco días. Si hay reservas suficientes, se prioriza la defensa en guerra y la producción en paz.</p>
+    <div id="plan-discovery" hidden><h3>Hallazgos espontáneos (piloto)</h3>
+    <p>Observación local de jornadas reales, sin modificar todavía el árbol ni la producción.</p>
+    <button id="plan-discovery-enable" type="button">Activar observación</button>
+    <p id="plan-discovery-result" role="status"></p></div>`;
   const el = key=>root.querySelector('#plan-'+key);
   let sectors;
   let game,world,signature;
@@ -23,6 +28,14 @@ export function mountResearchPlan(root,apply) {
     if (!game.camps.length) return;
     const plan = draft();
     const next = previewPlan(game,plan);
+    const camp = game.camps.find(c => c.id === plan.campId);
+    const journal = camp?.knowledgeObservation;
+    el('discovery').hidden = game.pace !== 2;
+    el('discovery-enable').disabled = !camp?.shift || Boolean(journal);
+    el('discovery-enable').hidden = Boolean(journal);
+    el('discovery-result').textContent = journal
+      ? (visibleIdeas(journal.state).map(k=>ATLAS_PILOT[k].name).join(' · ') || 'Aún no hay ideas descubiertas.')
+      : camp?.shift ? 'La observación aún no está activada.' : 'Activa primero las jornadas por horas.';
     const same = game.researchPlan && Object.entries(plan).every(([k,v])=>game.researchPlan[k]===v);
     el('preview').textContent = next.reason || `Siguiente estudio · ${next.name} · ${next.cost} · ${next.days} días`;
     el('save').disabled = Boolean(same);
@@ -30,6 +43,7 @@ export function mountResearchPlan(root,apply) {
   }
   root.onchange = preview;
   el('save').onclick = ()=>apply(()=>setResearchPlan(game,world,draft()),'Plan de investigación activado.');
+  el('discovery-enable').onclick = ()=>apply(()=>enableKnowledgeObservations(game,draft().campId),'Observación de oficios activada.');
   el('stop').onclick = ()=>apply(()=>setResearchPlan(game,world,null),'Investigación manual.');
   return (state,map)=>{
     const available = sectorsFor(state.pace);

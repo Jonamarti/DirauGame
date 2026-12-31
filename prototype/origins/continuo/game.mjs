@@ -1,3 +1,5 @@
+import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
+export { enableKnowledgeObservations } from './knowledge-campaign.mjs';
 import { workplace, projectWork, workHour, validateWork } from './productivity.mjs';
 import { taskFactor } from './careers.mjs';
 import { settle, validateShift } from './shifts.mjs';
@@ -141,7 +143,7 @@ export function workInterval(game, world, hours) {
   const entries = [];
   const camps = game.camps.map(camp => {
     if (!camp.shift) return camp;
-    const updated = projectWork(camp, context(game, world, camp), game.hour, hours);
+    const updated = projectWork(camp, context(game, world, camp), game.hour, hours, true);
     for (const good of ['wood', 'charcoal']) addMovement(entries, game.turn, camp.id, good, (updated.stock[good] ?? 0) - (camp.stock[good] ?? 0),
       'consumption', 'Combustible del taller de cobre');
     return updated;
@@ -578,6 +580,7 @@ export function restoreGame(snapshot, world) {
     }
     validateDemography(camp);
     validateWork(camp, world.cells[camp.id], saved.hour);
+    validateKnowledgeObservations(camp, saved);
     if (camp.shift !== undefined || camp.shiftsPending !== undefined) {
       if (!validNatural(saved.hour) || (camp.shiftsPending !== undefined &&
           (camp.shiftsPending !== true || camp.shift !== undefined || saved.hour % 24 === 0))) {
