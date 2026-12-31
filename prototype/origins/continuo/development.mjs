@@ -1,3 +1,4 @@
+import {soilEffectBps} from './lab-profile.mjs';
 import {validateIdeaStudy,localSoilAdoptionBps,soilFieldHours} from './knowledge-campaign.mjs';
 import {openingHousing} from './opening-profile.mjs';
 import { taskFactor } from './careers.mjs';
@@ -367,7 +368,7 @@ export const hourlyFieldLabel=job=>`Obra: ${job.name} · hora ${job.start} · ${
 function fieldHours(game,camp,key,days){
   if(game.pace!==2||key!=='field'||!camp?.shift||!camp.knowledgeObservation)return null;
   const baselineHours=days*24,adoptionBps=localSoilAdoptionBps(camp);
-  return {baselineHours,hours:soilFieldHours(baselineHours,adoptionBps),prepared:adoptionBps>0,
+  return {baselineHours,hours:soilFieldHours(baselineHours,adoptionBps,soilEffectBps(game)),prepared:adoptionBps>0,
     ...(camp.knowledgeObservation.version===2?{adoptionBps}:{})};
 }
 
@@ -681,7 +682,7 @@ export function restoreDevelopment(saved, camps, world) {
           ||!Number.isSafeInteger(start)||start<camp.knowledgeObservation.startedAt||start>saved.hour
           ||!Number.isSafeInteger(baselineHours)||![24*projectDays(item,people),24*Math.max(1,projectDays(item,people)-1)].includes(baselineHours)
           ||typeof prepared!=='boolean'||(prepared&&localSoilAdoptionBps(camp)===0)
-          ||due!==start+soilFieldHours(baselineHours,bps)||due<=saved.hour)invalid();
+          ||due!==start+soilFieldHours(baselineHours,bps,soilEffectBps(saved))||due<=saved.hour)invalid();
         for(const [good,qty] of Object.entries(item.cost)){
           const entries=(saved.ledger??[]).filter(e=>e.kind==='build'&&e.site===camp.id&&e.good===good
             &&e.turn===1+Math.floor(start/24)&&e.label===hourlyFieldLabel(construction));

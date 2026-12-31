@@ -705,4 +705,30 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
   });
 
 
+  await t.test('laboratorio: dos perfiles y campaña normal conservan guardados independientes',async t=>{
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const url=`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`;
+    const normal=await context.newPage();await normal.goto(url);
+    await normal.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await normal.locator('#found-camp').click();await completeMission(normal);
+    const bytes=await normal.evaluate(key=>localStorage.getItem(key),SAVE_KEY);
+    const lab=await context.newPage();await lab.goto(url+'?lab=soil-05');
+    await lab.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.match(await lab.innerText('#lab-mode'),/5 %/);
+    await lab.locator('#found-camp').click();await completeMission(lab);
+    const labKey=SAVE_KEY+':lab:soil-05';
+    const raw=await lab.evaluate(key=>localStorage.getItem(key),labKey);
+    assert.equal(JSON.parse(raw).labProfile,'soil-05');
+    const next=await context.newPage();await next.goto(url+'?lab=soil-20');
+    await next.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.match(await next.innerText('#lab-mode'),/20 %/);
+    await next.locator('#found-camp').click();await completeMission(next);
+    assert.equal(JSON.parse(await next.evaluate(key=>localStorage.getItem(key),SAVE_KEY+':lab:soil-20')).labProfile,'soil-20');
+    assert.equal(await next.evaluate(key=>localStorage.getItem(key),SAVE_KEY),bytes);
+    assert.equal(await next.evaluate(key=>localStorage.getItem(key),labKey),raw);
+    await lab.reload(); await lab.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.equal(await lab.evaluate(key=>localStorage.getItem(key),labKey),raw);
+  });
+
 })

@@ -1,3 +1,4 @@
+import {validateLabProfile} from './lab-profile.mjs';
 import {validateOpeningProfile} from './opening-profile.mjs';
 import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
 export { enableKnowledgeObservations, startIdeaResearch, ideaResearchOptions, localCropConditions } from './knowledge-campaign.mjs';
@@ -590,6 +591,7 @@ export function restoreGame(snapshot, world) {
   }
 
   validateOpeningProfile(saved);
+  validateLabProfile(saved);
   const tribe = Object.hasOwn(saved, 'tribe') ? saved.tribe : 0;
   if (!validTribe(tribe)) throw new Error('El guardado contiene una tribu no válida.');
 
@@ -620,7 +622,7 @@ export function restoreGame(snapshot, world) {
     throw new Error("No hay suficientes adultos para los trabajos guardados.");
   }
   let game = {
-    ...createGame(saved.seed, tribe), ...(saved.pace === 2 ? {pace:2} : {}), ...(saved.openingProfile!==undefined?{openingProfile:saved.openingProfile}:{}), ...development, turn: saved.turn, events: saved.events,
+    ...createGame(saved.seed, tribe), ...(saved.pace === 2 ? {pace:2} : {}), ...(saved.openingProfile!==undefined?{openingProfile:saved.openingProfile}:{}), ...(saved.labProfile!==undefined?{labProfile:saved.labProfile}:{}), ...development, turn: saved.turn, events: saved.events,
     politics: restorePolitics(saved.politics, world, development.camps, saved.turn),
     ledger: restoreLedger(saved.ledger, world, saved.turn),
   };

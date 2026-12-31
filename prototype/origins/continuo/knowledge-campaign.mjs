@@ -170,5 +170,5 @@ export function localSoilAdoptionBps(camp){
   return a?Math.floor(a.progress*10000/a.target):0;
 }
 export function localSoilPreparation(camp){return localSoilAdoptionBps(camp)>0;}
-export const soilFieldHours=(baselineHours,adoptionBps)=>Math.ceil(baselineHours*(100000-adoptionBps)/100000);
+export const soilFieldHours=(baselineHours,adoptionBps,maxEffectBps=1000)=>Math.ceil(baselineHours*(100000000-adoptionBps*maxEffectBps)/100000000);
 

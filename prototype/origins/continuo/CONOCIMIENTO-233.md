@@ -255,3 +255,11 @@ las 35 tecnologías globales del catálogo legado. Siguiente: inventario
 de efectos inmediatos de producción, logística, formación y edificios;
 separar además activos y lotes, y emplear capacidades locales, con
 compatibilidad explícita. No activar en bloque ni afirmar G0/G1 superados.
+
+### Laboratorio comparativo de preparación del terreno
+
+Una sola variable autorizada: máximo de reducción del plazo de una **obra de campo nueva**, después de difusión, con perfiles `soil-00`, `soil-05`, `soil-10` y `soil-20`. Campaña normal mantiene su 10 %; no modifica reglas de otros edificios, materiales, difusión ni existencias. Los cuatro perfiles comparten interfaz y motor; el parámetro vive en el estado versionado, se elige al iniciar y no se cambia a mitad de campaña. Cada perfil usa una clave de almacenamiento y bloqueo propias. La importación rechaza mezclar perfiles o mezclar experimentos con la campaña normal. Los guardados anteriores sin perfil conservan su semántica.
+
+Escenario reproducible `soil-lab.mjs`: semilla `dirau-115`, sitio 1681, 50 habitantes iniciales, misma expedición, trabajos, estudios locales y 100 % de difusión; herramientas y siembra se fijan como prerrequisito de control, no como hallazgo espontáneo. Se inicia la segunda parcela con un adulto a la hora 256. Resultados: 72/69/65/58 horas (respectivamente). Los costes son iguales. A 1/5/10 años los cuatro brazos convergen en población 50/48/46, alimento 0 y escasez 4/3/3; no se ha demostrado una mejora macroeconómica con esa única obra. El escenario mantiene las decisiones de trabajo fijas después de iniciar la obra, no es un jugador adaptativo. Cambiar exclusivamente la eficiencia de una nueva construcción no sustituye la reforma agrícola #234 ni la adopción real por operaciones agrícolas atribuibles (el piloto actual usa un proxy de producción agregada/turno de agricultores). Los puntos de control comparan el estado restaurado completo, no sólo la hora.
+
+Para reproducir: `node --input-type=module -e "import {runSoilProfiles} from './prototype/origins/continuo/soil-lab.mjs'; console.log(JSON.stringify(runSoilProfiles([1,5,10]),null,2))"` desde la raíz. La primera comparación se ejecuta en una sola semilla; no extrapolar estabilidad de población, balance o equivalencia histórica.
