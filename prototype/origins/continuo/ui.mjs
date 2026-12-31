@@ -1,3 +1,4 @@
+import {LAB_PROFILES, selectLabProfile, labSaveKey, assertLabMatch} from './lab-profile.mjs';
 import {ATLAS_PILOT} from './knowledge-pilot.mjs';
 import {OPENING_50,selectOpeningProfile} from './opening-profile.mjs';
 import { startCraft, cancelCraft } from './craft.mjs';
@@ -19,7 +20,7 @@ import { mountDevelopment } from './campaign-ui.mjs';
 import { urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
-  TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
+  TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY as BASE_SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
   campFoodNeed, campProduction, enableShifts, shipmentQuote, saveGame,
 } from './game.mjs';
 
@@ -43,7 +44,11 @@ const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
   (id, cancel, product) => apply(() => cancel ? cancelCraft(game, id) : startCraft(game, id, product),
     cancel ? 'Madera devuelta.' : 'Encargo iniciado.'),
   id => apply(() => enableShifts(game, id), 'Jornadas por horas configuradas.'));
-let game = start(DEFAULT_SEED, 0, 2, OPENING_50);
+const labId = new URLSearchParams(location.search).get('lab') ?? undefined;
+const SAVE_KEY = labSaveKey(BASE_SAVE_KEY,labId);
+function newGame(seed,tribe){const base=start(seed,tribe,2,OPENING_50);return labId===undefined?base:selectLabProfile(base,labId);}
+if(labId!==undefined){const p=LAB_PROFILES.find(p=>p.id===labId);element('lab-mode').hidden=false;element('lab-mode').textContent=`LABORATORIO · Preparación del terreno: hasta ${p.percent} % menos tiempo · guardado independiente`;}
+let game = newGame(DEFAULT_SEED,0);
 let world;
 let selectedId;
 let feedbackTimer;
@@ -586,7 +591,7 @@ function begin(seed) {
   const nextWorld = generate(seed);
   world = nextWorld;
   unreadableSave = false;
-  game = start(seed, game.tribe, 2, OPENING_50);
+  game = newGame(seed,game.tribe);
   selectedId = defaultSite();
   updateWorld();
   feedback('Mundo generado.');
@@ -898,7 +903,7 @@ element('restart').addEventListener('click', () => confirmAction('Reiniciar camp
 element('download').addEventListener('click', () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([saveGame(game)], {type:'application/json'}));
-  link.download = `dirau-origenes-hora-${game.hour}.json`;
+  link.download = `dirau-origenes${labId===undefined?'':'-'+labId}-hora-${game.hour}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 });
@@ -916,7 +921,7 @@ element('snapshot').addEventListener('change', async event => {
     const { seed } = JSON.parse(text);
     if (typeof seed !== 'string' || !seed.trim() || seed.length > 64) throw Error();
     const target = generate(seed);
-    const incoming = loadCampaign(text, target);
+    const incoming = assertLabMatch(loadCampaign(text,target),labId);
     confirmAction('Importar campaña', `Semilla ${seed} · ${dateLabel(incoming.hour)} · ${incoming.camps.length} campamentos. Sustituirá la partida actual.`, () => {
       if (!canWrite(true)) { element('settings').close(); return; }
       element('settings').close();
@@ -942,7 +947,7 @@ try {
     const { seed } = JSON.parse(saved);
     if (typeof seed !== 'string' || !seed.trim() || seed.length > 64) throw new Error('Semilla no válida.');
     const savedWorld = generate(seed);
-    game = loadCampaign(saved, savedWorld);
+    game = assertLabMatch(loadCampaign(saved,savedWorld),labId);
     world = savedWorld;
     unreadableSave = false;
   }

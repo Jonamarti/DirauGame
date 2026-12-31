@@ -16,11 +16,11 @@ import { neighbors } from './politics.mjs'
 import { generate } from './terrain.mjs'
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
-const readState = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY)
-async function completeMission(page) {
-  assert.ok((await readState(page)).missions.length)
-  for (let i=0; i<10 && (await readState(page)).missions.length; i++) await page.click('#next-milestone')
-  assert.equal((await readState(page)).missions.length,0)
+const readState = (page,key=SAVE_KEY) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+async function completeMission(page,key=SAVE_KEY) {
+  assert.ok((await readState(page,key)).missions.length)
+  for (let i=0; i<10 && (await readState(page,key)).missions.length; i++) await page.click('#next-milestone')
+  assert.equal((await readState(page,key)).missions.length,0)
 }
 const types = { html: 'text/html', css: 'text/css', mjs: 'text/javascript' }
 
@@ -704,5 +704,31 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.equal(finished.camps[0].population,24);
   });
 
+
+  await t.test('laboratorio: dos perfiles y campaña normal conservan guardados independientes',async t=>{
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const url=`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`;
+    const normal=await context.newPage();await normal.goto(url);
+    await normal.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await normal.locator('#found-camp').click();await completeMission(normal);
+    const bytes=await normal.evaluate(key=>localStorage.getItem(key),SAVE_KEY);
+    const lab=await context.newPage();await lab.goto(url+'?lab=soil-05');
+    await lab.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.match(await lab.innerText('#lab-mode'),/5 %/);
+    const labKey=SAVE_KEY+':lab:soil-05';
+    await lab.locator('#found-camp').click();await completeMission(lab,labKey);
+    const raw=await lab.evaluate(key=>localStorage.getItem(key),labKey);
+    assert.equal(JSON.parse(raw).labProfile,'soil-05');
+    const next=await context.newPage();await next.goto(url+'?lab=soil-20');
+    await next.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.match(await next.innerText('#lab-mode'),/20 %/);
+    await next.locator('#found-camp').click();await completeMission(next,SAVE_KEY+':lab:soil-20');
+    assert.equal(JSON.parse(await next.evaluate(key=>localStorage.getItem(key),SAVE_KEY+':lab:soil-20')).labProfile,'soil-20');
+    assert.equal(await next.evaluate(key=>localStorage.getItem(key),SAVE_KEY),bytes);
+    assert.equal(await next.evaluate(key=>localStorage.getItem(key),labKey),raw);
+    await lab.reload(); await lab.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.equal(await lab.evaluate(key=>localStorage.getItem(key),labKey),raw);
+  });
 
 })

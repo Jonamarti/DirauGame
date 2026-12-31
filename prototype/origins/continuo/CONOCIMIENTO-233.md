@@ -199,3 +199,67 @@ individuales. Son costes y umbrales de piloto, no calibración histórica.
 - El descuento 10 % es una hipótesis de balance, no una equivalencia
   histórica. Sigue sin haber difusión interlocal ni adopción de las demás
   capacidades del catálogo. La aplicación no duplica el viejo grafo.
+
+## Difusión y generaciones de activos (candidato, diciembre 2026)
+
+Decisión del autor: el atlas de 162 efectos preliminares describe la
+capacidad y el beneficio **máximo tras aplicación**, no una ventaja
+nacional instantánea. El conocimiento permite ordenar una receta, obra
+o acción; no crea el resultado, y no transforma existencias anteriores.
+
+- Técnica/práctica: la innovación se propaga por localidad y oficio a
+  través de enseñanza, práctica o contacto. La cobertura de adopción
+  avanza después del ensayo, no durante su investigación. Se aplica a
+  las operaciones posteriores; una operación reservada conserva su
+  método y sus insumos hasta terminar. No implica que todos los adultos
+  tengan el mismo dominio: este primer ejercicio es una aproximación
+  agregada, pendiente de cohortes realmente capacitadas.
+- Bienes/equipo: identidad y generación del activo desde fabricación;
+  el conocimiento habilita nueva producción. Existencias antiguas no
+  cambian; la mejora de una herramienta sólo afecta a quien la tenga
+  equipada. Los motores, vehículos y chips futuros conservarán sus
+  prestaciones originales mientras no se sustituyan o reformen.
+- Reformas: un activo existente requiere una orden con identidad, trabajo,
+  medios y recursos reales, fecha y versión. No se aplica hasta completar
+  la obra. El consumo térmico de casas requiere modelo de clima por
+  latitud, estación, vivienda, combustible y ocupación; no inventar
+  una reducción nacional ni consumo de calefacción todavía.
+- Información: revelar condiciones observadas no altera las existencias.
+  Transferencia entre localidades, cohortes e identidades de bienes
+  quedan como siguientes cortes, no simulados por este candidato.
+
+### Primer adaptador nativo: preparación del terreno
+
+Los diarios nuevos de observación son versión 2. El diario versión 1 y
+sus obras/recibos existentes se conservan; no hay migración automática.
+Al terminar el ensayo del suelo, su progreso de difusión es cero. Se
+congela el objetivo `max(48, adultos al adquirir × 8)` horas-persona de
+práctica. En cada hora posterior, sólo agricultores asignados a campo
+terminado y con rendimiento alimentario positivo agregan su número al
+progreso (tope objetivo). El recurso alimentario aún es agregado; #234
+separará siembra, crecimiento y cosecha. El modelo no representa aún
+personas concretas aprendiendo ni envejecimiento de la cohorte.
+
+Cobertura = floor(10000 × progreso / objetivo), en puntos básicos.
+Una obra nueva captura esa cobertura y su plazo:
+`ceil(horasBase × (100000 - cobertura) / 100000)`.
+El máximo sigue siendo −10 % de horas y el coste normal. Una obra ya
+iniciada conserva la cobertura y plazo registrados en el recibo de
+pago; adquirir más experiencia no la acorta, y no modifica las parcelas
+existentes. El pronóstico no genera práctica. Se valida el rango y
+momento del diario, se rechazan recibos incompatibles y la recarga no
+vuelve a sumar horas. Se muestra cobertura y horas en investigación.
+
+Esta es una prueba aislada en el prototipo Continuo, no un reemplazo de
+las 35 tecnologías globales del catálogo legado. Siguiente: inventario
+de efectos inmediatos de producción, logística, formación y edificios;
+separar además activos y lotes, y emplear capacidades locales, con
+compatibilidad explícita. No activar en bloque ni afirmar G0/G1 superados.
+
+### Laboratorio comparativo de preparación del terreno
+
+Una sola variable autorizada: máximo de reducción del plazo de una **obra de campo nueva**, después de difusión, con perfiles `soil-00`, `soil-05`, `soil-10` y `soil-20`. Campaña normal mantiene su 10 %; no modifica reglas de otros edificios, materiales, difusión ni existencias. Los cuatro perfiles comparten interfaz y motor; el parámetro vive en el estado versionado, se elige al iniciar y no se cambia a mitad de campaña. Cada perfil usa una clave de almacenamiento y bloqueo propias. La importación rechaza mezclar perfiles o mezclar experimentos con la campaña normal. Los guardados anteriores sin perfil conservan su semántica.
+
+Escenario reproducible `soil-lab.mjs`: semilla `dirau-115`, sitio 1681, 50 habitantes iniciales, misma expedición, trabajos, estudios locales y 100 % de difusión; herramientas y siembra se fijan como prerrequisito de control, no como hallazgo espontáneo. Se inicia la segunda parcela con un adulto a la hora 256. Resultados: 72/69/65/58 horas (respectivamente). Los costes son iguales. A 1/5/10 años los cuatro brazos convergen en población 50/48/46, alimento 0 y escasez 4/3/3; no se ha demostrado una mejora macroeconómica con esa única obra. El escenario mantiene las decisiones de trabajo fijas después de iniciar la obra, no es un jugador adaptativo. Cambiar exclusivamente la eficiencia de una nueva construcción no sustituye la reforma agrícola #234 ni la adopción real por operaciones agrícolas atribuibles (el piloto actual usa un proxy de producción agregada/turno de agricultores). Los puntos de control comparan el estado restaurado completo, no sólo la hora.
+
+Para reproducir: `node --input-type=module -e "import {runSoilProfiles} from './prototype/origins/continuo/soil-lab.mjs'; console.log(JSON.stringify(runSoilProfiles([1,5,10]),null,2))"` desde la raíz. La primera comparación se ejecuta en una sola semilla; no extrapolar estabilidad de población, balance o equivalencia histórica.

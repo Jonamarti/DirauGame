@@ -80,7 +80,7 @@ export function mountDevelopment(root, dispatch) {
 
   function optionCards(id, camp, options, completedKeys) {
     const { verb } = panels[id];
-    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, hours, fastHours, prepared, reason, used, limitReason, sites }) => {
+    return `<ul class="list development-actions">${options.map(({ key, name, description, materials, days, fastDays, hours, fastHours, prepared, adoptionBps, reason, used, limitReason, sites }) => {
       const completed = id === 'science' && completedKeys.includes(key);
       const activeConstruction = id === 'construction' && camp.construction?.key === key;
       const inactiveAction = completed || activeConstruction;
@@ -104,7 +104,7 @@ export function mountDevelopment(root, dispatch) {
             </label>`}
             ${site && !camp.construction ? `<p>${site.expands ? 'Ampliar a' : 'Construir en'} <button type="button" class="parcel-link" data-district="${site.id}">${escape(site.coordinates)}</button> · ${escape(name)} en esa celda · ${site.used} de ${site.limit}.</p>` : ''}
             <p>${escape(limitReason)}</p>` : ''}
-          ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${hours!==undefined?(sections[id].people===2?fastHours:hours)+' h':duration(sections[id].people === 2 ? fastDays : days)}${prepared?' · Preparación del terreno aplicada':''}</p>`}
+          ${inactiveAction || !materials ? '' : `<p class="development-cost"><b>Coste</b> · ${escape(materials)} · ${hours!==undefined?(sections[id].people===2?fastHours:hours)+' h':duration(sections[id].people === 2 ? fastDays : days)}${adoptionBps!==undefined?' · Difusión '+(adoptionBps/100).toFixed(1)+' %':prepared?' · Preparación del terreno aplicada':''}</p>`}
           ${note ? `<p class="development-requirement">${escape(note)}</p>` : ''}
         </div>
         ${inactiveAction ? '' : `<button class="quiet" type="button" data-development-action="${id}"
