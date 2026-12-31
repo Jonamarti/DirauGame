@@ -495,7 +495,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await click(`.districts button[data-district="${parcel}"]`)
     assert.ok(await page.isVisible('#map'))
     if (process.env.DIRAU_SHOTS) await page.screenshot({path:'/tmp/dirau-district.png'})
-    await page.selectOption('#opening-profile','')
+    assert.equal(await page.isVisible('#opening-profile'),false)
     await click('#map-extra summary')
     await page.fill('#coord-x', '158')
     await page.fill('#coord-y', '28')
