@@ -14,7 +14,7 @@ export function enableKnowledgeObservations(game,id) {
   if(game.pace !== 2 || !natural(game.hour) || !camp?.shift || camp.knowledgeObservation !== undefined)
     throw Error('Se requiere una localidad del ritmo nuevo con jornadas activas y sin piloto previo.');
   return {...game,camps:game.camps.map(c=>c===camp?{...c,knowledgeObservation:{
-    version:1,startedAt:game.hour,nextHour:game.hour,state:createKnowledgeLaboratory(String(id)),
+    version:2,startedAt:game.hour,nextHour:game.hour,state:createKnowledgeLaboratory(String(id)),adoption:null,
   }}:c)};
 }
 
@@ -39,14 +39,22 @@ export function observeCompletedHour(camp,site,hour,gains,rows) {
     // A completed field and actual food yield are evidence of soil work.
     if(camp.buildings.includes('field'))observe('farmers',['soil']);
   }
-  return {...journal,nextHour:hour+1,state};
+  // This is an aggregate local diffusion pilot, not individual mastery. Only
+  // the actual staffed agricultural hour after acquisition contributes.
+  let adoption=journal.adoption;
+  if(journal.version===2&&adoption&&hour>=adoption.knownAt&&gains.food>0&&camp.buildings.includes('field')) {
+    const people=rows.find(r=>r.key==='farmers')?.people??0;
+    if(people>0&&adoption.progress<adoption.target)adoption={...adoption,
+      progress:Math.min(adoption.target,adoption.progress+people),lastHour:hour};
+  }
+  return {...journal,nextHour:hour+1,state,...(journal.version===2?{adoption}:{})};
 }
 
 export function validateKnowledgeObservations(camp,game) {
   const j=camp.knowledgeObservation;
   if(j===undefined)return;
   const invalid=()=>{throw Error('Diario de hallazgos no válido.');};
-  if(game.version!==2||game.pace!==2||!camp.shift||!natural(game.hour)||!j||j.version!==1
+  if(game.version!==2||game.pace!==2||!camp.shift||!natural(game.hour)||!j||![1,2].includes(j.version)
     ||!natural(j.startedAt)||j.startedAt>game.hour||j.nextHour!==game.hour||!j.state)invalid();
   const state=restoreKnowledge(JSON.stringify(j.state));
   const elapsed=j.nextHour-j.startedAt;
@@ -55,6 +63,12 @@ export function validateKnowledgeObservations(camp,game) {
   if(state.site!==String(camp.id)||state.sequence>2*elapsed+state.known.length||Object.keys(state.study).length
     ||state.known.some(k=>!allowedIdeas.has(k))||Object.keys(state.evidence).some(k=>!allowedIdeas.has(k))
     ||(state.sequence===0&&Object.keys(state.evidence).length))invalid();
+  if(j.version===1){if(j.adoption!==undefined)invalid();return;}
+  const a=j.adoption, known=state.known.includes('soilPreparation');
+  if(!known){if(a!==null)invalid();return;}
+  if(!a||!natural(a.knownAt)||a.knownAt<j.startedAt||a.knownAt>game.hour
+    ||!natural(a.target)||a.target<48||!natural(a.progress)||a.progress>a.target
+    ||(a.progress===0?a.lastHour!==null:!natural(a.lastHour)||a.lastHour<a.knownAt||a.lastHour>=game.hour))invalid();
 }
 
 // Deliberate experiment costs are provisional gameplay units, not historical
@@ -134,7 +148,10 @@ export function resolveIdeaResearch(game){
   const {state,completed}=studyKnowledge(j.state,{sequence:j.state.sequence+1,key:study.key,
     people:study.people,personHours:(study.due-study.start)*study.people,context:experiments[study.key].context});
   if(!completed)throw Error('Ensayo incompleto.');
-  return {...game,study:null,camps:game.camps.map(c=>c===camp?{...c,knowledgeObservation:{...j,state}}:c),
+  const adoption=j.version===2&&study.key==='soilPreparation'
+    ? {knownAt:game.hour,target:Math.max(48,adultPopulation(camp)*8),progress:0,lastHour:null}
+    : j.adoption;
+  return {...game,study:null,camps:game.camps.map(c=>c===camp?{...c,knowledgeObservation:{...j,state,...(j.version===2?{adoption}:{})}}:c),
     events:[`${camp.name} · Conocimiento local adquirido: ${study.name}.`,...game.events].slice(0,24)};
 }
 
@@ -145,7 +162,13 @@ export function localCropConditions(game,world,id){
   const cell=world.cells[id];
   return {foodPotential:cell.food,cultivable:cell.food>=40,...seasonalFoodConditions(game.hour)};
 }
-export function localSoilPreparation(camp){
-  return Boolean(camp?.shift&&camp.buildings.includes('field')
-    &&camp.knowledgeObservation?.state.known.includes('soilPreparation'));
+export function localSoilAdoptionBps(camp){
+  const j=camp?.knowledgeObservation;
+  if(!camp?.shift||!camp.buildings.includes('field')||!j?.state.known.includes('soilPreparation'))return 0;
+  if(j.version===1)return 10000; // preserve the meaning of already published saves
+  const a=j.adoption;
+  return a?Math.floor(a.progress*10000/a.target):0;
 }
+export function localSoilPreparation(camp){return localSoilAdoptionBps(camp)>0;}
+export const soilFieldHours=(baselineHours,adoptionBps)=>Math.ceil(baselineHours*(100000-adoptionBps)/100000);
+

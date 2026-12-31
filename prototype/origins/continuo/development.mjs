@@ -1,4 +1,4 @@
-import {validateIdeaStudy,localSoilPreparation} from './knowledge-campaign.mjs';
+import {validateIdeaStudy,localSoilAdoptionBps,soilFieldHours} from './knowledge-campaign.mjs';
 import {openingHousing} from './opening-profile.mjs';
 import { taskFactor } from './careers.mjs';
 import { isNeighborCell, neighbors } from './politics.mjs';
@@ -363,9 +363,13 @@ export function expertise(camp,key) {
   return {trained:days >= practiceDays, label:area ? occupations[area] + ' · ' + days + '/' + practiceDays : ''};
 }
 
-export const hourlyFieldLabel=job=>`Obra: ${job.name} · hora ${job.start} · ${job.prepared?'suelo preparado':'método ordinario'} · ${job.baselineHours} h base`;
-const fieldHours=(game,camp,key,days)=>game.pace===2&&key==='field'&&camp?.shift&&camp.knowledgeObservation
-  ? {baselineHours:days*24,hours:Math.ceil(days*24*(localSoilPreparation(camp)?0.9:1)),prepared:localSoilPreparation(camp)} : null;
+export const hourlyFieldLabel=job=>`Obra: ${job.name} · hora ${job.start} · ${job.prepared?'suelo preparado':'método ordinario'} · ${job.baselineHours} h base${job.adoptionBps!==undefined?' · difusión '+job.adoptionBps+' pb':''}`;
+function fieldHours(game,camp,key,days){
+  if(game.pace!==2||key!=='field'||!camp?.shift||!camp.knowledgeObservation)return null;
+  const baselineHours=days*24,adoptionBps=localSoilAdoptionBps(camp);
+  return {baselineHours,hours:soilFieldHours(baselineHours,adoptionBps),prepared:adoptionBps>0,
+    ...(camp.knowledgeObservation.version===2?{adoptionBps}:{})};
+}
 
 function buildDays(camp, tech, item, people) {
   const discount = Number(taskFactor(camp, tech, 'builders', people) >= 1.05);
@@ -488,7 +492,7 @@ export function developmentOptions(game, world, id, canExpand) {
         ...(construction ? {} : { paths: requirementPaths(item), locked: !canStudy(key, game.tech, game.pace) }),
         materials: plannedCost(item), cost: `${plannedCost(item)} · ${construction ? item.turns : days} días`,
         days,
-        fastDays, ...(hourly?{hours:hourly.hours,fastHours:fastHourly.hours,prepared:hourly.prepared}:{}),
+        fastDays, ...(hourly?{hours:hourly.hours,fastHours:fastHourly.hours,prepared:hourly.prepared,...(hourly.adoptionBps!==undefined?{adoptionBps:hourly.adoptionBps}:{})}:{}),
         reason: available(game, camp, key, catalog, 1, site),
         ...(construction ? {
           used: countBuilt(camp?.buildings ?? [], key),
@@ -526,7 +530,7 @@ export function build(game, world, id, key, people = 1, canExpand, siteId) {
   const days = buildDays(camp, game.tech, item, people);
   const hourly=fieldHours(game,camp,key,days);
   const construction = { key, name, cellId: site.id, ...(people > 1 ? { people } : {}),
-    ...(hourly?{kind:'field-hour',start:game.hour,due:game.hour+hourly.hours,baselineHours:hourly.baselineHours,prepared:hourly.prepared}:{remaining:days,total:days}) };
+    ...(hourly?{kind:'field-hour',start:game.hour,due:game.hour+hourly.hours,baselineHours:hourly.baselineHours,prepared:hourly.prepared,...(hourly.adoptionBps!==undefined?{adoptionBps:hourly.adoptionBps}:{})}:{remaining:days,total:days}) };
   const started = { ...spend(camp, cost), construction };
   return {
     ...game,
@@ -668,12 +672,16 @@ export function restoreDevelopment(saved, camps, world) {
       const invalid=()=>{throw Error('El guardado contiene una obra no válida.');};
       if(!item||!place(construction.key,construction.cellId)||![1,2].includes(people)||construction.name!==item.name)invalid();
       if(construction.kind==='field-hour'){
-        const {start,due,baselineHours,prepared}=construction;
+        const {start,due,baselineHours,prepared,adoptionBps}=construction;
+        const v=camp.knowledgeObservation?.version;
+        const bps=v===2?adoptionBps:prepared?10000:0;
+        if(v===2?(!Number.isSafeInteger(bps)||bps<0||bps>localSoilAdoptionBps(camp)||prepared!==(bps>0))
+          :adoptionBps!==undefined)invalid();
         if(saved.pace!==2||construction.key!=='field'||!camp.shift||!camp.knowledgeObservation
           ||!Number.isSafeInteger(start)||start<camp.knowledgeObservation.startedAt||start>saved.hour
           ||!Number.isSafeInteger(baselineHours)||![24*projectDays(item,people),24*Math.max(1,projectDays(item,people)-1)].includes(baselineHours)
-          ||typeof prepared!=='boolean'||(prepared&&!localSoilPreparation(camp))
-          ||due!==start+Math.ceil(baselineHours*(prepared?0.9:1))||due<=saved.hour)invalid();
+          ||typeof prepared!=='boolean'||(prepared&&localSoilAdoptionBps(camp)===0)
+          ||due!==start+soilFieldHours(baselineHours,bps)||due<=saved.hour)invalid();
         for(const [good,qty] of Object.entries(item.cost)){
           const entries=(saved.ledger??[]).filter(e=>e.kind==='build'&&e.site===camp.id&&e.good===good
             &&e.turn===1+Math.floor(start/24)&&e.label===hourlyFieldLabel(construction));
