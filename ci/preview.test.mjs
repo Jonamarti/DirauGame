@@ -110,3 +110,4 @@ import '../prototype/origins/continuo/shifts-campaign.test.mjs';
 import '../prototype/origins/continuo/careers.test.mjs';
 import '../prototype/origins/continuo/resources.test.mjs';
 import '../prototype/origins/continuo/productivity.test.mjs';
+import '../prototype/origins/continuo/knowledge-pilot.test.mjs';
