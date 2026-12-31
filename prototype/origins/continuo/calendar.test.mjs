@@ -69,3 +69,22 @@ test('Albor · población inicial, nacimiento, conservación y límites de nuevo
   assert.throws(()=>reload({...after,pace:3}));
   assert.throws(()=>reload({...after,camps:[{...after.camps[0],baseHousing:24}]}));
 });
+
+test('Vejez · un cierre con fallecimiento coincide al recargar y protege la guardia', () => {
+  const world = generate('dirau-115');
+  const opening = planFoundation(start(world.seed,0,2), world, 5157);
+  const game = elapse(opening,world,opening.missions[0].complete);
+  const camp = game.camps[0];
+  Object.assign(camp, {population:4, families:[], elders:1, mortality:3649, watch:4});
+  const held = elapse(game,world,24 - game.hour % 24);
+  assert.equal(held.camps[0].population, 4);
+  assert.equal(held.camps[0].deaths, 0);
+  const free = {...held, camps:[{...held.camps[0], watch:2}]};
+  const reload = state => loadCampaign(saveGame(state), world);
+  const result = elapse(reload(free),world,24);
+  assert.deepEqual(result, elapse(free,world,24));
+  assert.equal(result.camps[0].deaths,1);
+  assert.equal(result.camps[0].population,3);
+  assert.deepEqual(reload(result),result);
+  assert.throws(() => reload({...free, camps:[{...free.camps[0], mortality:3650}]}));
+});

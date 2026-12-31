@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adultPopulation, campFoodNeed, demographicOutlook, growCamp, populationOutlook, setFamilyAid,
-  setFamilyModeration, validateDemography, initialFamilies, splitFamilies, mergeFamilies, validateFamilies,
+  setFamilyModeration, validateDemography, initialFamilies, splitFamilies, mergeFamilies, validateFamilies, householdSummary,
 } from './demography.mjs';
 import {createGame, foundCamp, saveGame, restoreGame, advanceTurn} from './game.mjs';
 import {mountPopulation} from './population-ui.mjs';
@@ -178,13 +178,13 @@ test('Ritmo nuevo · cada diez adultos aportan un nacimiento anual aunque se rep
 });
 
 test('Cohortes · admite los límites y rechaza edades, hijos y censos imposibles', () => {
-  const oldest = { days: 1, limit: 0, born: 0, count: 1 };
-  const youngest = { days: 27 * 365, limit: 5, born: 5, count: 1 };
+  const oldest = { days: 1, limit: 1, born: 0, count: 1 };
+  const youngest = { days: 27 * 365, limit: 10, born: 10, count: 1 };
   validateFamilies([oldest, youngest], 10);
   for (const change of [
     { days: 0 }, { days: 27 * 365 + 1 }, { days: 2.5 },
-    { limit: -1 }, { limit: 6 }, { limit: 1.5 },
-    { born: -1 }, { born: 1 }, { born: 0.5, limit: 2 },
+    { limit: -1 }, { limit: 0 }, { limit: 11 }, { limit: 1.5 },
+    { born: -1 }, { born: 2 }, { born: 0.5, limit: 2 },
     { count: 0 }, { count: 11 }, { count: 1.5 },
   ]) assert.throws(() => validateFamilies([{ ...oldest, ...change }], 10));
   assert.throws(() => validateFamilies([oldest, youngest], 1));
@@ -207,7 +207,7 @@ test('Cohortes · el último hijo agota el cupo y el grupo permanece hasta el fi
 
 test('Cohortes · dividir y reunir conserva edad, cupos, hijos y mujeres sin mutar el origen', () => {
   const groups = [
-    { days: 30, limit: 0, born: 0, count: 2 },
+    { days: 30, limit: 1, born: 0, count: 2 },
     { days: 365, limit: 3, born: 2, count: 6 },
     { days: 730, limit: 3, born: 3, count: 4 },
   ];
@@ -234,6 +234,57 @@ test('Cohortes · la entrada al trabajo a los 16 precede dos años a la edad fé
   assert.equal(demographicOutlook(fertile).days, 1);
   assert.equal(run(fertile, 1).population, camp.population + 1);
   validateDemography(fertile);
-  assert.throws(() => validateDemography({ ...fertile, adultCycle: 10 }));
+  assert.throws(() => validateDemography({ ...fertile, adultCycle: 20 }));
   assert.throws(() => validateDemography({ ...fertile, baseHousing: undefined }));
+});
+
+test('Densidad urbana · cuenta celdas distintas y mantiene la tasa alta en aldeas', () => {
+  const town = { ...village, id:1, population:96, capacity:120, baseHousing:48, families:initialFamilies(96) };
+  assert.deepEqual(initialFamilies(40).map(g => g.limit).sort((a,b) => a-b), [1,2,3,4,5,6,7,8,9,10]);
+  assert.deepEqual(householdSummary(town), {
+    households:24, elders:0, deaths:0, densityPercent:75, eligibleWomen:48,
+  });
+  assert.equal(demographicOutlook({...town, buildingCells:[1,1]}).rate, 150);
+  assert.equal(demographicOutlook({...town, buildingCells:[1,2]}).rate, 200);
+  assert.equal(demographicOutlook({...town, population:64}).rate, 176);
+  assert.equal(demographicOutlook({...town, population:120}).rate, 140);
+});
+
+test('Vejez · una reserva de trabajo aplaza el fallecimiento hasta liberar un adulto', () => {
+  const camp = {...village, population:4, baseHousing:48, elders:1, mortality:3649, families:[]};
+  const held = growCamp(camp, [], 0, 4);
+  assert.equal(held.deaths, 0);
+  assert.equal(held.population, 4);
+  const events = [];
+  const released = growCamp(held, events, 0, 3);
+  assert.equal(released.population, 3);
+  assert.equal(released.elders, 0);
+  assert.equal(released.deaths, 1);
+  assert.match(events[0], /vejez/);
+  validateDemography(released);
+  for (const patch of [{elders:5}, {elders:null}, {aging:32*365}, {mortality:3650},
+    {deaths:-1}, {elders:3, families:initialFamilies(4)}]) {
+    assert.throws(() => validateDemography({...camp, ...patch}));
+  }
+});
+
+test('Cien años · población conciliada y relevo generacional con provisiones constantes', () => {
+  for (const capacity of [48,300]) {
+    let camp = {...village, population:40, capacity, baseHousing:48, stock:{food:1000}, families:initialFamilies(40)};
+    let births = 0;
+    for (let day=1; day<=36500; day++) {
+      camp = growCamp(camp, []);
+      births += (camp.children ?? []).filter(days => days === 16*365).length;
+      assert.equal(camp.population, 40 + births - camp.deaths);
+      assert.ok(camp.population <= capacity);
+      if (day % 365 === 0) validateDemography(camp);
+      if ([3650,7300,18250,36500].includes(day)) {
+        const restored = JSON.parse(JSON.stringify(camp));
+        assert.deepEqual(growCamp(restored, []), growCamp(camp, []));
+        assert.ok(camp.elders > 0 && camp.deaths > 0);
+        assert.ok(householdSummary(camp).eligibleWomen > 0 && camp.children.length > 0);
+      }
+    }
+    assert.ok(camp.population >= 40 && camp.deaths > 40);
+  }
 });

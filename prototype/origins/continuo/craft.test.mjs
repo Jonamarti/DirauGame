@@ -136,3 +136,21 @@ for (const [product, inputs, amount] of [
     ]);
   });
 }
+
+test('Armas de bronce y mejoras térmicas afectan a los nuevos lotes sin cambiar los reservados', () => {
+  const game = {...fixture(),pace:2};
+  game.tech.push('kilns','copperwork','bronze');
+  game.camps[0].buildings = ['workshop'];
+  game.camps[0].stock = {bronze:1};
+  assert.throws(()=>startCraft(game,8,'bronzeGear'),/Armas de bronce/);
+  const old = startCraft({...game,pace:undefined},8,'bronzeGear');
+  validateCraft({...old,pace:2});
+  game.tech.push('bronzeWeapons');
+  for (const [index,key] of ['bronzeHeat','ironHeat','steelHeat'].entries()) {
+    game.tech.push(key);
+    const active = startCraft(game,8,'bronzeGear');
+    assert.equal(active.camps[0].craft.hours,11-index);
+    validateCraft(active);
+    assert.equal(craftQuote(game,8,'boards').hours,12);
+  }
+});

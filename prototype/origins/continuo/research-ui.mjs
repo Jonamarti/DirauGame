@@ -1,5 +1,5 @@
 import {setResearchPlan} from './game.mjs';
-import {sectors,previewPlan} from './research-plan.mjs';
+import {sectorsFor,previewPlan} from './research-plan.mjs';
 
 export function mountResearchPlan(root,apply) {
   root.innerHTML = `<summary id="plan-heading">Investigación automática</summary>
@@ -15,7 +15,7 @@ export function mountResearchPlan(root,apply) {
     <p>Se pagan los materiales al iniciar cada estudio. El equipo come con el resto y deja de producir. El plan comprueba la reserva antes de gastar y vuelve a intentarlo cada día. Desactivarlo deja terminar el estudio actual.</p>
     <p>Se priorizan estudios asequibles de la rama y sus requisitos, primero los más breves a igual prioridad. Con un objetivo se comparan las vías por días de estudio y se programan sus requisitos. Con Necesidades actuales se prioriza la agricultura si queda alimento para menos de cinco días. Si hay reservas suficientes, se prioriza la defensa en guerra y la producción en paz.</p>`;
   const el = key=>root.querySelector('#plan-'+key);
-  for (const [value,name] of Object.entries(sectors)) el('sector').add(new Option(name,value));
+  let sectors;
   let game,world,signature;
   const draft = ()=>({campId:Number(el('camp').value),sector:el('sector').value,
     people:Number(el('people').value),reserve:Number(el('reserve').value)});
@@ -32,6 +32,11 @@ export function mountResearchPlan(root,apply) {
   el('save').onclick = ()=>apply(()=>setResearchPlan(game,world,draft()),'Plan de investigación activado.');
   el('stop').onclick = ()=>apply(()=>setResearchPlan(game,world,null),'Investigación manual.');
   return (state,map)=>{
+    const available = sectorsFor(state.pace);
+    if (available !== sectors) {
+      sectors = available;
+      el('sector').replaceChildren(...Object.entries(sectors).map(([key, name]) => new Option(name, key)));
+    }
     const reset = world !== map || game?.researchPlan !== state.researchPlan;
     game=state;
     world=map;

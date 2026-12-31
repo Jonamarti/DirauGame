@@ -2,10 +2,10 @@ import { startCraft, cancelCraft } from './craft.mjs';
 import { awayPorters } from './demography.mjs';
 import {mountPopulation, rateLabel} from './population-ui.mjs';
 import {mountResearchPlan} from './research-ui.mjs';
-import {eraName, TECHNOLOGIES} from './development.mjs';
+import {eraName, technologies} from './development.mjs';
 import {start, elapse, loadCampaign} from './calendar.mjs';
 import {dateLabel} from './civil.mjs';
-import {visibility, tribalOrigin, observedNeighbors} from './visibility.mjs';
+import {visibility, tribalOrigin, observedNeighbors, minScoutRadius, maxScoutRadius, defaultScoutRadius} from './visibility.mjs';
 import {foundationHours, initialPopulation, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote, orderCharge, retreatRaid} from './missions.mjs';
 import {mountEconomy} from './economy-ui.mjs';
 import { mountTimebar } from './timebar.mjs';
@@ -133,7 +133,7 @@ const raidEta = (mission, hour) => `${raidMilestones[mission.stage]} en ${missio
 function announceChanges(before, after) {
   const messages = [];
   for (const key of after.tech.filter(k=>!before.tech.includes(k))) {
-    messages.push(`Descubrimiento · ${TECHNOLOGIES[key].name}.`);
+    messages.push(`Descubrimiento · ${technologies(after.pace)[key].name}.`);
   }
   if (eraName(before.tech)!==eraName(after.tech)) messages.push(`Nueva etapa · ${eraName(after.tech)}.`);
   for (const camp of before.camps) {
@@ -202,8 +202,8 @@ element('agenda').onclick = event => {
   const target = event.target.closest('[data-destination]');
   if (target) showOnMap(Number(target.dataset.destination));
 };
-element('scout-radius').replaceChildren(...Array.from({length:10}, (_, i) =>
-  option(i+1, i ? (i+1) + ' celdas' : '1 celda')));
+element('scout-radius').replaceChildren(...Array.from({length:maxScoutRadius-3}, (_, i) =>
+  option(i+4, (i+4) + ' celdas')));
 element('camp-people').replaceChildren(...Array.from({length:19}, (_, i) => option(i+6, i+6)));
 const scoutRadius = () => Number(element('scout-radius').value);
 const settlers = () => game.camps.length ? Number(element('camp-people').value) : undefined;
@@ -337,7 +337,7 @@ window.addEventListener('pageshow', event => {
 
 function updateWorld() {
   pause();
-  element('scout-radius').value = '4';
+  element('scout-radius').value = String(defaultScoutRadius);
   element('camp-people').value = '10';
   const regions = element('region');
   regions.replaceChildren(option('', 'Todas las regiones'), ...world.regions.map(({ id, name }) => option(id, name)));
@@ -397,8 +397,12 @@ function renderSite() {
   element('expansion-size').hidden = !game.camps.length;
   element('scout-plan').hidden = !game.camps.length || known === 2 || Boolean(pending) || scouting;
   if (!element('scout-plan').hidden) {
+    const minimum = minScoutRadius(cell);
+    const select = element('scout-radius');
+    for (const opt of select.options) opt.disabled = Number(opt.value) < minimum;
+    if (scoutRadius() < minimum) select.value = String(minimum);
     const quote = scoutQuote(game, world, selectedId, scoutRadius());
-    element('scout-cost').textContent = quote.reason || quote.cost;
+    element('scout-cost').textContent = `Mínimo por terreno · ${minimum} celdas. ${quote.reason || quote.cost}`;
     element('scout').disabled = Boolean(quote.reason);
   }
   if (!known) {

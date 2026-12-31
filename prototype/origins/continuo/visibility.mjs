@@ -83,6 +83,12 @@ export function journeyStep(world, trip, hour) {
   return path.length - 1;
 }
 
+export const defaultScoutRadius = 7;
+export const maxScoutRadius = 16;
+export function minScoutRadius(cell) {
+  return cell.elevation >= 60 ? 6 : cell.biome === 'Bosque' ? 4 : 5;
+}
+
 export function scoutRange(cell, radius) {
   return radius + (cell.elevation >= 60 ? 2 : 0);
 }
@@ -168,8 +174,8 @@ export function rememberExploration(game, world, previousHour = game.hour) {
     }
   }
   const seen = [];
-  for (const [id, value] of visible.entries()) {
-    if (value) seen.push(id);
+  for (let id = 0; id < visible.length; id++) {
+    if (visible[id]) seen.push(id);
   }
   const sightings = new Map((game.neighborSightings ?? []).map(entry => [entry.id, entry]));
   for (const {id, status, description} of towns) {

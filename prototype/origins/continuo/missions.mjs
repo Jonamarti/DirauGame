@@ -1,8 +1,8 @@
-import { tribalOrigin, rememberExploration, scoutRange } from './visibility.mjs';
+import { tribalOrigin, rememberExploration, scoutRange, defaultScoutRadius, maxScoutRadius, minScoutRadius } from './visibility.mjs';
 import { transportPath } from './game.mjs';
 import { INITIAL_POPULATION, urbanOwner } from './development.mjs';
 import { addMovement, appendLedger, recordChanges } from './ledger.mjs';
-import { adultPopulation, workOccupants, initialFamilies, splitFamilies, mergeFamilies, validateFamilies } from './demography.mjs';
+import { adultPopulation, workOccupants, initialFamilies, splitFamilies, mergeFamilies, validateFamilies, splitElders, validateElders } from './demography.mjs';
 import {
   bestKit, raidKits, beginRaid, finishRaid, initialBattle, interact, isNeighborCell, neighbors,
   raidPeople, raidRound, raidRoundHours, raidRounds, raidTerrain,
@@ -41,11 +41,11 @@ function journeyBetween(world, from, to) {
   return paths.get(key);
 }
 
-function changeCamp(game, id, population, stock, sign, families) {
+function changeCamp(game, id, population, stock, sign, families, elders) {
   return {
     ...game,
     camps: game.camps.map(camp => camp.id === id ? {
-      ...camp, ...(families ? {families} : {}), population: camp.population + sign * population, stock: { ...camp.stock, ...stockWith(camp.stock, stock, sign) },
+      ...camp, ...(families ? {families, elders:(camp.elders ?? 0) + sign * elders} : {}), population: camp.population + sign * population, stock: { ...camp.stock, ...stockWith(camp.stock, stock, sign) },
     } : camp),
   };
 }
@@ -113,9 +113,11 @@ function dispatch(game, world, mission, payment, message) {
     const groups = origin ? splitFamilies(origin.families, mission.people, adultPopulation(origin))
       : {move:initialFamilies(mission.people)};
     stay = groups.stay;
-    mission = {...mission, families:groups.move};
+    const elders = origin
+      ? splitElders(origin.elders, origin.families, adultPopulation(origin), groups.move, mission.people).move : 0;
+    mission = {...mission, families:groups.move, elders};
   }
-  const after = mission.from === null ? game : changeCamp(game, mission.from, mission.people, payment, -1, stay);
+  const after = mission.from === null ? game : changeCamp(game, mission.from, mission.people, payment, -1, stay, mission.elders);
   return recordChanges(game, log({ ...after, missions: [...pending(game), mission] }, message), message, 'expedition');
 }
 
@@ -200,7 +202,7 @@ export function planContact(game, world, campId, neighborId, key, copperKit = fa
 // The two scouts cover eight effort points per hour. Elevated views need no extra walking.
 function scoutHours(world, id, radius) {
   if (radius === undefined) return 0; // Older trips returned immediately.
-  if (!Number.isInteger(radius) || radius < 1 || radius > 10) throw Error('Elige un radio entero de 1 a 10.');
+  // Saved parties retain the radius under which they left, including 1–3.
   const {x, y} = world.cells[id];
   let effort = 0;
   for (let dy = -radius; dy <= radius; dy++) {
@@ -220,6 +222,10 @@ function scoutPlan(game, world, id, radius) {
   if (!site || site.region < 0) throw new Error('Elige tierra firme para explorar.');
   if (game.camps.some(camp => camp.id === id)) throw new Error('El emplazamiento ya tiene un campamento.');
   if (pending(game).some(mission => mission.kind === 'scout' && mission.to === id)) throw new Error('Ya hay exploradores en camino.');
+  const minimum = minScoutRadius(site);
+  if (radius !== undefined && (!Number.isInteger(radius) || radius < minimum || radius > maxScoutRadius)) {
+    throw Error(`Elige un radio entero de ${minimum} a ${maxScoutRadius} para este terreno.`);
+  }
   const survey = scoutHours(world, id, radius);
   let best;
   for (const camp of game.camps) {
@@ -232,11 +238,11 @@ function scoutPlan(game, world, id, radius) {
     if (camp.stock.food < food || (best && (travel > best.travel || (travel === best.travel && camp.id > best.from)))) continue;
     best = { from: camp.id, journey, travel, food, survey, hours };
   }
-  if (!best) throw new Error('Hace falta un campamento conectado con residentes y raciones para la ida y la vuelta.');
+  if (!best) throw new Error('Hace falta un campamento conectado con residentes y raciones para la ida, el reconocimiento y la vuelta.');
   return best;
 }
 
-export function scoutQuote(game, world, id, radius) {
+export function scoutQuote(game, world, id, radius = game.pace === 2 ? defaultScoutRadius : undefined) {
   try {
     const { travel, food, survey, hours } = scoutPlan(game, world, id, radius);
     if (survey) {
@@ -249,7 +255,7 @@ export function scoutQuote(game, world, id, radius) {
   }
 }
 
-export function planScout(game, world, id, radius) {
+export function planScout(game, world, id, radius = game.pace === 2 ? defaultScoutRadius : undefined) {
   const { from, journey, travel, food, hours } = scoutPlan(game, world, id, radius);
   const site = world.cells[id];
   const start = now(game);
@@ -274,7 +280,7 @@ function finishFoundation(game, world, mission) {
   }
   const camp = { id: mission.to, name: mission.title, population: mission.people,
     capacity: game.pace === 2 && mission.from === null ? 48 : INITIAL_POPULATION,
-    ...(game.pace === 2 ? {baseHousing:mission.from === null ? 48 : INITIAL_POPULATION, families:mission.families} : {}),
+    ...(game.pace === 2 ? {baseHousing:mission.from === null ? 48 : INITIAL_POPULATION, families:mission.families, elders:mission.elders ?? 0} : {}),
     stock: stockWith(mission.cargo, { wood: 2 }, -1), shortage: 0, buildings: [], construction: null };
   return recordChanges(game, log({ ...game, camps: [...game.camps, camp] }, `Se fundó ${camp.name} tras el reconocimiento y la obra.`), camp.name, 'foundation');
 }
@@ -326,7 +332,10 @@ function resolveRaidRound(game, world, mission) {
   const updated = { ...mission, battle, people: raidPeople - battle.fallen };
   if (game.pace === 2 && updated.people < mission.people) {
     // Remove only this round's dead. The wounded return with their original cohort.
-    updated.families = splitFamilies(mission.families, mission.people - updated.people, mission.people).stay;
+    const losses = mission.people - updated.people;
+    const groups = splitFamilies(mission.families, losses, mission.people);
+    updated.families = groups.stay;
+    updated.elders = splitElders(mission.elders, mission.families, mission.people, groups.move, losses).stay;
   }
   const message = `Ronda ${battle.round}. Diferencia de presión ${battle.margin}, terreno ${battle.terrain}, fortificación ${battle.fortification}, guardia vecina ${battle.enemyGuard}. Moral ${battle.morale}/100, rival ${battle.enemyMorale}/100. ${battle.fallen} fallecidos y ${battle.wounded} heridos en total.`;
   if (battle.outcome) return closeRaid(game, world, updated, `${message} Regresa la expedición.`);
@@ -386,7 +395,7 @@ export function resolveMissions(game, world) {
         const label = `${mission.title}: regreso al campamento.`;
         const families = state.pace === 2
           ? mergeFamilies(state.camps.find(camp => camp.id === mission.from).families, mission.families) : undefined;
-        state = recordChanges(state, log(changeCamp(state, mission.from, mission.people, mission.cargo, 1, families), label), label,
+        state = recordChanges(state, log(changeCamp(state, mission.from, mission.people, mission.cargo, 1, families, mission.elders ?? 0), label), label,
           mission.traded ? 'trade' : 'expedition');
         break;
       }
@@ -413,7 +422,7 @@ export function restoreMissions(raw, game, world) {
     const absent = mission?.from === null;
     const camp = game.camps.find(entry => entry.id === mission?.from);
     const scout = mission?.kind === 'scout';
-    if ((mission?.radius !== undefined && (!scout || !valid(mission.radius, 1, 10) || !land(mission.to)))
+    if ((mission?.radius !== undefined && (!scout || !valid(mission.radius, 1, maxScoutRadius) || !land(mission.to)))
       || (scout && mission.stage === 'survey' && mission.radius === undefined)) {
       throw new Error('Las misiones guardadas no son válidas.');
     }
@@ -445,8 +454,10 @@ export function restoreMissions(raw, game, world) {
           : mission.cargo.wood !== 10 || mission.cargo.copper !== 0 || mission.cargo.food !== foundationFood(mission.from, mission.travel, mission.people))) {
       throw new Error('Las misiones guardadas no son válidas.');
     }
-    if (game.pace === 2) validateFamilies(mission.families, mission.people);
-    else if (mission.families !== undefined) throw new Error('Las misiones guardadas no son válidas.');
+    if (game.pace === 2) {
+      validateFamilies(mission.families, mission.people);
+      if (mission.elders !== undefined) validateElders(mission.elders, mission.families, mission.people);
+    } else if (mission.families !== undefined || mission.elders !== undefined) throw new Error('Las misiones guardadas no son válidas.');
     if (!validRaidSave(mission, game, world, valid)) throw new Error('Las misiones guardadas no son válidas.');
     seen.add(`${mission.kind}:${mission.to}`);
   }

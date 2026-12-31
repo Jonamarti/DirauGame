@@ -267,7 +267,7 @@ test('Cohortes · la fundación distribuye por adultos, sin contar menores ni re
 test('Cohortes · exploración y delegación devuelven sus grupos una sola vez', () => {
   const game = newCampaign();
   const neighbor = neighbors(game, world, site).find(entry => !contactQuote(game, world, site, entry.id, 'explore').reason);
-  for (const sent of [planScout(game, world, neighbor.id, 2), planContact(game, world, site, neighbor.id, 'explore')]) {
+  for (const sent of [planScout(game, world, neighbor.id, 7), planContact(game, world, site, neighbor.id, 'explore')]) {
     const [mission] = sent.missions;
     const {stay, move} = splitFamilies(game.camps[0].families, 2, 40);
     assert.deepEqual(mission.families, move);
@@ -297,4 +297,18 @@ test('Cohortes · en la retirada regresan las heridas y se descuentan las bajas'
   assert.deepEqual(restoreMissions(retreat.missions, retreat, world), retreat.missions);
   const home = tick(retreat, party.due);
   assert.deepEqual(home.camps[0].families, [{days:140, limit:3, born:2, count:39}]);
+});
+
+test('Mayores · se reparten entre adultos sin duplicar grupos y regresan tras explorar', () => {
+  const game = newCampaign();
+  game.camps[0].elders = 20;
+  const target = neighbors(game, world, site)[0].id;
+  const sent = planScout(game, world, target, 8);
+  const [mission] = sent.missions;
+  assert.equal(sent.camps[0].elders, 19);
+  assert.equal(mission.elders, 1);
+  assert.throws(() => restoreMissions([{...mission, elders:2}], sent, world), /mayores/);
+  const returned = tick(sent, mission.complete);
+  assert.equal(returned.camps[0].elders, 20);
+  assert.equal(returned.camps[0].population, 40);
 });

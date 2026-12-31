@@ -25,7 +25,7 @@ export function reservedPlaces(game, camp) {
 // Aggregate women sharing an age band, birth count and lifetime limit.
 // The game admits workers at 16. Fertility starts two years later and ends at 43.
 const windowDays = 27 * 365;
-const limits = [3, 2, 4, 1, 5];
+const limits = [3, 2, 4, 1, 5, 6, 8, 7, 9, 10];
 const order = (a,b) => a.born - b.born || a.days - b.days || a.limit - b.limit;
 export function mergeFamilies(a,b) {
   const merged = [];
@@ -41,7 +41,7 @@ export function initialFamilies(adults) {
   const women = Math.floor(adults / 2);
   return limits.flatMap((limit,i) => {
     const count = Math.ceil((women-i)/limits.length);
-    return count > 0 ? [{days:(9+i*4)*365, limit, born:0, count}] : [];
+    return count > 0 ? [{days:(9+(i%5)*4)*365, limit, born:0, count}] : [];
   });
 }
 
@@ -51,8 +51,8 @@ export function validateFamilies(groups,adults) {
   let total = 0;
   for (const g of groups) {
     if (!g || ![g.days,g.limit,g.born,g.count].every(Number.isSafeInteger) ||
-        g.days < 1 || g.days > windowDays || g.count < 1 || g.limit < 0 ||
-        g.limit > 5 || g.born < 0 || g.born > g.limit) invalid();
+        g.days < 1 || g.days > windowDays || g.count < 1 || g.limit < 1 ||
+        g.limit > 10 || g.born < 0 || g.born > g.limit) invalid();
     total += g.count;
     if (total > adults) invalid();
   }
@@ -100,8 +100,55 @@ function advanceFamilies(camp, births, adults) {
   return {...camp, families:mergeFamilies(groups,[]), ...(adults ? {adultCycle:index} : {})};
 }
 
-function policyRate(camp, aid, moderation) {
-  if (camp.families) return moderation === '1' ? 150 : aid === '1' ? 250 : 200;
+// Only residents outside the reproductive cohorts can be elders. When the
+// cohorts move, apportion elders among the remaining seats, never twice.
+const familyCount = groups => groups.reduce((sum,group) => sum + group.count, 0);
+export function splitElders(elders = 0, groups, adults, movingGroups, people) {
+  const others = adults - familyCount(groups);
+  const move = others ? Math.round(elders * (people - familyCount(movingGroups)) / others) : 0;
+  return {stay:elders - move, move};
+}
+
+export function validateElders(elders, groups, adults) {
+  if (!Number.isSafeInteger(elders) || elders < 0 || elders > adults - familyCount(groups)) {
+    throw Error('Censo de mayores no válido.');
+  }
+}
+
+// Fixed-point adult-days outside the family cohorts, then elder-days.
+// These are aggregate transitions, not individual dates of birth or death.
+const seniorThreshold = 32 * 365;
+const deathThreshold = 10 * 365;
+function ageResidents(camp, events, occupied) {
+  const adults = adultPopulation(camp);
+  const elders = camp.elders ?? 0;
+  const younger = adults - familyCount(camp.families) - elders;
+  const aging = (camp.aging ?? 0) + younger;
+  const older = Math.floor(aging / seniorThreshold);
+  const mortality = (camp.mortality ?? 0) + elders;
+  // Postpone a death when every adult is committed to a task.
+  const deaths = Math.min(Math.floor(mortality / deathThreshold), elders, Math.max(0,adults - occupied));
+  if (deaths) events.push(`${camp.name} · Fallecimientos por vejez (${deaths}).`);
+  return {...camp, population:camp.population - deaths, elders:elders + older - deaths,
+    aging:aging % seniorThreshold, mortality:Math.min(deathThreshold-1, mortality-deaths*deathThreshold),
+    deaths:(camp.deaths ?? 0) + deaths};
+}
+
+// Occupied cells include the founding site. Sparse settlements keep the
+// village rate, dense ones approach half that rate without an abrupt cutoff.
+function densityPercent(camp) {
+  const cells = new Set([camp.id, ...(camp.buildingCells ?? [])]).size;
+  const excess = Math.max(0, camp.population / cells - 48);
+  return Math.round(50 + 50 * 48 / (48 + excess));
+}
+
+export function householdSummary(camp) {
+  return {households:Math.ceil(camp.population / 4), elders:camp.elders ?? 0, deaths:camp.deaths ?? 0,
+    densityPercent:densityPercent(camp), eligibleWomen:contributors(camp)};
+}
+
+function policyRate(camp, aid, moderation, density = 100) {
+  if (camp.families) return Math.round((moderation === '1' ? 150 : aid === '1' ? 250 : 200) * density / 100);
   return moderation === '1' ? moderatedRate : aid === '1' ? aidedRate : baseRate;
 }
 
@@ -122,11 +169,12 @@ function dailyConditions(camp, reserved) {
   const supported = Boolean(camp.familyAid && !blocked && (prepaid || camp.stock.food >= reserve + price));
   const history = camp.aidHistory ?? '';
   const moderationHistory = camp.moderationHistory ?? '';
+  const density = camp.families ? densityPercent(camp) : 100;
   const rate = policyRate(camp, history.length === delay ? history[0] : '0',
-    moderationHistory.length === delay ? moderationHistory[0] : '0');
+    moderationHistory.length === delay ? moderationHistory[0] : '0', density);
   const progress = camp.birthProgress ?? 0;
   const step = blocked ? 0 : contributors(camp) * rate;
-  return { blocked, reserve, freeHousing, price, prepaid, supported, rate, progress, step, history, moderationHistory,
+  return { density, blocked, reserve, freeHousing, price, prepaid, supported, rate, progress, step, history, moderationHistory,
     percent: Math.floor(progress * 100 / threshold) };
 }
 
@@ -140,7 +188,7 @@ export function demographicOutlook(camp, reserved = 0) {
   let nextPolicyChange = null;
   let rate;
   for (let index = 0; index <= delay; index++) {
-    rate = policyRate(camp, aid[index], moderation[index]);
+    rate = policyRate(camp, aid[index], moderation[index], conditions.density);
     if (rate !== conditions.rate && !nextPolicyChange) nextPolicyChange = { days: index + 1, rate };
     if (!days && conditions.step) {
       left -= contributors(camp,index) * rate;
@@ -196,7 +244,8 @@ export function populationOutlook(camp, { reserved = 0, dailyFood, deliveries = 
   return { horizon, localBalance, reserveRisk, deficit, arriving, foodAtHorizon: projected.stock.food };
 }
 
-export function growCamp(camp, events, reserved = 0) {
+export function growCamp(camp, events, reserved = 0, occupied = workOccupants({},camp)) {
+  if (camp.families) camp = ageResidents(camp, events, occupied);
   let adults = 0;
   if (camp.children?.length) {
     const children = camp.children.filter(days => days > 1).map(days => days - 1);
@@ -246,8 +295,18 @@ export function validateDemography(camp) {
       camp.children.some(days => !Number.isInteger(days) || days < 1 || days > childhood))) {
     throw Error('El censo infantil no es válido.');
   }
-  if (camp.baseHousing !== undefined) validateFamilies(camp.families,adultPopulation(camp));
-  else if (camp.families !== undefined || camp.adultCycle !== undefined) throw Error('Cohortes inesperadas.');
+  if (camp.baseHousing !== undefined) {
+    validateFamilies(camp.families,adultPopulation(camp));
+    validateElders(camp.elders === undefined ? 0 : camp.elders, camp.families, adultPopulation(camp));
+    for (const [field, max] of [['aging', seniorThreshold-1], ['mortality', deathThreshold-1], ['deaths', Number.MAX_SAFE_INTEGER]]) {
+      const value = camp[field];
+      if (value !== undefined && (!Number.isSafeInteger(value) || value < 0 || value > max)) {
+        throw Error('Envejecimiento no válido.');
+      }
+    }
+  } else if (['families','adultCycle','elders','aging','mortality','deaths'].some(field => camp[field] !== undefined)) {
+    throw Error('Cohortes inesperadas.');
+  }
   for (const [field, max] of [['adultCycle',2*limits.length],['birthProgress',threshold], ['aidDays',aidPeriod]]) {
     if (camp[field] !== undefined && (!Number.isInteger(camp[field]) || camp[field] < 0 || camp[field] >= max)) {
       throw Error('El progreso demográfico no es válido.');
@@ -279,7 +338,7 @@ export function awayPorters(game, camp) {
 
 export function workOccupants(game, camp) {
   const builders = camp.construction ? camp.construction.people ?? 1 : 0;
-  const researchers = game.study?.campId === camp.id ? game.study.people ?? 1 : 0;
+  const researchers = game.study && game.study.campId === camp.id ? game.study.people ?? 1 : 0;
   return Number(Boolean(camp.craft)) + awayPorters(game, camp) + builders + researchers + (camp.watch ?? 0);
 }
 
