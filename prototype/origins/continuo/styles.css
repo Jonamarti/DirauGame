@@ -314,6 +314,8 @@ summary { cursor:pointer; padding:.45rem 1rem; color:var(--soft); font-weight:65
 #welcome p { margin:.12rem 0 0 }
 #welcome strong { font-size:.94rem }
 #welcome button { flex-shrink:0 }
+#opening-profile-label { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; margin-top:.3rem }
+#opening-profile { max-width:100%; min-width:0 }
 #arrival { margin-bottom:.45rem }
 #arrival span { overflow-wrap:anywhere }
 #fitness-key { padding:.28rem 1rem; font-size:.74rem; background:#f5f0e2; color:#454b3f }

@@ -166,6 +166,8 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1)
       assert.ok(await page.locator('#clock').evaluate(el => el.offsetHeight <= 44 && el.scrollWidth <= el.clientWidth))
       assert.equal(await page.locator('#tabs [aria-selected="true"]').innerText(), 'Mapa')
+      assert.match(await page.innerText('#welcome'), /primer asentamiento.*50 personas/s)
+      await page.selectOption('#opening-profile','')
       assert.match(await page.innerText('#welcome'), /primer asentamiento.*40 personas/s)
       assert.equal(await page.isVisible('#camp-people'), false)
       assert.match(await page.innerText('#locate-origin'), /Ver mi tribu/)
@@ -311,6 +313,39 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     })
   }
 
+  await t.test('perfil nuevo de 50 · fundación, recarga y observación', async t => {
+    const page=await browser.newPage({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>page.close());
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.equal(await page.inputValue('#opening-profile'),'50-v1');
+    assert.match(await page.innerText('#welcome'),/50 personas/);
+    await page.click('#map-extra summary');
+    await page.fill('#coord-x','82');
+    await page.fill('#coord-y','9');
+    await page.click('#coordinates-form button');
+    await page.click('#found-camp');
+    assert.equal((await readState(page)).missions[0].people,50);
+    await page.reload();
+    await completeMission(page);
+    const g=await readState(page);
+    assert.equal(g.openingProfile,'50-v1');
+    assert.equal(g.camps[0].population,50);
+    assert.equal(g.camps[0].capacity,64);
+    assert.equal(g.camps[0].children.length,6);
+    await page.reload();
+    assert.deepEqual(await readState(page),g);
+    await page.click('#tab-economy');
+    await page.click('#economy-labor summary');
+    await page.click('#economy-labor-shifts-activate');
+    if((await readState(page)).camps[0].shiftsPending)await page.click('#turn');
+    await page.click('#plan-heading');
+    await page.click('#plan-discovery-enable');
+    await page.click('#turn');
+    assert.ok((await readState(page)).camps[0].knowledgeObservation.state.ideas.includes('plantGrowth'));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  });
+
   await t.test('dos asentamientos refuerzan el corredor de Valle', async t => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     t.after(() => page.close())
@@ -321,6 +356,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       await page.fill('#coord-y', String(y))
       await page.click('#coordinates-form button')
     }
+    await page.selectOption('#opening-profile','')
     await visit(88, 63)
     await page.click('#found-camp')
     await completeMission(page)
@@ -361,6 +397,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
       }
     })
     await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html`)
+    await page.selectOption('#opening-profile','')
     await click('#map-extra summary')
     await page.fill('#coord-x', '158')
     await page.fill('#coord-y', '26')
@@ -442,6 +479,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     await click(`.districts button[data-district="${parcel}"]`)
     assert.ok(await page.isVisible('#map'))
     if (process.env.DIRAU_SHOTS) await page.screenshot({path:'/tmp/dirau-district.png'})
+    await page.selectOption('#opening-profile','')
     await click('#map-extra summary')
     await page.fill('#coord-x', '158')
     await page.fill('#coord-y', '28')

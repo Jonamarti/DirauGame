@@ -1,3 +1,4 @@
+import {selectOpeningProfile} from './opening-profile.mjs';
 import { resolveCraft, validateCraft } from './craft.mjs';
 import { adultPopulation, workOccupants } from './demography.mjs';
 import {clock, schedule, advance} from '../v4/clock.mjs';
@@ -6,8 +7,9 @@ import {resolveMissions, restoreMissions} from './missions.mjs';
 import {civil} from './civil.mjs';
 import {rememberExploration, restoreSeen, restoreSightings} from './visibility.mjs';
 
-export function start(seed, tribe = 0, pace) {
-  return {...createGame(seed, tribe), ...(pace === 2 ? {pace} : {}), hour:0, missions:[], shipments:[], seen:[], neighborSightings:[]};
+export function start(seed, tribe = 0, pace, openingProfile) {
+  const game={...createGame(seed, tribe), ...(pace === 2 ? {pace} : {}), hour:0, missions:[], shipments:[], seen:[], neighborSightings:[]};
+  return openingProfile===undefined ? game : selectOpeningProfile(game,openingProfile);
 }
 export function loadCampaign(text, world) {
   const raw = JSON.parse(text);

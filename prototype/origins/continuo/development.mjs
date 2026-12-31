@@ -1,3 +1,4 @@
+import {openingHousing} from './opening-profile.mjs';
 import { taskFactor } from './careers.mjs';
 import { isNeighborCell, neighbors } from './politics.mjs';
 import { territory } from './territory.mjs';
@@ -592,7 +593,7 @@ export function restoreDevelopment(saved, camps, world) {
           !Object.hasOwn(subjects, field) || !Number.isSafeInteger(n) || n < 0 || n > 2_000_000))) {
       throw Error('Experiencia de investigación no válida.');
     }
-    const expectedBase = saved.pace === 2 ? (index === 0 ? 48 : INITIAL_POPULATION) : undefined;
+    const expectedBase = saved.pace === 2 ? (index === 0 ? openingHousing(saved) : INITIAL_POPULATION) : undefined;
     if (camp.baseHousing !== expectedBase) throw Error('Vivienda inicial no válida.');
     if (saved.version === 1) {
       return { ...camp, population: INITIAL_POPULATION, capacity: INITIAL_POPULATION, buildings: [], construction: null };

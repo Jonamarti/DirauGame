@@ -1,3 +1,4 @@
+import {OPENING_50,selectOpeningProfile} from './opening-profile.mjs';
 import { startCraft, cancelCraft } from './craft.mjs';
 import { awayPorters } from './demography.mjs';
 import {mountPopulation, rateLabel} from './population-ui.mjs';
@@ -41,7 +42,7 @@ const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
   (id, cancel, product) => apply(() => cancel ? cancelCraft(game, id) : startCraft(game, id, product),
     cancel ? 'Madera devuelta.' : 'Encargo iniciado.'),
   id => apply(() => enableShifts(game, id), 'Jornadas por horas configuradas.'));
-let game = start(DEFAULT_SEED, 0, 2);
+let game = start(DEFAULT_SEED, 0, 2, OPENING_50);
 let world;
 let selectedId;
 let feedbackTimer;
@@ -581,12 +582,18 @@ function begin(seed) {
   const nextWorld = generate(seed);
   world = nextWorld;
   unreadableSave = false;
-  game = start(seed, game.tribe, 2);
+  game = start(seed, game.tribe, 2, OPENING_50);
   selectedId = defaultSite();
   updateWorld();
   feedback('Mundo generado.');
   store();
 }
+
+element('opening-profile').addEventListener('change', event => {
+  const profile=event.target.value || undefined;
+  if(!apply(()=>selectOpeningProfile(game,profile),'Perfil inicial actualizado.'))
+    event.target.value=game.openingProfile ?? '';
+});
 
 element('seed-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -706,6 +713,8 @@ function renderCampaign() {
     `<span><strong>${game.camps.reduce((sum,c) => sum + (c.stock[key] ?? 0), 0)}</strong> ${GOODS[key].toLowerCase()}</span>`);
   const contacts = knownNeighbors();
   element('starting-population').textContent = initialPopulation(game);
+  element('opening-profile-label').hidden = game.pace !== 2;
+  element('opening-profile').value = game.openingProfile ?? '';
   element('welcome').hidden = !starting();
   if (starting()) element('locate-origin').textContent = 'Ver mi tribu · ' + coordinates(tribalOrigin(game,world));
   const works = game.camps.filter(camp => camp.construction);

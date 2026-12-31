@@ -75,6 +75,10 @@ export function splitFamilies(groups,people,adults) {
 export const isFertileAge = (g, elapsed = 0) => g.days > elapsed && g.days - elapsed <= 25*365;
 const eligible = (g, elapsed = 0) => g.born < g.limit && isFertileAge(g,elapsed);
 export function ageTravelers(mission) {
+  if(mission.children!==undefined){
+    const children=mission.children.filter(days=>days>1).map(days=>days-1);
+    return advanceFamilies({...mission,children},0,mission.children.length-children.length);
+  }
   return {...mission, families:mission.families.filter(g => g.days > 1).map(g => ({...g,days:g.days-1}))};
 }
 function contributors(camp, elapsed = 0) {

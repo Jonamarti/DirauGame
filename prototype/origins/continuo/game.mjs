@@ -1,3 +1,4 @@
+import {validateOpeningProfile} from './opening-profile.mjs';
 import { validateKnowledgeObservations } from './knowledge-campaign.mjs';
 export { enableKnowledgeObservations } from './knowledge-campaign.mjs';
 import { workplace, projectWork, workHour, validateWork } from './productivity.mjs';
@@ -217,6 +218,7 @@ export function foundationOptions(game, world, id) {
 }
 
 export function foundCamp(game, world, id, label = '') {
+  if(game.openingProfile!==undefined)throw Error('El perfil de 50 requiere fundación mediante expedición.');
   const { reason, source } = foundationOptions(game, world, id);
   if (reason) throw new Error(reason);
   const cell = cellAt(world, id);
@@ -567,6 +569,7 @@ export function restoreGame(snapshot, world) {
     throw new Error('El guardado no es válido.');
   }
 
+  validateOpeningProfile(saved);
   const tribe = Object.hasOwn(saved, 'tribe') ? saved.tribe : 0;
   if (!validTribe(tribe)) throw new Error('El guardado contiene una tribu no válida.');
 
@@ -597,7 +600,7 @@ export function restoreGame(snapshot, world) {
     throw new Error("No hay suficientes adultos para los trabajos guardados.");
   }
   let game = {
-    ...createGame(saved.seed, tribe), ...(saved.pace === 2 ? {pace:2} : {}), ...development, turn: saved.turn, events: saved.events,
+    ...createGame(saved.seed, tribe), ...(saved.pace === 2 ? {pace:2} : {}), ...(saved.openingProfile!==undefined?{openingProfile:saved.openingProfile}:{}), ...development, turn: saved.turn, events: saved.events,
     politics: restorePolitics(saved.politics, world, development.camps, saved.turn),
     ledger: restoreLedger(saved.ledger, world, saved.turn),
   };

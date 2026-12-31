@@ -1,3 +1,4 @@
+import {OPENING_50,openingPopulation,openingHousing,openingChildren,openingElders} from './opening-profile.mjs';
 import { tribalOrigin, rememberExploration, scoutRange, defaultScoutRadius, maxScoutRadius, minScoutRadius } from './visibility.mjs';
 import { transportPath } from './game.mjs';
 import { INITIAL_POPULATION, urbanOwner } from './development.mjs';
@@ -22,7 +23,7 @@ const workHours = 24;
 export const foundationHours = surveyHours + workHours;
 export const expansionPeople = 8;
 const talksHours = 48;
-export const initialPopulation = game => game.pace === 2 ? 40 : INITIAL_POPULATION;
+export const initialPopulation = openingPopulation;
 const supplies = people => cargo(8 + Math.ceil(people / 2), 10);
 const tripHours = (game, effort) => 2 + Math.ceil(effort / (game.tech?.includes('roads') ? 8 : 6));
 const pathCache = new WeakMap();
@@ -65,6 +66,22 @@ function openingJourney(game, world, id) {
   const origin = tribalOrigin(game, world);
   if (origin === null) return null;
   return origin === id ? { path: [id], effort: 0 } : journeyBetween(world, origin, id);
+}
+
+function legacyOpeningMission(game, world, mission) {
+  const { x, y } = world.cells[mission.to];
+  const options = world.cells.filter(cell => cell.region >= 0 && !cell.river && cell.biome === 'Costa' && cell.id !== mission.to)
+    .map(cell => ({ id: cell.id, distance: Math.abs(cell.x - x) + Math.abs(cell.y - y) }))
+    .sort((a, b) => a.distance - b.distance || a.id - b.id);
+  let journey = null;
+  for (const cell of options.slice(0, 8)) {
+    journey = journeyBetween(world, cell.id, mission.to);
+    if (journey) break;
+  }
+  journey ??= { path: [mission.to], effort: 18 };
+  return mission.travel === tripHours(game, journey.effort) &&
+    mission.path.length === journey.path.length &&
+    mission.path.every((id, i) => id === journey.path[i]);
 }
 
 function foundationPlan(game, world, id, people = game.pace === 2 ? 10 : expansionPeople) {
@@ -110,12 +127,14 @@ function dispatch(game, world, mission, payment, message) {
   const origin = game.camps.find(camp => camp.id === mission.from);
   let stay;
   if (game.pace === 2) {
+    const newOpening = !origin && game.openingProfile===OPENING_50;
+    const children = newOpening ? openingChildren(0) : [];
     const groups = origin ? splitFamilies(origin.families, mission.people, adultPopulation(origin))
-      : {move:initialFamilies(mission.people)};
+      : {move:initialFamilies(mission.people-children.length)};
     stay = groups.stay;
     const elders = origin
-      ? splitElders(origin.elders, origin.families, adultPopulation(origin), groups.move, mission.people).move : 0;
-    mission = {...mission, families:groups.move, elders};
+      ? splitElders(origin.elders, origin.families, adultPopulation(origin), groups.move, mission.people).move : newOpening ? openingElders : 0;
+    mission = {...mission, families:groups.move, elders, ...(newOpening?{children}:{})};
   }
   const after = mission.from === null ? game : changeCamp(game, mission.from, mission.people, payment, -1, stay, mission.elders);
   return recordChanges(game, log({ ...after, missions: [...pending(game), mission] }, message), message, 'expedition');
@@ -279,8 +298,8 @@ function finishFoundation(game, world, mission) {
     return log(game, `Expedición externa cancelada para ${mission.title}. ${reason}`);
   }
   const camp = { id: mission.to, name: mission.title, population: mission.people,
-    capacity: game.pace === 2 && mission.from === null ? 48 : INITIAL_POPULATION,
-    ...(game.pace === 2 ? {baseHousing:mission.from === null ? 48 : INITIAL_POPULATION, families:mission.families, elders:mission.elders ?? 0} : {}),
+    capacity: game.pace === 2 && mission.from === null ? openingHousing(game) : INITIAL_POPULATION,
+    ...(game.pace === 2 ? {baseHousing:mission.from === null ? openingHousing(game) : INITIAL_POPULATION, families:mission.families, elders:mission.elders ?? 0, ...(mission.children!==undefined?{children:mission.children,...(mission.adultCycle!==undefined?{adultCycle:mission.adultCycle}:{})}:{})} : {}),
     stock: stockWith(mission.cargo, { wood: 2 }, -1), shortage: 0, buildings: [], construction: null };
   return recordChanges(game, log({ ...game, camps: [...game.camps, camp] }, `Se fundó ${camp.name} tras el reconocimiento y la obra.`), camp.name, 'foundation');
 }
@@ -445,7 +464,8 @@ export function restoreMissions(raw, game, world) {
       || (mission.traded !== undefined && (typeof mission.traded !== 'boolean' || mission.stage !== 'return' || mission.kind !== 'contact'))
       || !goods.every(good => valid(mission.cargo?.[good], 0, 30))
       || !Array.isArray(mission.path) || !mission.path.length || mission.path.length > world.cells.length
-      || mission.path.at(-1) !== mission.to || mission.path[0] !== (absent ? tribalOrigin(game, world) : mission.from)
+      || mission.path.at(-1) !== mission.to || (mission.path[0] !== (absent ? tribalOrigin(game, world) : mission.from)
+        && !(absent && game.pace!==2 && game.openingProfile===undefined && legacyOpeningMission(game, world, mission)))
       || mission.path.some((id, i) => !land(id) || (i > 0 && Math.abs(world.cells[id].x - world.cells[mission.path[i - 1]].x)
         + Math.abs(world.cells[id].y - world.cells[mission.path[i - 1]].y) !== 1))
       || seen.has(`${mission.kind}:${mission.to}`)
@@ -455,8 +475,19 @@ export function restoreMissions(raw, game, world) {
       throw new Error('Las misiones guardadas no son válidas.');
     }
     if (game.pace === 2) {
-      validateFamilies(mission.families, mission.people);
-      if (mission.elders !== undefined) validateElders(mission.elders, mission.families, mission.people);
+      const newOpening=absent && game.openingProfile===OPENING_50;
+      if(newOpening){
+        const departure=mission.start-(mission.stage==='survey'?mission.travel:mission.stage==='work'?mission.travel+surveyHours:0);
+        const elapsed=Math.floor(now(game)/24)-Math.floor(departure/24);
+        const expectedChildren=openingChildren(elapsed);
+        const matured=openingChildren(0).length-expectedChildren.length;
+        if(departure<0||JSON.stringify(mission.children)!==JSON.stringify(expectedChildren)||mission.elders!==openingElders
+          ||(mission.adultCycle??0)!==matured)
+          throw Error('Censo de expedición inicial no válido.');
+      }else if(mission.children!==undefined||mission.adultCycle!==undefined)throw Error('Cohortes infantiles inesperadas.');
+      const adults=mission.people-(mission.children?.length??0);
+      validateFamilies(mission.families, adults);
+      if (mission.elders !== undefined) validateElders(mission.elders, mission.families, adults);
     } else if (mission.families !== undefined || mission.elders !== undefined) throw new Error('Las misiones guardadas no son válidas.');
     if (!validRaidSave(mission, game, world, valid)) throw new Error('Las misiones guardadas no son válidas.');
     seen.add(`${mission.kind}:${mission.to}`);

@@ -98,3 +98,35 @@ Siguiente: perfil explícito de 50 habitantes con vivienda proporcional,
 compatibilidad #228, taxonomía de salidas físicas vinculada a recursos y
 trabajos, y un flujo de experimentación que consuma medios reales antes
 de dominar/difundir cada nodo. No integrar #233 como un segundo árbol.
+
+## Perfil de apertura de 50 habitantes (#233/B)
+
+El perfil `openingProfile: "50-v1"` sólo se aplica a nuevas campañas
+del ritmo 2 y es seleccionable antes de partir. Es el predeterminado
+en un mundo nuevo de la UI; se puede elegir el perfil anterior de
+40. Los archivos ya guardados sin ese identificador conservan sus
+24 o 40 personas, su ritmo y sus viviendas; no hay migración masiva.
+
+- Primera expedición: 50 residentes (44 adultos, incluidos cuatro
+  mayores; 6 menores de edades iniciales 1, 3, 5, 8, 11 y 14 años).
+  Veintidós integrantes de cohortes familiares, con los límites
+  individuales 1–10 ya existentes. Los menores envejecen durante el
+  viaje; no se contabilizan como mano de obra. Los mayores siguen
+  las reglas de adultos del motor anterior.
+- Primera localidad: 64 plazas, 25 alimentos y 8 madera después de
+  la obra (carga externa de 25 alimentos/10 madera). No se regalan
+  recursos a colonias posteriores ni se alteran sus 24 plazas.
+  Consumo inicial de 13 alimentos por día; la reserva natal exige 26.
+- 12 recorridos nativos de un año (tres semillas y cuatro tribus,
+  emplazamiento recomendado, sin investigación ni expediciones):
+  todos completaron 365 días con jornadas y sin déficit de comida;
+  50 → 54, primer nacimiento hacia el día 85. No equivale a garantía
+  para terrenos malos ni a equilibrio de largo plazo. Todavía faltan
+  mortalidad infantil, enfermedades y una curva demográfica calibrada.
+- Se porta el arreglo concreto de carga de expediciones de #228 a
+  esta rama, sólo para los perfiles antiguos sin ritmo 2: pruebas
+  originales de horas 1/3/15 y 39, sin cambiar la ruta válida moderna.
+- El empaquetador de preview incluye los tres nuevos módulos y la
+  prueba carga realmente el paquete y ejecuta fundación y hallazgo.
+  Las pruebas Chromium de interfaz se han actualizado; ejecución
+  física/navegador pendiente. No se toca main, CI remoto ni Pages.
