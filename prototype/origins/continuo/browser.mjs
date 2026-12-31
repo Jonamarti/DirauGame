@@ -16,11 +16,11 @@ import { neighbors } from './politics.mjs'
 import { generate } from './terrain.mjs'
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
-const readState = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY)
-async function completeMission(page) {
-  assert.ok((await readState(page)).missions.length)
-  for (let i=0; i<10 && (await readState(page)).missions.length; i++) await page.click('#next-milestone')
-  assert.equal((await readState(page)).missions.length,0)
+const readState = (page,key=SAVE_KEY) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+async function completeMission(page,key=SAVE_KEY) {
+  assert.ok((await readState(page,key)).missions.length)
+  for (let i=0; i<10 && (await readState(page,key)).missions.length; i++) await page.click('#next-milestone')
+  assert.equal((await readState(page,key)).missions.length,0)
 }
 const types = { html: 'text/html', css: 'text/css', mjs: 'text/javascript' }
 
@@ -716,14 +716,14 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     const lab=await context.newPage();await lab.goto(url+'?lab=soil-05');
     await lab.locator('#region option[value="24"]').waitFor({state:'attached'});
     assert.match(await lab.innerText('#lab-mode'),/5 %/);
-    await lab.locator('#found-camp').click();await completeMission(lab);
     const labKey=SAVE_KEY+':lab:soil-05';
+    await lab.locator('#found-camp').click();await completeMission(lab,labKey);
     const raw=await lab.evaluate(key=>localStorage.getItem(key),labKey);
     assert.equal(JSON.parse(raw).labProfile,'soil-05');
     const next=await context.newPage();await next.goto(url+'?lab=soil-20');
     await next.locator('#region option[value="24"]').waitFor({state:'attached'});
     assert.match(await next.innerText('#lab-mode'),/20 %/);
-    await next.locator('#found-camp').click();await completeMission(next);
+    await next.locator('#found-camp').click();await completeMission(next,SAVE_KEY+':lab:soil-20');
     assert.equal(JSON.parse(await next.evaluate(key=>localStorage.getItem(key),SAVE_KEY+':lab:soil-20')).labProfile,'soil-20');
     assert.equal(await next.evaluate(key=>localStorage.getItem(key),SAVE_KEY),bytes);
     assert.equal(await next.evaluate(key=>localStorage.getItem(key),labKey),raw);
