@@ -13,7 +13,7 @@ const study = (sequence, key, hours, people = 1, context = []) =>
 
 test('catálogo: IDs estables, referencias válidas, sin ciclos; las ideas ocultas no salen al comienzo', () => {
   assert.equal(validateCatalog(ATLAS_PILOT),true);
-  assert.equal(Object.keys(ATLAS_PILOT).length,16);
+  assert.equal(Object.keys(ATLAS_PILOT).length,17);
   assert.deepEqual(visibleIdeas(site()),[]);
   assert.throws(()=>validateCatalog({...ATLAS_PILOT, stoneSelection:{...ATLAS_PILOT.stoneSelection,idea:[['unknown']]}}),/referencia/);
   assert.throws(()=>validateCatalog({...ATLAS_PILOT, stoneSelection:{...ATLAS_PILOT.stoneSelection,idea:[['stoneFlakes']]}}),/ciclo/);

@@ -5,7 +5,7 @@ import {adultPopulation,workOccupants,campFoodNeed} from './demography.mjs';
 import {recordChanges} from './ledger.mjs';
 import {seasonalFoodConditions} from './resources.mjs';
 
-const allowedIdeas = new Set(['plantGrowth','soilPreparation']);
+const allowedIdeas = new Set(['plantGrowth','soilPreparation','acornProcessing']);
 const rank = ['generalista','aprendiz','especialista','maestro','encargado','oficial'];
 const natural = value => Number.isSafeInteger(value) && value >= 0;
 
@@ -39,6 +39,7 @@ export function observeCompletedHour(camp,site,hour,gains,rows,operations) {
     // A completed field and actual food yield are evidence of soil work.
     if(!operations&&camp.buildings.includes('field'))observe('farmers',['soil']);
   }
+  if(operations?.rawAcornPersonHours>0)observe('gatherers',['rawAcorns'],operations.rawAcornPersonHours);
   if(operations?.soilPersonHours>0)observe('farmers',['soil'],operations.soilPersonHours);
   // This is an aggregate local diffusion pilot, not individual mastery. Only
   // the actual staffed agricultural hour after acquisition contributes.
@@ -64,6 +65,8 @@ export function validateKnowledgeObservations(camp,game) {
   if(state.site!==String(camp.id)||state.sequence>2*elapsed+state.known.length||Object.keys(state.study).length
     ||state.known.some(k=>!allowedIdeas.has(k))||Object.keys(state.evidence).some(k=>!allowedIdeas.has(k))
     ||(state.sequence===0&&Object.keys(state.evidence).length))invalid();
+  if((state.ideas.includes('acornProcessing')||Object.hasOwn(state.evidence,'acornProcessing')) &&
+    (game.labProfile!=='wild-01'||!camp.regionalConfig?.known.includes('acorn')||!camp.regionalTrial))invalid();
   if(j.version===1){if(j.adoption!==undefined)invalid();return;}
   const a=j.adoption, known=state.known.includes('soilPreparation');
   if(!known){if(a!==null)invalid();return;}
@@ -77,12 +80,16 @@ export function validateKnowledgeObservations(camp,game) {
 const experiments=Object.freeze({
   plantGrowth:{cost:{food:1,wood:1},context:['wildPlants']},
   soilPreparation:{cost:{food:1,wood:2},context:['soil']},
+  acornProcessing:{cost:{food:1,wood:1},context:['rawAcorns','waterAccess']},
 });
 const isTeam=people=>people===1||people===2;
 const validKey=key=>Object.hasOwn(experiments,key);
 const duration=(key,people)=>Math.ceil(ATLAS_PILOT[key].studyHours/people);
 const labelFor=study=>`Ensayo ${study.name} · hora ${study.start}`;
 function means(camp,world,key,atStart=false) {
+  // Water access is environmental only, not a fictional water-inventory debit.
+  if(key==='acornProcessing')return camp.regionalConfig?.known.includes('acorn')
+    && camp.regionalTrial?.pendingAcorns>0 && world.cells[camp.id]?.water>0;
   if(key==='plantGrowth')return world.cells[camp.id]?.opportunity==='Madera y frutos silvestres'
     &&(!atStart||camp.resources?.food>0);
   return key==='soilPreparation'&&camp.buildings.includes('field');

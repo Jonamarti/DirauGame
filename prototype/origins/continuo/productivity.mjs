@@ -125,13 +125,14 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
     const active = { ...staff };
     if(cropMode){
       if(!cropWork)active.farmers=0;
-      if(!gains.food&&!survey?.worked)active.gatherers=0;
+      if(camp.regionalTrial?.processing?.active)active.gatherers=regional?.processedWork??0;
+      else if(!gains.food&&!survey?.worked&&!regional?.rawAcorns)active.gatherers=0;
     }else if (!gains.food) active.farmers = active.gatherers = 0;
     if (!gains.wood) active.loggers = 0;
     if (!gains.copper) active.miners = 0;
     next.careers = careerStep(camp, tech, active, false).careers;
   }
-  if (observing) next.knowledgeObservation = observeCompletedHour(camp, site, hour, wild?{...gains,food:wild.gains.plants}:gains, rows,cropMode?{soilPersonHours}:undefined);
+  if (observing) next.knowledgeObservation = observeCompletedHour(camp, site, hour, wild?{...gains,food:wild.gains.plants-(regional?.edibleGroups.acorn??0)}:gains, rows,cropMode?{soilPersonHours,rawAcornPersonHours:regional?.rawAcorns>0?staff.gatherers:0}:undefined);
   if (camp.retraining) delete next.retraining;
   if (burn) {
     next.stock = { ...(next.stock??camp.stock), [source]: camp.stock[source] - 1 };

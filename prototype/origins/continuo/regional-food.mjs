@@ -14,6 +14,16 @@ const names=Object.freeze(Object.keys(GROUPS));
 const knownGroups=names.filter(k=>k!=='unknownPlants');
 const groupData=Object.fromEntries(catalog.groups.map(g=>[g.id,g]));
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
+// Provisional laboratory units, not historical yields or food preparation advice.
+export const ACORN_BATCH=Object.freeze({raw:2*UNIT,output:UNIT,hours:8});
+function validateAcornProcessing(q,pending,hour){
+ if(!q||q.version!==1||!['initial','harvested','consumed','output','loss'].every(k=>valid(q[k]))||
+   !Number.isSafeInteger(q.initial+q.harvested)||q.consumed%ACORN_BATCH.raw!==0||
+   q.output!==q.consumed/2||q.loss!==q.consumed-q.output||
+   (q.active!==null&&(!q.active||!valid(q.active.start)||q.active.start>hour||!valid(q.active.work)||q.active.work>=ACORN_BATCH.hours||q.active.work>(hour-q.active.start)*ACORN_BATCH.hours))||
+   pending+q.consumed+(q.active?ACORN_BATCH.raw:0)!==q.initial+q.harvested)throw Error('Registro de procesamiento no válido.');
+ return {...q,active:q.active?{...q.active}:null};
+}
 const sum=map=>Object.values(map).reduce((a,b)=>a+b,0);
 const empty=()=>Object.fromEntries(names.map(k=>[k,0]));
 const habitatNames=Object.freeze(catalog.groups.filter(g=>g.origin==='wild').map(g=>g.requiresHabitat).sort());
@@ -59,7 +69,8 @@ export function restoreRegional(state,cell){
  const h=normalizeHabitat(state.habitat),capacity=regionalCapacity(cell,h);
  regionalSources(state.stocks);regionalSources(state.capacity);
  if(names.some(k=>state.capacity[k]!==capacity[k]||state.stocks[k]>capacity[k]))throw Error('Reserva regional no válida');
- return {...state,habitat:h,capacity,stocks:{...state.stocks}};
+ const processing=state.processing===undefined?undefined:validateAcornProcessing(state.processing,state.pendingAcorns,state.hour);
+ return {...state,habitat:h,capacity,stocks:{...state.stocks},...(processing===undefined?{}:{processing})};
 }
 function validatedKnowledge(known){
  if(!Array.isArray(known)||known.some(k=>!knownGroups.includes(k))||new Set(known).size!==known.length)throw Error('Conocimiento regional no válido');
@@ -97,7 +108,22 @@ export function regionalHour(prior,cell,workers,assignment,known){
  }
  const rawAcorns=removed.acorn, pendingAcorns=state.pendingAcorns+rawAcorns;
  if(!valid(pendingAcorns))throw Error('Reserva regional no válida');
- return {state:{...state,hour:state.hour+1,stocks:stock,pendingAcorns},
+ let processing=state.processing,processedWork=0;
+ if(processing){
+   processing={...processing,harvested:processing.harvested+rawAcorns};
+   if(processing.active){
+     if(sum(assignment)!==0)throw Error('Procesamiento incompatible con recolección.');
+     processedWork=Math.min(workers,ACORN_BATCH.hours-processing.active.work);
+     const work=processing.active.work+processedWork;
+     if(work===ACORN_BATCH.hours){
+       processing={...processing,active:null,consumed:processing.consumed+ACORN_BATCH.raw,
+        output:processing.output+ACORN_BATCH.output,loss:processing.loss+ACORN_BATCH.raw-ACORN_BATCH.output};
+       edible.acorn=ACORN_BATCH.output;
+     }else processing={...processing,active:{...processing.active,work}};
+   }
+   processing=validateAcornProcessing(processing,pendingAcorns,state.hour+1);
+ }
+ return {state:{...state,hour:state.hour+1,stocks:stock,pendingAcorns,...(processing===undefined?{}:{processing})},processedWork,
   recovered,removed,rawAcorns,removedTotal:sum(removed),edibleTotal:sum(edible),edibleGroups:edible,edibleSources:regionalSources(edible),parentStocks:regionalSources(stock)};
 }
 
@@ -152,7 +178,7 @@ function availableObservation(state,known,hour){
 }
 export function startRegionalSurvey(game,cell){
  const camp=game.camps.find(c=>c.id===cell.id),cfg=camp?.regionalConfig;
- if(game.labProfile!=='wild-01'||!camp?.shift||!cfg||cfg.survey)
+ if(game.labProfile!=='wild-01'||!camp?.shift||!cfg||cfg.survey||camp.regionalTrial?.processing?.active)
   throw Error('Reconocimiento regional no disponible.');
  return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:{...cfg,group:null,survey:{target:null,hours:0}}}:c)};
 }
@@ -176,10 +202,21 @@ export function regionalSurveyHour(config,state,hour,workers){
 }
 export function selectRegionalGroup(game,cell,group){
  const camp=game.camps.find(c=>c.id===cell.id),cfg=camp?.regionalConfig;
- if(!cfg||game.labProfile!=='wild-01'||!visibleRegional(createRegional(cell,cfg.habitat,game.hour),cfg.known).includes(group))
+ if(!cfg||game.labProfile!=='wild-01'||camp.regionalTrial?.processing?.active||!visibleRegional(createRegional(cell,cfg.habitat,game.hour),cfg.known).includes(group))
   throw Error('Grupo regional no disponible.');
  const {survey,...rest}=cfg;
  return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:{...rest,group}}:c)};
+}
+export function startAcornProcessing(game,cell){
+ const camp=game.camps.find(c=>c.id===cell.id),cfg=camp?.regionalConfig,trial=camp?.regionalTrial;
+ if(game.labProfile!=='wild-01'||!camp?.shift||!cfg||!trial||!cfg.known.includes('acorn')||
+   !camp.knowledgeObservation?.state.known.includes('acornProcessing'))throw Error('Falta conocimiento regional del tratamiento.');
+ if(cfg.survey||trial.processing?.active||!(cell.water>0)||trial.pendingAcorns<ACORN_BATCH.raw)
+   throw Error('Procesamiento no disponible: requiere bellotas, acceso al agua y recolectores.');
+ const prior=trial.processing??{version:1,initial:trial.pendingAcorns,harvested:0,consumed:0,output:0,loss:0,active:null};
+ const pendingAcorns=trial.pendingAcorns-ACORN_BATCH.raw;
+ const processing=validateAcornProcessing({...prior,active:{start:game.hour,work:0}},pendingAcorns,game.hour);
+ return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:{...cfg,group:null},regionalTrial:{...trial,pendingAcorns,processing}}:c)};
 }
 export function validateRegionalSite(camp,game,cell){
  const cfg=camp.regionalConfig;
@@ -200,6 +237,8 @@ export function validateRegionalSite(camp,game,cell){
  }
  if(camp.regionalTrial){
   const trial=restoreRegional(camp.regionalTrial,cell);
+  if(trial.processing&&(!camp.knowledgeObservation?.state.known.includes('acornProcessing')||!(cell.water>0)||
+     (trial.processing.active&&(cfg.group!==null||cfg.survey))))throw Error('Registro de procesamiento no válido.');
   if(trial.hour!==game.hour||!camp.wildTrial||JSON.stringify(trial.habitat)!==JSON.stringify(cfg.habitat)||
     SOURCES.some(k=>regionalSources(trial.stocks)[k]!==camp.wildTrial.stocks[k]))throw Error('Reserva regional no conciliada.');
  }else if(camp.wildTrial)throw Error('Falta reserva regional.');
@@ -219,7 +258,7 @@ export function validateRegionalReceipt(entry){
 const labels={...Object.fromEntries(catalog.groups.map(g=>[g.id,g.label])),genericFish:'Pesca general',game:'Caza',unknownPlants:'Plantas sin identificar'};
 export const regionalGroupLabel=id=>labels[id]??id;
 export function regionalReceiptLabel(receipt){
- const bits=names.filter(k=>receipt.groups[k]>0).map(k=>regionalGroupLabel(k)+': '+receipt.groups[k]);
+ const bits=names.filter(k=>receipt.groups[k]>0).map(k=>(k==='acorn'?'Bellotas tratadas':regionalGroupLabel(k))+': '+receipt.groups[k]);
  return ('Producción regional: '+bits.join('; ')).slice(0,200);
 }
 
