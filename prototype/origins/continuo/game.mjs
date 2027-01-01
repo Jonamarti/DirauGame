@@ -1,3 +1,4 @@
+import {emptyRegionalFood,settleRegional,validateRegionalSite,regionalReceiptLabel} from './regional-food.mjs';
 import {emptySources,validateSources,settleSources,sourceReceiptLabel} from './source-receipts.mjs';
 import {validateCropParcel} from './crop-cycle.mjs';
 import {validateWildSite} from './wild-food.mjs';
@@ -136,7 +137,7 @@ export function enableShifts(game, id) {
   const site = game.camps.find(c => c.id === id);
   if (!site || !Number.isSafeInteger(game.hour)) throw Error('Se requiere una localidad con reloj.');
   if (site.shift || site.shiftsPending) throw Error('Jornadas ya activadas.');
-  const change = game.hour % 24 ? { shiftsPending: true } : { shift: emptyShift(), ...(game.labProfile===WILD_PROFILE?{wildShift:emptySources()}:{}) };
+  const change = game.hour % 24 ? { shiftsPending: true } : { shift: emptyShift(), ...(game.labProfile===WILD_PROFILE?{wildShift:emptySources()}:{}) ,...(site.regionalConfig?{regionalShift:emptyRegionalFood()}:{}) };
   return { ...game, camps: game.camps.map(c => c === site ? { ...c, ...change } : c) };
 }
 
@@ -212,7 +213,7 @@ export function foodSchedule(game, world, camp, days) {
     const hours = 24 - hour % 24;
     if (!camp.shift) {
       hour += hours;
-      camp = { ...camp, shift: emptyShift(), ...(game.labProfile===WILD_PROFILE?{wildShift:emptySources()}:{}) };
+      camp = { ...camp, shift: emptyShift(), ...(game.labProfile===WILD_PROFILE?{wildShift:emptySources()}:{}) ,...(camp.regionalConfig?{regionalShift:emptyRegionalFood()}:{}) };
       return dailyFood;
     }
     const foodBefore=camp.stock.food;
@@ -220,7 +221,7 @@ export function foodSchedule(game, world, camp, days) {
       ? forecastWork(game,world,camp,hour,hours) : projectWork(camp, site, hour, hours);
     const { goods, remainder } = settle(camp.shift);
     hour += hours;
-    camp = { ...camp, shift: remainder, ...(game.labProfile===WILD_PROFILE?{wildShift:settleSources(camp.wildShift,camp.shift.food).remainder}:{}), stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };
+    camp = { ...camp, shift: remainder, ...(game.labProfile===WILD_PROFILE?{wildShift:settleSources(camp.wildShift,camp.shift.food).remainder}:{}), ...(camp.regionalConfig?{regionalShift:settleRegional(camp.regionalShift).remainder}:{}), stock: { ...camp.stock, wood: camp.stock.wood + goods.wood } };
     return goods.food+camp.stock.food-foodBefore;
   });
 }
@@ -514,14 +515,18 @@ export function advanceTurn(game, world) {
     addMovement(entries, game.turn, site, good, delta, kind, label, peer);
   const camps = game.camps.map((camp) => {
     const closedShift = camp.shift && settle(camp.shift);
-    const sourceClose=game.labProfile===WILD_PROFILE&&camp.shift?settleSources(camp.wildShift,camp.shift.food):null;
+    const regionalClose=camp.regionalConfig&&camp.shift?settleRegional(camp.regionalShift):null;
+    const sourceClose=regionalClose?.legacy??(game.labProfile===WILD_PROFILE&&camp.shift?settleSources(camp.wildShift,camp.shift.food):null);
     const yieldThisTurn = closedShift ? recoverOre(game, camp, closedShift.goods) : campProduction(game, world, camp);
     const foodNeed = campFoodNeed(camp);
     const stock = { ...camp.stock };
     for (const [good, quantity] of Object.entries(yieldThisTurn)) {
       stock[good] = (stock[good] ?? 0) + quantity;
       if(good==='food'&&sourceClose){
-        for(const receipt of sourceClose.receipts)movement(camp.id,'food',receipt.quantity,'production',sourceReceiptLabel(receipt));
+        for(const receipt of regionalClose?.receipts??sourceClose.receipts){
+          movement(camp.id,'food',receipt.quantity,'production',regionalClose?regionalReceiptLabel(receipt):sourceReceiptLabel(receipt));
+          if(regionalClose&&receipt.quantity)entries.at(-1).regionalGroups=receipt.groups;
+        }
       }else movement(camp.id, good, quantity, 'production', 'Producción local');
     }
     const shortage = Math.max(0, foodNeed - stock.food);
@@ -530,10 +535,12 @@ export function advanceTurn(game, world) {
     const updated = { ...camp, stock, shortage };
     if (closedShift) updated.shift = closedShift.remainder;
     if(sourceClose)updated.wildShift=sourceClose.remainder;
+    if(regionalClose)updated.regionalShift=regionalClose.remainder;
     if (camp.shiftsPending) {
       delete updated.shiftsPending;
       updated.shift = emptyShift();
       if(game.labProfile===WILD_PROFILE)updated.wildShift=emptySources();
+      if(camp.regionalConfig)updated.regionalShift=emptyRegionalFood();
     }
     return updated;
   });
@@ -627,6 +634,7 @@ export function restoreGame(snapshot, world) {
     validateWork(camp, world.cells[camp.id], saved.hour);
     validateCropParcel(camp,saved);
     validateWildSite(camp,saved,world.cells[camp.id]);
+    validateRegionalSite(camp,saved,world.cells[camp.id]);
     if(saved.labProfile===WILD_PROFILE&&camp.shift)validateSources(camp.wildShift,camp.shift.food);
     else if(camp.wildShift!==undefined)throw Error('Acumulador silvestre fuera del laboratorio o sin jornadas');
     validateKnowledgeObservations(camp, saved);

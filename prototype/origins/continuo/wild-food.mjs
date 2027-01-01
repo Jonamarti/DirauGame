@@ -89,6 +89,7 @@ export function selectWildSource(game,siteId,source){
  if(game.labProfile!==WILD_PROFILE||!WILD_CHOICES.includes(source))throw Error('Fuente silvestre no válida');
  const camp=game.camps.find(c=>c.id===siteId);
  if(!camp?.shift)throw Error('Activa las jornadas primero');
+ if(camp.regionalConfig)throw Error('Selecciona el grupo del catálogo regional.');
  return {...game,camps:game.camps.map(c=>c===camp?{...c,wildSource:source}:c)};
 }
 export function validateWildSite(camp,game,cell){

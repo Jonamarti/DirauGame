@@ -23,7 +23,7 @@ async function completeMission(page,key=SAVE_KEY) {
   for (let i=0; i<10 && (await readState(page,key)).missions.length; i++) await page.click('#next-milestone')
   assert.equal((await readState(page,key)).missions.length,0)
 }
-const types = { html: 'text/html', css: 'text/css', mjs: 'text/javascript' }
+const types = { html: 'text/html', css: 'text/css', mjs: 'text/javascript', json:'application/json' }
 
 test('Mundo continuo · selección, fundación y recarga del paquete en Chromium', async t => {
   const output = await mkdtemp(join(tmpdir(), 'origins-continuo-'))
@@ -32,7 +32,7 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
   const server = createServer(async (req, res) => {
     try {
       const path = new URL(req.url, 'http://localhost').pathname
-      const file = path.match(/^\/(preview\/(?:continuo\/|v4\/)?[a-z0-9-]+\.(mjs|css|html))$/)
+      const file = path.match(/^\/(preview\/(?:continuo\/|v4\/)?[A-Za-z0-9-]+\.(mjs|css|html|json))$/)
       if (!file) throw new Error('Ruta desconocida')
       const data = await readFile(join(process.env.DIRAU_PACKAGE || output, file[1]))
       res.setHeader('content-type', `${types[file[2]]}; charset=utf-8`)
@@ -787,5 +787,71 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.deepEqual(await readState(page,key),chosen);
   });
 
+
+  await t.test('laboratorio regional en el mismo panel: estuario, interior y recarga',async t=>{
+    const id=4560, key=labSaveKey(SAVE_KEY,WILD_PROFILE);
+    let seed=found(selectLabProfile(start(atlas.seed,0,2,'50-v1'),WILD_PROFILE),id);
+    seed={...seed,camps:[{...seed.camps[0],stock:{...seed.camps[0].stock,food:10000,wood:1000}}]};
+    seed=setLabor(seed,id,{mode:'food'});
+    seed=elapse(seed,atlas,24*(31+28+31)-seed.hour);
+    for(const variant of ['coast','inland']){
+      const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+      t.after(()=>context.close());
+      const page=await context.newPage(); const errors=[];
+      page.on('pageerror',e=>errors.push(String(e)));
+      await page.addInitScript(({key,bytes})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,bytes);},{key,bytes:saveGame(seed)});
+      await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html?lab=wild-01`);
+      await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+      await page.getByRole('tab',{name:'Economía'}).click();
+      await page.locator(`[data-regional-scenario="${variant}"]`).click();
+      assert.match(await page.innerText('#wild-camps'),/Catálogo regional/);
+      assert.equal(await page.locator('[data-regional-group="estuaryOyster"]').count(),variant==='coast'?1:0);
+      await page.click('#economy-labor summary');
+      await page.click('#economy-labor-shifts-activate');
+      if((await readState(page,key)).camps[0].shiftsPending)await page.click('#turn');
+      const selected=variant==='coast'?'estuaryOyster':'genericFish';
+      await page.locator(`[data-regional-group="${selected}"]`).click();
+      const saved=await readState(page,key);
+      assert.equal(saved.camps[0].regionalConfig.group,selected);
+      await page.click('#turn');
+      const closed=await readState(page,key);
+      assert.ok(closed.ledger.some(r=>r.kind==='production'&&r.regionalGroups?.[selected]>0));
+      assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
+      await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+      assert.deepEqual(await readState(page,key),closed);
+      assert.deepEqual(errors,[]);
+      await context.close();
+    }
+  });
+
+  await t.test('laboratorio regional sin conocimiento: exploración y recarga',async t=>{
+    const id=4560,key=labSaveKey(SAVE_KEY,WILD_PROFILE);
+    let seed=found(selectLabProfile(start(atlas.seed,0,2,'50-v1'),WILD_PROFILE),id);
+    seed={...seed,camps:[{...seed.camps[0],stock:{...seed.camps[0].stock,food:10000,wood:1000}}]};
+    seed=setLabor(seed,id,{mode:'food'});
+    seed=elapse(seed,atlas,24*(31+28+31)-seed.hour);
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+    await page.addInitScript(({key,bytes})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,bytes);},{key,bytes:saveGame(seed)});
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html?lab=wild-01`);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await page.getByRole('tab',{name:'Economía'}).click();
+    await page.locator('[data-regional-scenario="coast-unknown"]').click();
+    assert.equal(await page.locator('[data-regional-group]').count(),0);
+    await page.click('#economy-labor summary');
+    await page.click('#economy-labor-shifts-activate');
+    if((await readState(page,key)).camps[0].shiftsPending)await page.click('#turn');
+    await page.locator('[data-regional-survey]').click();
+    await page.click('#turn');
+    const state=await readState(page,key);
+    assert.deepEqual(state.camps[0].regionalConfig.known,['estuaryOyster']);
+    assert.equal(state.camps[0].regionalConfig.group,null);
+    assert.equal(await page.locator('[data-regional-group="estuaryOyster"]').count(),1);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
+    await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.deepEqual(await readState(page,key),state);
+    assert.deepEqual(errors,[]);
+  });
 
 })
