@@ -1,6 +1,6 @@
 import { start, elapse } from './calendar.mjs'
 import { planFoundation } from './missions.mjs'
-import { research, build, saveGame, enableShifts, foundCamp, setLabor } from './game.mjs'
+import { research, build, saveGame, enableShifts, foundCamp, setLabor, enableKnowledgeObservations } from './game.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -15,6 +15,8 @@ import { visibility } from './visibility.mjs'
 import { territory } from './territory.mjs'
 import { neighbors } from './politics.mjs'
 import { generate } from './terrain.mjs'
+import {enableRegionalCamp,selectRegionalGroup,ACORN_BATCH} from './regional-food.mjs'
+import {UNIT} from './shifts.mjs'
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const readState = (page,key=SAVE_KEY) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
@@ -851,6 +853,49 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
     await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
     assert.deepEqual(await readState(page,key),state);
+    assert.deepEqual(errors,[]);
+  });
+
+  await t.test('laboratorio regional: estudio y tratamiento de bellotas en el panel existente',async t=>{
+    const id=4560,cell=atlas.cells[id],key=labSaveKey(SAVE_KEY,WILD_PROFILE);
+    let seed=found(selectLabProfile(start(atlas.seed,0,2,'50-v1'),WILD_PROFILE),id);
+    seed=enableRegionalCamp(seed,cell,['hazelPatch','pomePatch','oakPatch','estuaryBedAccess'],['acorn']);
+    seed=enableShifts(seed,id);if(seed.camps[0].shiftsPending)seed=elapse(seed,atlas,24-seed.hour%24);
+    seed={...seed,tech:['tools'],camps:[{...seed.camps[0],stock:{...seed.camps[0].stock,food:10000,wood:1000}}]};
+    seed=setLabor(seed,id,{mode:'manual',gatherers:8,farmers:36,loggers:0,miners:0});
+    const fall=24*(31+28+31+30+31+30+31+31);
+    while(seed.hour<fall)seed=elapse(seed,atlas,Math.min(fall-seed.hour,24*90));
+    seed=enableKnowledgeObservations(seed,id);seed=selectRegionalGroup(seed,cell,'acorn');
+    seed=elapse(seed,atlas,24);
+    assert.ok(seed.camps[0].regionalTrial.pendingAcorns>=ACORN_BATCH.raw);
+    assert.ok(seed.camps[0].knowledgeObservation.state.ideas.includes('acornProcessing'));
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+    await page.addInitScript(({key,bytes})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,bytes);},{key,bytes:saveGame(seed)});
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html?lab=wild-01`);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await page.click('#tab-economy');
+    assert.equal(await page.locator('[data-regional-process]').count(),0);
+    if(!await page.locator('#research-plan').evaluate(el=>el.open))await page.click('#plan-heading');
+    await page.selectOption('#plan-idea-people','2');
+    await page.click('[data-idea="acornProcessing"]');
+    const study=await readState(page,key);assert.equal(study.study.key,'acornProcessing');
+    await page.click('#next-milestone');
+    const learned=await readState(page,key);assert.equal(learned.study,null);
+    assert.ok(learned.camps[0].knowledgeObservation.state.known.includes('acornProcessing'));
+    const button=page.locator('[data-regional-process]');await button.click();
+    const reserved=await readState(page,key);assert.equal(reserved.camps[0].regionalTrial.pendingAcorns,learned.camps[0].regionalTrial.pendingAcorns-ACORN_BATCH.raw);
+    assert.equal(reserved.camps[0].stock.food,learned.camps[0].stock.food);
+    assert.equal(await button.isDisabled(),true);
+    assert.equal(await page.locator('[data-regional-group="acorn"]').isDisabled(),true);
+    await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.deepEqual(await readState(page,key),reserved);
+    await page.click('#tab-economy');
+    for(let i=0;i<8&&(await readState(page,key)).camps[0].regionalTrial.processing.active;i++)await page.click('#hour-step');
+    const advanced=await readState(page,key);
+    assert.equal(advanced.camps[0].regionalTrial.processing.active,null);
+    assert.equal(advanced.camps[0].regionalTrial.processing.output,UNIT);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
     assert.deepEqual(errors,[]);
   });
 

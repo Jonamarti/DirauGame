@@ -19,6 +19,7 @@ const raw = {
   sowing: node('Siembra',['farmers','gatherers'],['seeds','soil'],40,[['seedSelection']],[['seedSelection','tools'],['seedSelection','soilPreparation']],32,['seeds','soil'],['selectedSeed','cultivatedPlot'],'capability:sowing'),
   soilPreparation: node('Preparación del terreno',['farmers'],['soil'],32,[['plantGrowth']],[['plantGrowth']],24,['soil'],['preparedPlot'],'capability:prepareSoil'),
   rotation: node('Rotación de cultivos',['farmers'],['cultivatedPlot'],120,[['sowing']],[['sowing']],96,['cultivatedPlot'],['cultivatedPlot','rotationPlan'],'capability:cropRotation'),
+  acornProcessing: node('Tratamiento de bellotas',['gatherers'],['rawAcorns'],24,[],[],16,['rawAcorns','waterAccess'],['rawAcorns','waterAccess'],'recipe:processedAcorns'),
   foodDrying: node('Secado de alimentos',['gatherers','artisans'],['rawFood'],20,[],[],16,['rawFood'],['dryingRack','rawFood'],'recipe:driedFood'),
 };
 function freeze(value) {
