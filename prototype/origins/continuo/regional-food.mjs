@@ -142,11 +142,44 @@ export function enableRegionalCamp(game,cell,habitat,known=[]){
  const config={habitat:normalizeHabitat(habitat),known:[...validatedKnowledge(known)].sort(),group:null};
  return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:config}:c)};
 }
+// Laboratory observation: a provisional eight person-hours to identify a
+// possible source. Actual habitat, availability and season gate work; survey
+// never harvests food or reveals the identities of unavailable groups.
+export const SURVEY_HOURS=8;
+function availableObservation(state,known,hour){
+ const ids=validatedKnowledge(known);
+ return knownGroups.find(k=>!ids.has(k)&&state.capacity[k]>0&&state.stocks[k]>0&&seasonFactor(k,hour)>0)??null;
+}
+export function startRegionalSurvey(game,cell){
+ const camp=game.camps.find(c=>c.id===cell.id),cfg=camp?.regionalConfig;
+ if(game.labProfile!=='wild-01'||!camp?.shift||!cfg||cfg.survey)
+  throw Error('Reconocimiento regional no disponible.');
+ return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:{...cfg,group:null,survey:{target:null,hours:0}}}:c)};
+}
+export function cancelRegionalSurvey(game,cell){
+ const camp=game.camps.find(c=>c.id===cell.id),cfg=camp?.regionalConfig;
+ if(game.labProfile!=='wild-01'||!camp?.shift||!cfg?.survey)
+  throw Error('Reconocimiento regional no activo.');
+ const {survey,...rest}=cfg;
+ return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:rest}:c)};
+}
+export function regionalSurveyHour(config,state,hour,workers){
+ if(!config?.survey)return null;
+ if(!valid(workers)||!valid(hour))throw Error('Reconocimiento regional no válido.');
+ const target=availableObservation(state,config.known,hour);
+ if(!target||!workers)return {config,worked:0,discovered:null};
+ const prior=config.survey.target===target?config.survey.hours:0;
+ const worked=Math.min(workers,SURVEY_HOURS-prior), hours=prior+worked;
+ if(hours<SURVEY_HOURS)return {config:{...config,survey:{target,hours}},worked,discovered:null};
+ const {survey,...rest}=config;
+ return {config:{...rest,known:[...rest.known,target].sort()},worked,discovered:target};
+}
 export function selectRegionalGroup(game,cell,group){
  const camp=game.camps.find(c=>c.id===cell.id),cfg=camp?.regionalConfig;
  if(!cfg||game.labProfile!=='wild-01'||!visibleRegional(createRegional(cell,cfg.habitat,game.hour),cfg.known).includes(group))
   throw Error('Grupo regional no disponible.');
- return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:{...cfg,group}}:c)};
+ const {survey,...rest}=cfg;
+ return {...game,camps:game.camps.map(c=>c===camp?{...c,regionalConfig:{...rest,group}}:c)};
 }
 export function validateRegionalSite(camp,game,cell){
  const cfg=camp.regionalConfig;
@@ -159,6 +192,12 @@ export function validateRegionalSite(camp,game,cell){
  const known=[...validatedKnowledge(cfg.known)].sort();
  if(JSON.stringify(cfg.habitat)!==JSON.stringify(fresh.habitat)||JSON.stringify(cfg.known)!==JSON.stringify(known)||
    (cfg.group!==null&&!visibleRegional(fresh,known).includes(cfg.group)))throw Error('Catálogo regional no válido.');
+ if(cfg.survey!==undefined){
+  const q=cfg.survey;
+  if(!camp.shift||cfg.group!==null||!q||!valid(q.hours)||q.hours>=SURVEY_HOURS||
+    (q.target===null?q.hours!==0:!knownGroups.includes(q.target)||known.includes(q.target)||fresh.capacity[q.target]===0||q.hours===0))
+   throw Error('Reconocimiento regional no válido.');
+ }
  if(camp.regionalTrial){
   const trial=restoreRegional(camp.regionalTrial,cell);
   if(trial.hour!==game.hour||!camp.wildTrial||JSON.stringify(trial.habitat)!==JSON.stringify(cfg.habitat)||
@@ -187,8 +226,8 @@ export function regionalReceiptLabel(receipt){
 // Explicit synthetic cases. The map seed is not evidence that an estuary
 // really existed: this flag is the one controlled scenario variable.
 export function regionalScenario(game,cell,variant){
- if(!['coast','inland'].includes(variant))throw Error('Escenario regional no válido.');
- const habitat=[...catalog.fixture.commonHabitat,...(variant==='coast'?['estuaryBedAccess']:[])];
- const known=knownGroups.filter(k=>regionalCapacity(cell,habitat)[k]>0);
+ if(!['coast','inland','coast-unknown','inland-unknown'].includes(variant))throw Error('Escenario regional no válido.');
+ const habitat=[...catalog.fixture.commonHabitat,...(variant.startsWith('coast')?['estuaryBedAccess']:[])];
+ const known=variant.endsWith('-unknown')?[]:knownGroups.filter(k=>regionalCapacity(cell,habitat)[k]>0);
  return enableRegionalCamp(game,cell,habitat,known);
 }

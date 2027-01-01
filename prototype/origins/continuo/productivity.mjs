@@ -1,4 +1,4 @@
-import {createRegional,regionalHour,accrueRegional} from './regional-food.mjs';
+import {createRegional,regionalHour,accrueRegional,regionalSurveyHour} from './regional-food.mjs';
 import {accrueSources} from './source-receipts.mjs';
 import {cropHour} from './crop-cycle.mjs';
 import {createWild,wildHour,SOURCES,allocateWildWorkers} from './wild-food.mjs';
@@ -86,6 +86,7 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
   const cfg=camp.regionalConfig;
   const regional=wildMode&&camp.shift&&cfg?regionalHour(camp.regionalTrial??createRegional(cell,cfg.habitat,hour),cell,staff.gatherers,
       cfg.group?{[cfg.group]:staff.gatherers}:{},cfg.known):null;
+  const survey=regional&&cfg.survey?regionalSurveyHour(cfg,regional.state,hour,staff.gatherers):null;
   const wild=regional?{state:{version:1,siteId:cell.id,hour:hour+1,stocks:regional.parentStocks},gains:regional.edibleSources,total:regional.edibleTotal}
     :wildMode&&camp.shift?wildHour(camp.wildTrial??createWild(cell,hour),cell,hour,staff.gatherers,
       allocateWildWorkers(cell,hour,staff.gatherers,camp.wildSource??'mixed')):null;
@@ -114,7 +115,7 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
     food: camp.shift.food + gains.food, wood: camp.shift.wood + gains.wood, copper: camp.shift.copper + gains.copper,
   } };
   if(wild){next.wildTrial=wild.state;next.wildShift=accrueSources(camp.wildShift,wild.gains,wild.total);}
-  if(regional){next.regionalTrial=regional.state;next.regionalShift=accrueRegional(camp.regionalShift,regional.edibleGroups,regional.edibleTotal);}
+  if(regional){next.regionalTrial=regional.state;next.regionalShift=accrueRegional(camp.regionalShift,regional.edibleGroups,regional.edibleTotal);if(survey)next.regionalConfig=survey.config;}
   if(crop){
     next.cropTrial=crop.trial;
     if(crop.receipt.food)next.stock={...camp.stock,food:camp.stock.food+crop.receipt.food};
@@ -124,7 +125,7 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
     const active = { ...staff };
     if(cropMode){
       if(!cropWork)active.farmers=0;
-      if(!gains.food)active.gatherers=0;
+      if(!gains.food&&!survey?.worked)active.gatherers=0;
     }else if (!gains.food) active.farmers = active.gatherers = 0;
     if (!gains.wood) active.loggers = 0;
     if (!gains.copper) active.miners = 0;

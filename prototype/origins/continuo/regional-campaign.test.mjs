@@ -5,7 +5,7 @@ import {start,elapse,loadCampaign} from './calendar.mjs';
 import {planFoundation} from './missions.mjs';
 import {enableShifts,setLabor,saveGame,foodSchedule,workReport} from './game.mjs';
 import {selectLabProfile,WILD_PROFILE} from './lab-profile.mjs';
-import {enableRegionalCamp,selectRegionalGroup,regionalSources} from './regional-food.mjs';
+import {enableRegionalCamp,selectRegionalGroup,regionalSources,startRegionalSurvey,cancelRegionalSurvey} from './regional-food.mjs';
 import {UNIT} from './shifts.mjs';
 const world=generate('dirau-115'),siteId=4560,cell=world.cells[siteId];
 const habitats=['hazelPatch','pomePatch','oakPatch'],camp=g=>g.camps[0],reload=g=>loadCampaign(saveGame(g),world);
@@ -50,4 +50,43 @@ test('unknown group cannot be selected, no duplicate generation or retrofit of a
  assert.throws(()=>selectRegionalGroup(g,cell,'estuaryOyster'),/no disponible/);
  assert.equal(workReport(g,world,camp(g)).foodAttribution.total,0);
  assert.throws(()=>enableRegionalCamp(g,cell,habitats,[]),/antes/);
+});
+
+test('regional exploration uses real staffed hours, no edible production, and discovers only an accessible source',()=>{
+ for(const coast of [true,false]){
+  let g=fixture(coast,[]);
+  g=setLabor(g,siteId,{mode:'manual',gatherers:3,farmers:41,loggers:0,miners:0});
+  g=startRegionalSurvey(g,cell);
+  const bytes=saveGame(g);
+  assert.throws(()=>selectRegionalGroup(g,cell,'estuaryOyster'),/no disponible/);
+  const h1=elapse(g,world,1),h2=elapse(h1,world,1);
+  assert.equal(camp(h2).regionalConfig.survey.hours,6);
+  assert.deepEqual(camp(h2).regionalConfig.known,[]);
+  assert.equal(camp(h2).shift.food,0);
+  assert.deepEqual(reload(h2),h2);
+  const h3=elapse(reload(h2),world,1),direct=elapse(g,world,3);
+  assert.deepEqual(h3,direct);assert.equal(saveGame(g),bytes);
+  assert.deepEqual(camp(h3).regionalConfig.known,[coast?'estuaryOyster':'genericFish']);
+  assert.equal(camp(h3).regionalConfig.group,null);
+  assert.equal(camp(h3).regionalConfig.survey,undefined);
+  assert.equal(camp(h3).shift.food,0);
+  const selected=selectRegionalGroup(h3,cell,coast?'estuaryOyster':'genericFish');
+  assert.ok(camp(elapse(selected,world,1)).shift.food>0);
+  if(!coast)assert.throws(()=>selectRegionalGroup(h3,cell,'estuaryOyster'),/no disponible/);
+ }
+});
+test('survey without staffed gatherers makes no progress; corrupted hidden target rejected',()=>{
+ let g=fixture(true,[]);
+ g=setLabor(g,siteId,{mode:'manual',gatherers:0,farmers:44,loggers:0,miners:0});
+ g=startRegionalSurvey(g,cell);
+ const next=elapse(g,world,4);
+ assert.deepEqual(camp(next).regionalConfig.survey,{target:null,hours:0});
+ assert.deepEqual(camp(next).regionalConfig.known,[]);
+ const bad={...next,camps:[{...camp(next),regionalConfig:{...camp(next).regionalConfig,survey:{target:'unknownPlants',hours:1}}}]};
+ assert.throws(()=>reload(bad),/Reconocimiento regional/);
+ const canceled=cancelRegionalSurvey(next,cell);
+ assert.equal(camp(canceled).regionalConfig.survey,undefined);
+ assert.deepEqual(camp(canceled).regionalConfig.known,[]);
+ assert.deepEqual(reload(canceled),canceled);
+ assert.equal(camp(elapse(canceled,world,4)).shift.food,0);
 });

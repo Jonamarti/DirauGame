@@ -1,4 +1,4 @@
-import {regionalScenario,selectRegionalGroup,createRegional,visibleRegional,regionalGroupLabel} from './regional-food.mjs';
+import {regionalScenario,selectRegionalGroup,startRegionalSurvey,cancelRegionalSurvey,createRegional,visibleRegional,regionalGroupLabel} from './regional-food.mjs';
 import {CROP_PROFILE,WILD_PROFILE,isCropProfile, LAB_PROFILES, selectLabProfile, labSaveKey, assertLabMatch} from './lab-profile.mjs';
 import {ATLAS_PILOT} from './knowledge-pilot.mjs';
 import {OPENING_50,selectOpeningProfile} from './opening-profile.mjs';
@@ -585,15 +585,19 @@ function renderWild(){
   if(camp.regionalConfig){
     const c=camp.regionalConfig,r=camp.regionalTrial??createRegional(cell,c.habitat,game.hour);
     const variant=c.habitat.includes('estuaryBedAccess')?'Estuario':'Interior';
-    return `<li><strong>${escape(camp.name)}</strong><p>Catálogo regional · ${variant} (escenario sintético, conocimiento de prueba).</p>
-      <p>${camp.shift?'Fuente actual: '+escape(c.group?regionalGroupLabel(c.group):'sin seleccionar'):'Activa las jornadas por horas.'}</p>
+    return `<li><strong>${escape(camp.name)}</strong><p>Catálogo regional · ${variant} (escenario sintético).</p>
+      <p>${camp.shift?'Fuente actual: '+escape(c.survey?'reconociendo entorno':c.group?regionalGroupLabel(c.group):'sin seleccionar'):'Activa las jornadas por horas.'}</p>
+      <p><button type="button" class="quiet" data-regional-site="${camp.id}" data-regional-survey="true" ${!camp.shift||c.survey?'disabled':''}>Reconocer entorno</button>
+      ${c.survey?'Observación ('+c.survey.hours+'/8 horas-persona). No recolecta. <button type="button" class="quiet" data-regional-site="'+camp.id+'" data-regional-cancel="true">Cancelar reconocimiento</button>':''}</p>
       ${visibleRegional(r,c.known).map(k=>`<p>${escape(regionalGroupLabel(k))} · Reserva ${(r.stocks[k]/UNIT).toFixed(1)} / ${(r.capacity[k]/UNIT).toFixed(1)}
        <button type="button" class="quiet" data-regional-site="${camp.id}" data-regional-group="${k}" ${!camp.shift||k===c.group?'disabled':''}>${escape(regionalGroupLabel(k))}</button></p>`).join('')}
       ${r.pendingAcorns?`<p>Bellotas sin procesar: ${(r.pendingAcorns/UNIT).toFixed(1)} · no cuentan como raciones.</p>`:''}</li>`;
   }
-  const scenario=!camp.shift&&!camp.shiftsPending&&!camp.resources&&capacity.fish>0?`<p>Catálogo de prueba regional: misma celda, conocimiento inicial de prueba. No presupone presencia histórica.
+  const scenario=!camp.shift&&!camp.shiftsPending&&!camp.resources&&capacity.fish>0?`<p>Catálogo regional de prueba: misma celda; elige conocimiento inicial o identifica recursos trabajando. No presupone presencia histórica.
    <button type="button" data-regional-site="${camp.id}" data-regional-scenario="coast">Estuario</button>
-   <button type="button" data-regional-site="${camp.id}" data-regional-scenario="inland">Interior</button></p>`:'';
+   <button type="button" data-regional-site="${camp.id}" data-regional-scenario="inland">Interior</button>
+   <button type="button" data-regional-site="${camp.id}" data-regional-scenario="coast-unknown">Estuario sin explorar</button>
+   <button type="button" data-regional-site="${camp.id}" data-regional-scenario="inland-unknown">Interior sin explorar</button></p>`:'';
   const chosen=camp.wildSource??'mixed';
   return `<li><strong>${escape(camp.name)}</strong>${scenario}<p>${camp.shift?'Fuente actual: '+labels[chosen]:'Activa primero las jornadas por horas (no hay alimento silvestre antes de activarlas).'}</p>${SOURCES.map(k=>`<p>${labels[k]} · Reserva ${(stocks[k]/UNIT).toFixed(1)} / ${(capacity[k]/UNIT).toFixed(1)} <button type="button" class="quiet" data-wild-site="${camp.id}" data-wild-source="${k}" ${!camp.shift||k===chosen||capacity[k]===0?'disabled':''}>${labels[k]}</button></p>`).join('')}<button type="button" class="quiet" data-wild-site="${camp.id}" data-wild-source="mixed" ${!camp.shift||chosen==='mixed'?'disabled':''}>Reparto estacional mixto</button></li>`;
  }).join('')||'<li>Funda una localidad para comenzar.</li>';
@@ -603,6 +607,8 @@ element('wild-panel').addEventListener('click',event=>{
  if(regional&&!regional.disabled){
    const cell=world.cells[Number(regional.dataset.regionalSite)];
    if(regional.dataset.regionalScenario)apply(()=>regionalScenario(game,cell,regional.dataset.regionalScenario),'Catálogo regional de prueba activado.');
+   else if(regional.dataset.regionalCancel)apply(()=>cancelRegionalSurvey(game,cell),'Reconocimiento regional cancelado.');
+   else if(regional.dataset.regionalSurvey)apply(()=>startRegionalSurvey(game,cell),'Reconocimiento regional iniciado: requiere recolectores.');
    else if(regional.dataset.regionalGroup)apply(()=>selectRegionalGroup(game,cell,regional.dataset.regionalGroup),'Fuente regional actualizada.');
    return;
  }

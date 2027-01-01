@@ -824,4 +824,34 @@ test('Mundo continuo · selección, fundación y recarga del paquete en Chromium
     }
   });
 
+  await t.test('laboratorio regional sin conocimiento: exploración y recarga',async t=>{
+    const id=4560,key=labSaveKey(SAVE_KEY,WILD_PROFILE);
+    let seed=found(selectLabProfile(start(atlas.seed,0,2,'50-v1'),WILD_PROFILE),id);
+    seed={...seed,camps:[{...seed.camps[0],stock:{...seed.camps[0].stock,food:10000,wood:1000}}]};
+    seed=setLabor(seed,id,{mode:'food'});
+    seed=elapse(seed,atlas,24*(31+28+31)-seed.hour);
+    const context=await browser.newContext({viewport:{width:390,height:830},hasTouch:true});
+    t.after(()=>context.close());
+    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+    await page.addInitScript(({key,bytes})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,bytes);},{key,bytes:saveGame(seed)});
+    await page.goto(`http://127.0.0.1:${server.address().port}/preview/continuo/index.html?lab=wild-01`);
+    await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    await page.getByRole('tab',{name:'Economía'}).click();
+    await page.locator('[data-regional-scenario="coast-unknown"]').click();
+    assert.equal(await page.locator('[data-regional-group]').count(),0);
+    await page.click('#economy-labor summary');
+    await page.click('#economy-labor-shifts-activate');
+    if((await readState(page,key)).camps[0].shiftsPending)await page.click('#turn');
+    await page.locator('[data-regional-survey]').click();
+    await page.click('#turn');
+    const state=await readState(page,key);
+    assert.deepEqual(state.camps[0].regionalConfig.known,['estuaryOyster']);
+    assert.equal(state.camps[0].regionalConfig.group,null);
+    assert.equal(await page.locator('[data-regional-group="estuaryOyster"]').count(),1);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),SAVE_KEY),null);
+    await page.reload();await page.locator('#region option[value="24"]').waitFor({state:'attached'});
+    assert.deepEqual(await readState(page,key),state);
+    assert.deepEqual(errors,[]);
+  });
+
 })
