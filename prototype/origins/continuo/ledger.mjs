@@ -1,3 +1,4 @@
+import {validateRegionalReceipt} from './regional-food.mjs';
 import { materials } from './recipes.mjs';
 export const GOODS = { food: 'Alimento', wood: 'Madera', copper: 'Cobre', boards: 'Tablones', charcoal: 'Carbón vegetal', ore: 'Mineral de cobre',
   tinOre: 'Mineral de estaño', tin: 'Estaño', bronze: 'Bronce', bronzeGear: 'Equipo de bronce' };
@@ -34,6 +35,7 @@ export function restoreLedger(raw, world, turn) {
     && Object.hasOwn(GOODS, entry.good) && Number.isSafeInteger(entry.delta) && entry.delta !== 0
     && typeof entry.kind === 'string' && entry.kind.length > 0 && entry.kind.length <= 40
     && typeof entry.label === 'string' && entry.label.length > 0 && entry.label.length <= 200
+    && validateRegionalReceipt(entry)
     && (entry.peer === null || (Number.isInteger(entry.peer) && world.cells[entry.peer]?.region >= 0));
   if (!Array.isArray(raw) || !raw.every(validEntry)) throw new Error('El libro de existencias no es válido.');
   return raw.filter((entry) => entry.turn >= turn - LEDGER_DAYS + 1);

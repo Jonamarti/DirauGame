@@ -1,3 +1,4 @@
+import {createRegional,regionalHour,accrueRegional} from './regional-food.mjs';
 import {accrueSources} from './source-receipts.mjs';
 import {cropHour} from './crop-cycle.mjs';
 import {createWild,wildHour,SOURCES,allocateWildWorkers} from './wild-food.mjs';
@@ -82,12 +83,16 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
   const {rates,foodWeights} = ratesFor(site, factors, fuel);
   const extractionCamp=cropMode?{...camp,buildings:camp.buildings.filter(key=>key!=='field')}:camp;
   const { gains, resources, season, limits } = resourceHour(extractionCamp, cell, hour,wildMode?{...rates,food:0}:rates, describe);
-  const wild=wildMode&&camp.shift?wildHour(camp.wildTrial??createWild(cell,hour),cell,hour,staff.gatherers,
-    allocateWildWorkers(cell,hour,staff.gatherers,camp.wildSource??'mixed')):null;
+  const cfg=camp.regionalConfig;
+  const regional=wildMode&&camp.shift&&cfg?regionalHour(camp.regionalTrial??createRegional(cell,cfg.habitat,hour),cell,staff.gatherers,
+      cfg.group?{[cfg.group]:staff.gatherers}:{},cfg.known):null;
+  const wild=regional?{state:{version:1,siteId:cell.id,hour:hour+1,stocks:regional.parentStocks},gains:regional.edibleSources,total:regional.edibleTotal}
+    :wildMode&&camp.shift?wildHour(camp.wildTrial??createWild(cell,hour),cell,hour,staff.gatherers,
+      allocateWildWorkers(cell,hour,staff.gatherers,camp.wildSource??'mixed')):null;
   if(wild){
     gains.food=wild.total;
     resources.food=SOURCES.reduce((n,k)=>n+wild.state.stocks[k],0);
-    if(describe)limits[0]='Fuente seleccionada: '+(camp.wildSource??'mixed')+' · reserva por origen (puntos de alimento).';
+    if(describe)limits[0]='Fuente seleccionada: '+(cfg?cfg.group??'sin seleccionar':camp.wildSource??'mixed')+' · reserva por origen (puntos de alimento).';
   }
   const crop=cropMode&&camp.cropTrial?cropHour(camp.cropTrial,cell,hour,staff.farmers):null;
   const cropWork=Boolean(crop&&(crop.trial.sow!==camp.cropTrial.sow||crop.trial.care!==camp.cropTrial.care||crop.trial.harvest!==camp.cropTrial.harvest));
@@ -109,6 +114,7 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
     food: camp.shift.food + gains.food, wood: camp.shift.wood + gains.wood, copper: camp.shift.copper + gains.copper,
   } };
   if(wild){next.wildTrial=wild.state;next.wildShift=accrueSources(camp.wildShift,wild.gains,wild.total);}
+  if(regional){next.regionalTrial=regional.state;next.regionalShift=accrueRegional(camp.regionalShift,regional.edibleGroups,regional.edibleTotal);}
   if(crop){
     next.cropTrial=crop.trial;
     if(crop.receipt.food)next.stock={...camp.stock,food:camp.stock.food+crop.receipt.food};

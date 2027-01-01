@@ -27,7 +27,7 @@ test('static preview packaging after a red outcome preserves the warning and rel
    assert.match(await readFile(join(output,'preview','index.html'),'utf8'),/href=".\/continuo\/index\.html"/);
    const continuous=join(output,'preview','continuo');
    assert.match(await readFile(join(continuous,'index.html'),'utf8'),/PRUEBAS FALLIDAS/);
-   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css','calendar.mjs','civil.mjs','demography.mjs','census.mjs','labor.mjs','shifts.mjs','careers.mjs','resources.mjs','productivity.mjs','jobs.mjs','craft.mjs','recipes.mjs','logistics.mjs','visibility.mjs','missions.mjs','ledger.mjs','economy-ui.mjs','economy.css','graph.css','research-plan.mjs','population-ui.mjs','research-ui.mjs','knowledge-pilot.mjs','knowledge-campaign.mjs','opening-profile.mjs','lab-profile.mjs','crop-cycle.mjs']){
+   for(const name of ['styles.css','game.mjs','map.mjs','terrain.mjs','ui.mjs','development.mjs','politics.mjs','campaign-ui.mjs','territory.mjs','timebar.mjs','timebar.css','calendar.mjs','civil.mjs','demography.mjs','census.mjs','labor.mjs','shifts.mjs','careers.mjs','resources.mjs','productivity.mjs','jobs.mjs','craft.mjs','recipes.mjs','logistics.mjs','visibility.mjs','missions.mjs','ledger.mjs','economy-ui.mjs','economy.css','graph.css','research-plan.mjs','population-ui.mjs','research-ui.mjs','knowledge-pilot.mjs','knowledge-campaign.mjs','opening-profile.mjs','lab-profile.mjs','crop-cycle.mjs','wild-food.mjs','source-receipts.mjs','regional-food.mjs','DirauGame-239-catalogo.json']){
      const [actual,source]=await Promise.all([
        readFile(join(continuous,name)),
        readFile(new URL('../prototype/origins/continuo/'+name,import.meta.url)),
@@ -149,3 +149,7 @@ import "../prototype/origins/continuo/lab-profile.test.mjs";
 import "../prototype/origins/continuo/wild-food.test.mjs";
 import "../prototype/origins/continuo/wild-campaign.test.mjs";
 import "../prototype/origins/continuo/source-receipts.test.mjs";
+
+import '../prototype/origins/continuo/DirauGame-239.test.mjs';
+import '../prototype/origins/continuo/regional-food.test.mjs';
+import '../prototype/origins/continuo/regional-campaign.test.mjs';
