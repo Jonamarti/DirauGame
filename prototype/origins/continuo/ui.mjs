@@ -1,4 +1,4 @@
-import {CROP_PROFILE, LAB_PROFILES, selectLabProfile, labSaveKey, assertLabMatch} from './lab-profile.mjs';
+import {CROP_PROFILE,WILD_PROFILE,isCropProfile, LAB_PROFILES, selectLabProfile, labSaveKey, assertLabMatch} from './lab-profile.mjs';
 import {ATLAS_PILOT} from './knowledge-pilot.mjs';
 import {OPENING_50,selectOpeningProfile} from './opening-profile.mjs';
 import { startCraft, cancelCraft } from './craft.mjs';
@@ -9,6 +9,8 @@ import {eraName, technologies} from './development.mjs';
 import {start, elapse, loadCampaign} from './calendar.mjs';
 import {dateLabel,civil} from './civil.mjs';
 import {CROP_SPEC} from './crop-cycle.mjs';
+import {SOURCES,sourceSpec} from './wild-food.mjs';
+import {UNIT} from './shifts.mjs';
 import {visibility, tribalOrigin, observedNeighbors, minScoutRadius, maxScoutRadius, defaultScoutRadius} from './visibility.mjs';
 import {foundationHours, initialPopulation, scoutQuote, planScout, planFoundation, planContact, foundationQuote, contactQuote, orderCharge, retreatRaid} from './missions.mjs';
 import {mountEconomy} from './economy-ui.mjs';
@@ -22,7 +24,7 @@ import { urbanOwner, plotSummary } from './development.mjs';
 import { createMap, foreignMapColor, neighborMapColors, tribeColors } from './map.mjs';
 import {
   TRIBES, setLabor, setWatch, chooseTribe, SAVE_KEY as BASE_SAVE_KEY, DEFAULT_SEED, GOODS, setRoute, removeRoute,
-  campFoodNeed, campProduction, enableShifts, enableCropParcel, sowCropParcel, shipmentQuote, saveGame,
+  campFoodNeed, campProduction, enableShifts, enableCropParcel, sowCropParcel, selectWildSource, shipmentQuote, saveGame,
 } from './game.mjs';
 
 const element = (id) => document.getElementById(id);
@@ -48,7 +50,7 @@ const renderEconomy = mountEconomy(element('balances'), (id, plan) =>
 const labId = new URLSearchParams(location.search).get('lab') ?? undefined;
 const SAVE_KEY = labSaveKey(BASE_SAVE_KEY,labId);
 function newGame(seed,tribe){const base=start(seed,tribe,2,OPENING_50);return labId===undefined?base:selectLabProfile(base,labId);}
-if(labId!==undefined){const p=LAB_PROFILES.find(p=>p.id===labId);element('lab-mode').hidden=false;element('lab-mode').textContent=labId===CROP_PROFILE?'LABORATORIO · Cultivo y cosecha experimental · guardado independiente':`LABORATORIO · Preparación del terreno: hasta ${p.percent} % menos tiempo · guardado independiente`;}
+if(labId!==undefined){const p=LAB_PROFILES.find(p=>p.id===labId);element('lab-mode').hidden=false;element('lab-mode').textContent=labId===WILD_PROFILE?'LABORATORIO · Fuentes silvestres y cultivo · guardado independiente':labId===CROP_PROFILE?'LABORATORIO · Cultivo y cosecha experimental · guardado independiente':`LABORATORIO · Preparación del terreno: hasta ${p.percent} % menos tiempo · guardado independiente`;}
 let game = newGame(DEFAULT_SEED,0);
 let world;
 let selectedId;
@@ -551,7 +553,7 @@ function renderEvents() {
 }
 
 function renderCrop(){
-  const panel=element('crop-panel');panel.hidden=labId!==CROP_PROFILE;
+  const panel=element('crop-panel');panel.hidden=!isCropProfile(labId);
   if(panel.hidden)return;
   const phases={empty:'Sin sembrar',sowing:'Sembrando',growing:'Creciendo',ripe:'Maduro',harvesting:'Cosechando',harvested:'Cosechado',lost:'Perdido'};
   element('crop-camps').innerHTML=game.camps.map(camp=>{
@@ -573,8 +575,23 @@ element('crop-panel').addEventListener('click',event=>{
   if(sow&&!sow.disabled)apply(()=>sowCropParcel(game,Number(sow.dataset.cropSow)),'Siembra iniciada. No se ha producido alimento.');
 });
 
+function renderWild(){
+ const panel=element('wild-panel');panel.hidden=labId!==WILD_PROFILE;
+ if(panel.hidden)return;
+ const labels={plants:'Recolectar plantas',game:'Cazar',fish:'Pescar',mixed:'Reparto estacional mixto'};
+ element('wild-camps').innerHTML=game.camps.map(camp=>{
+  const capacity=sourceSpec(world.cells[camp.id]),stocks=camp.wildTrial?.stocks??capacity;
+  const chosen=camp.wildSource??'mixed';
+  return `<li><strong>${escape(camp.name)}</strong><p>${camp.shift?'Fuente actual: '+labels[chosen]:'Activa primero las jornadas por horas (no hay alimento silvestre antes de activarlas).'}</p>${SOURCES.map(k=>`<p>${labels[k]} · Reserva ${(stocks[k]/UNIT).toFixed(1)} / ${(capacity[k]/UNIT).toFixed(1)} <button type="button" class="quiet" data-wild-site="${camp.id}" data-wild-source="${k}" ${!camp.shift||k===chosen||capacity[k]===0?'disabled':''}>${labels[k]}</button></p>`).join('')}<button type="button" class="quiet" data-wild-site="${camp.id}" data-wild-source="mixed" ${!camp.shift||chosen==='mixed'?'disabled':''}>Reparto estacional mixto</button></li>`;
+ }).join('')||'<li>Funda una localidad para comenzar.</li>';
+}
+element('wild-panel').addEventListener('click',event=>{
+ const button=event.target.closest('[data-wild-source]');
+ if(button&&!button.disabled)apply(()=>selectWildSource(game,Number(button.dataset.wildSite),button.dataset.wildSource),'Fuente silvestre actualizada.');
+});
 function render() {
   renderCrop();
+  renderWild();
   renderSite();
   renderCamps();
   renderLogistics();

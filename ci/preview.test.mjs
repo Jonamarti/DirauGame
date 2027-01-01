@@ -145,3 +145,7 @@ import '../prototype/origins/continuo/opening-profile.test.mjs';
 import '../prototype/origins/continuo/legacy-foundation.test.mjs';
 
 import "../prototype/origins/continuo/lab-profile.test.mjs";
+
+import "../prototype/origins/continuo/wild-food.test.mjs";
+import "../prototype/origins/continuo/wild-campaign.test.mjs";
+import "../prototype/origins/continuo/source-receipts.test.mjs";

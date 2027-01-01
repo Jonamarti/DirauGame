@@ -1,5 +1,7 @@
+import {accrueSources} from './source-receipts.mjs';
 import {cropHour} from './crop-cycle.mjs';
-import {CROP_PROFILE} from './lab-profile.mjs';
+import {createWild,wildHour,SOURCES,allocateWildWorkers} from './wild-food.mjs';
+import {isCropProfile,WILD_PROFILE} from './lab-profile.mjs';
 import { observeCompletedHour } from './knowledge-campaign.mjs';
 import { careerStep, validateCareers } from './careers.mjs';
 import { resourceHour, validateResources } from './resources.mjs';
@@ -35,7 +37,7 @@ export function workplace(game, camp, cell, base, plan = camp.labor) {
   const need = campFoodNeed(camp);
   const fed = need ? Math.max(0, need - camp.shortage) / need : 0;
   const balanced = !plan || plan.mode === 'balanced';
-  return { staff, cell, base, bonus, tech: game.tech, available, balanced, fed, cropMode:game.labProfile===CROP_PROFILE };
+  return { staff, cell, base, bonus, tech: game.tech, available, balanced, fed, cropMode:isCropProfile(game.labProfile),wildMode:game.labProfile===WILD_PROFILE };
 }
 
 function ratesFor(site, factors, fuel) {
@@ -72,14 +74,21 @@ export function attributeLegacyFood(total,{farmers,gatherers}) {
 }
 
 export function workHour(camp, site, hour, describe = false, observe = false) {
-  const { staff, cell, tech, bonus, fed, cropMode } = site;
+  const { staff, cell, tech, bonus, fed, cropMode,wildMode } = site;
   const source = camp.stock.charcoal ? 'charcoal' : 'wood';
   const fuel = Boolean(camp.fueled || camp.stock[source]);
   const observing = observe && camp.knowledgeObservation !== undefined;
   const { factors, careers, rows } = careerStep(camp, tech, staff, describe || observing);
   const {rates,foodWeights} = ratesFor(site, factors, fuel);
   const extractionCamp=cropMode?{...camp,buildings:camp.buildings.filter(key=>key!=='field')}:camp;
-  const { gains, resources, season, limits } = resourceHour(extractionCamp, cell, hour, rates, describe);
+  const { gains, resources, season, limits } = resourceHour(extractionCamp, cell, hour,wildMode?{...rates,food:0}:rates, describe);
+  const wild=wildMode&&camp.shift?wildHour(camp.wildTrial??createWild(cell,hour),cell,hour,staff.gatherers,
+    allocateWildWorkers(cell,hour,staff.gatherers,camp.wildSource??'mixed')):null;
+  if(wild){
+    gains.food=wild.total;
+    resources.food=SOURCES.reduce((n,k)=>n+wild.state.stocks[k],0);
+    if(describe)limits[0]='Fuente seleccionada: '+(camp.wildSource??'mixed')+' · reserva por origen (puntos de alimento).';
+  }
   const crop=cropMode&&camp.cropTrial?cropHour(camp.cropTrial,cell,hour,staff.farmers):null;
   const cropWork=Boolean(crop&&(crop.trial.sow!==camp.cropTrial.sow||crop.trial.care!==camp.cropTrial.care||crop.trial.harvest!==camp.cropTrial.harvest));
   const soilPersonHours=crop?crop.trial.sow-camp.cropTrial.sow:0;
@@ -94,11 +103,12 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
     if (bonus.copper) limits.push(camp.fueled ? 'Taller abastecido hasta medianoche.'
       : fuel ? 'El taller consume una unidad de combustible el primer tramo en que mejora la extracción.'
         : 'Falta carbón vegetal o madera para el taller. Solo se extrae el cobre básico.');
-    return { rows, season, limits, foodAttribution: cropMode?{total:gains.food,farmers:0,gatherers:gains.food,kind:'wild-gathering'}:attributeLegacyFood(gains.food,foodWeights), ...(cropMode?{cropTrial:camp.cropTrial??null}:{}) };
+    return { rows, season, limits, foodAttribution: cropMode?{total:gains.food,farmers:0,gatherers:gains.food,kind:wildMode?'wild-separated':'wild-gathering'}:attributeLegacyFood(gains.food,foodWeights), ...(cropMode?{cropTrial:camp.cropTrial??null}:{}),...(wild?{wildGains:wild.gains,wildStocks:wild.state.stocks}:{}) };
   }
   const next = { ...camp, resources, careers, shift: {
     food: camp.shift.food + gains.food, wood: camp.shift.wood + gains.wood, copper: camp.shift.copper + gains.copper,
   } };
+  if(wild){next.wildTrial=wild.state;next.wildShift=accrueSources(camp.wildShift,wild.gains,wild.total);}
   if(crop){
     next.cropTrial=crop.trial;
     if(crop.receipt.food)next.stock={...camp.stock,food:camp.stock.food+crop.receipt.food};
@@ -114,7 +124,7 @@ export function workHour(camp, site, hour, describe = false, observe = false) {
     if (!gains.copper) active.miners = 0;
     next.careers = careerStep(camp, tech, active, false).careers;
   }
-  if (observing) next.knowledgeObservation = observeCompletedHour(camp, site, hour, gains, rows,cropMode?{soilPersonHours}:undefined);
+  if (observing) next.knowledgeObservation = observeCompletedHour(camp, site, hour, wild?{...gains,food:wild.gains.plants}:gains, rows,cropMode?{soilPersonHours}:undefined);
   if (camp.retraining) delete next.retraining;
   if (burn) {
     next.stock = { ...(next.stock??camp.stock), [source]: camp.stock[source] - 1 };

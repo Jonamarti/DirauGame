@@ -2,7 +2,9 @@
 const variants=Object.freeze({'soil-00':0,'soil-05':5,'soil-10':10,'soil-20':20});
 export const LAB_PROFILES=Object.freeze(Object.entries(variants).map(([id,percent])=>Object.freeze({id,percent})));
 export const CROP_PROFILE='crop-01';
-const valid=id=>typeof id==='string'&&(Object.hasOwn(variants,id)||id===CROP_PROFILE);
+export const WILD_PROFILE='wild-01';
+export const isCropProfile=id=>id===CROP_PROFILE||id===WILD_PROFILE;
+const valid=id=>typeof id==='string'&&(Object.hasOwn(variants,id)||isCropProfile(id));
 export function validateLabProfile(game){
   if(game.labProfile!==undefined&&(!valid(game.labProfile)||game.version!==2||game.pace!==2))throw Error('Perfil experimental no válido.');
 }
