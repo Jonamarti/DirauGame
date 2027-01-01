@@ -1,0 +1,503 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "north-iberia-food-01",
+  "status": "proposal",
+  "issue": "https://github.com/Jonamarti/DirauGame/issues/239",
+  "comment": "https://github.com/Jonamarti/DirauGame/issues/239#issuecomment-8285446852",
+  "lab": {
+    "reference": "https://github.com/Jonamarti/DirauGame/pull/238",
+    "sha": "85776c2b610b08ea0885d03fd2589e478aa21b84",
+    "baseProfile": "wild-01",
+    "proposedProfile": "regional-01",
+    "nativeSources": [
+      "plants",
+      "game",
+      "fish"
+    ],
+    "pointsPerFood": 2880000,
+    "clock": "civil(hour)",
+    "preserveOldSaves": true
+  },
+  "scope": {
+    "region": "Norte ibérico, fachada cantábrica y Pirineo occidental",
+    "latitudeBand": "templada norte",
+    "time": "Mesolítico final y Neolítico inicial según contexto local",
+    "rule": "Los contextos arqueológicos documentan observaciones, no fechas de activación. La falta de datos deja la presencia indeterminada.",
+    "regions": {
+      "atlanticEstuary": {
+        "example": "Pico Ramos y entorno estuarino de Bizkaia",
+        "otherSites": [
+          "Kobaederra",
+          "Lumentxa"
+        ]
+      },
+      "westernPyrenees": {
+        "example": "Aizpea, valle del Irati",
+        "otherSites": []
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "hazelnut",
+      "label": "Avellanas",
+      "taxon": "Corylus spp.",
+      "origin": "wild",
+      "budget": "plants",
+      "requiresHabitat": "hazelPatch",
+      "regionalAssessment": {
+        "atlanticEstuary": "documented",
+        "westernPyrenees": "documented"
+      },
+      "evidence": [
+        {
+          "site": "Pico Ramos, nivel 4",
+          "context": "VI–V milenios a. C.",
+          "dating": null,
+          "kind": "macroremain",
+          "claim": "Fragmentos carbonizados de cáscara.",
+          "confidence": "alta",
+          "refs": [
+            "I17"
+          ]
+        },
+        {
+          "site": "Aizpea, nivel b",
+          "context": "Mesolítico final y transición al Neolítico",
+          "dating": null,
+          "kind": "macroremain",
+          "claim": "Cáscaras. Tres muestras analizadas en el estudio isotópico, sin fechar cada fruto.",
+          "confidence": "alta",
+          "refs": [
+            "Z02",
+            "F20"
+          ]
+        }
+      ],
+      "season": {
+        "preferredMonths": [
+          9,
+          10
+        ],
+        "hardLimit": false,
+        "basis": "Septiembre y octubre como referencia fenológica. Conservarlas permite consumirlas en otra estación.",
+        "confidence": "media",
+        "refs": [
+          "I17",
+          "C16"
+        ]
+      },
+      "foodUse": {
+        "confidence": "media",
+        "operation": "Abrir la cáscara como parte del trabajo básico.",
+        "requiresCapability": null,
+        "conservation": "Reserva en seco con cáscara, sujeta a pérdidas.",
+        "localMethodConfidence": "baja",
+        "expiryHours": null
+      },
+      "renewal": "boundedParentShare",
+      "historicalYield": null,
+      "historicalAccessibleFraction": null
+    },
+    {
+      "id": "acorn",
+      "label": "Bellotas",
+      "taxon": "Quercus spp.",
+      "origin": "wild",
+      "budget": "plants",
+      "requiresHabitat": "oakPatch",
+      "regionalAssessment": {
+        "atlanticEstuary": "regional",
+        "westernPyrenees": "uncertainLocal"
+      },
+      "evidence": [
+        {
+          "site": "Kobaederra y región cantábrica",
+          "context": "Neolítico, V–IV milenios a. C.",
+          "dating": null,
+          "kind": "regionalReview",
+          "claim": "Quercus en conjuntos carpológicos. No basta identificar carbón de roble.",
+          "confidence": "alta",
+          "refs": [
+            "Z00",
+            "C16"
+          ]
+        },
+        {
+          "site": "Aizpea",
+          "context": "Mesolítico final y transición al Neolítico",
+          "dating": null,
+          "kind": "conflictingReports",
+          "claim": "Zapata incluye bellotas. Barandiarán y Cava las tratan como posibilidad. El estudio isotópico no resuelve la diferencia.",
+          "confidence": "baja",
+          "refs": [
+            "Z02",
+            "BC",
+            "F20"
+          ]
+        }
+      ],
+      "season": {
+        "preferredMonths": [
+          9,
+          10,
+          11
+        ],
+        "hardLimit": false,
+        "basis": "Otoño. Los meses concretos son una traducción al calendario del ensayo.",
+        "confidence": "media",
+        "refs": [
+          "C16"
+        ]
+      },
+      "foodUse": {
+        "confidence": "media regional, baja en Aizpea",
+        "operation": "Apartar el material hasta aplicar un tratamiento abstracto de reducción de astringencia. Requiere trabajo y agua en la prueba.",
+        "requiresCapability": "acornProcessing",
+        "conservation": "Secado y almacenamiento tras procesar, con merma.",
+        "localMethodConfidence": "baja",
+        "expiryHours": null,
+        "analogyRefs": [
+          "CH"
+        ]
+      },
+      "renewal": "boundedParentShare",
+      "historicalYield": null,
+      "historicalAccessibleFraction": null
+    },
+    {
+      "id": "pome",
+      "label": "Pomos silvestres",
+      "taxon": "tipo Malus / Sorbus",
+      "origin": "wild",
+      "budget": "plants",
+      "requiresHabitat": "pomePatch",
+      "regionalAssessment": {
+        "atlanticEstuary": "documentedRegional",
+        "westernPyrenees": "documented"
+      },
+      "evidence": [
+        {
+          "site": "Aizpea, nivel b",
+          "context": "Mesolítico final y transición al Neolítico",
+          "dating": null,
+          "kind": "macroremain",
+          "claim": "Pomos carbonizados. Se analizaron seis como referencia isotópica. El grupo no acredita peras.",
+          "confidence": "alta",
+          "refs": [
+            "F20",
+            "Z02"
+          ]
+        },
+        {
+          "site": "Lumentxa",
+          "context": "Neolítico",
+          "dating": null,
+          "kind": "regionalReview",
+          "claim": "Pomos en el litoral. La determinación de un yacimiento no se transfiere a los demás.",
+          "confidence": "alta",
+          "refs": [
+            "Z02",
+            "C16"
+          ]
+        }
+      ],
+      "season": {
+        "preferredMonths": [
+          8,
+          9
+        ],
+        "hardLimit": false,
+        "basis": "Final del verano. Meses orientativos sin resolución mensual local.",
+        "confidence": "media",
+        "refs": [
+          "C16",
+          "Z02"
+        ]
+      },
+      "foodUse": {
+        "confidence": "media",
+        "operation": "Seleccionar frutos aptos como parte de la labor básica. El uso fresco es una abstracción.",
+        "requiresCapability": null,
+        "conservation": "Perecedero. Secado opcional con trabajo y merma. La carbonización admite varias explicaciones.",
+        "localMethodConfidence": "baja",
+        "expiryHours": null
+      },
+      "renewal": "boundedParentShare",
+      "historicalYield": null,
+      "historicalAccessibleFraction": null
+    },
+    {
+      "id": "estuaryOyster",
+      "label": "Ostras de estuario",
+      "taxon": "Ostrea edulis",
+      "origin": "wild",
+      "budget": "fish",
+      "requiresHabitat": "estuaryBedAccess",
+      "regionalAssessment": {
+        "atlanticEstuary": "documented",
+        "westernPyrenees": "noLocalAccessInTrial"
+      },
+      "evidence": [
+        {
+          "site": "Pico Ramos, nivel 4, Muskiz",
+          "context": "Conchero de los milenios VI–V a. C.",
+          "dating": {
+            "unit": "cal_BCE",
+            "older": 4910,
+            "younger": 4330
+          },
+          "kind": "shellGrowth",
+          "claim": "La autora acota al menos este tramo del V milenio con conchas y carbón asociados. De 44 secciones, 35 fueron legibles. El intervalo no fecha cada ejemplar.",
+          "confidence": "alta",
+          "refs": [
+            "M17",
+            "I17"
+          ]
+        }
+      ],
+      "season": {
+        "preferredMonths": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "hardLimit": false,
+        "basis": "Primavera y comienzo del verano. Error aproximado de un mes. Patrón local de captura con disponibilidad posible fuera del máximo.",
+        "confidence": "media",
+        "refs": [
+          "M17",
+          "C16"
+        ]
+      },
+      "foodUse": {
+        "confidence": "alta para aprovechamiento local",
+        "operation": "Mariscar y abrir en una operación básica con trabajo. Sin supuesto de consumo crudo.",
+        "requiresCapability": null,
+        "conservation": "Muy perecedero. Sin método de conservación habilitado en el primer ensayo.",
+        "localMethodConfidence": "baja",
+        "expiryHours": null
+      },
+      "renewal": "boundedParentShare",
+      "historicalYield": null,
+      "historicalAccessibleFraction": null
+    },
+    {
+      "id": "grain",
+      "label": "Cereales domésticos",
+      "taxon": "Hordeum y Triticum, agrupados",
+      "origin": "domesticated",
+      "budget": "crop",
+      "requiresHabitat": "suitableField",
+      "regionalAssessment": {
+        "atlanticEstuary": "conditionalIntroduction",
+        "westernPyrenees": "conditionalIntroduction"
+      },
+      "evidence": [
+        {
+          "site": "Kobaederra",
+          "context": "Neolítico",
+          "dating": {
+            "unit": "cal_BCE",
+            "older": 4360,
+            "younger": 3990
+          },
+          "kind": "directAMS",
+          "claim": "Intervalo publicado por Zapata en 2002 para el grano datado. No fija la primera siembra regional.",
+          "confidence": "alta",
+          "refs": [
+            "Z02",
+            "C16"
+          ],
+          "radiocarbonBP": {
+            "value": 5375,
+            "plusMinus": 90
+          }
+        },
+        {
+          "site": "Lumentxa",
+          "context": "Neolítico",
+          "dating": {
+            "unit": "cal_BCE",
+            "older": 4220,
+            "younger": 3800
+          },
+          "kind": "contextDate",
+          "claim": "Cebada en contexto datado. Primer intervalo publicado por Zapata.",
+          "confidence": "media",
+          "refs": [
+            "Z02"
+          ],
+          "radiocarbonBP": {
+            "value": 5180,
+            "plusMinus": 70
+          }
+        },
+        {
+          "site": "Los Cascajos, alto Ebro",
+          "context": "Desde finales del VI milenio a. C.",
+          "dating": null,
+          "kind": "processingResidues",
+          "claim": "Trigos vestidos y residuos de procesado. La cronología del alto Ebro no se hereda en Aizpea.",
+          "confidence": "alta",
+          "refs": [
+            "P05"
+          ]
+        },
+        {
+          "site": "Aizpea, nivel b",
+          "context": "Intrusión posterior",
+          "dating": {
+            "unit": "cal_BCE",
+            "older": 2136,
+            "younger": 1782
+          },
+          "kind": "excluded",
+          "claim": "Un grano intrusivo fechado en la Edad del Bronce. Se excluye al reconstruir la fase mesolítica.",
+          "confidence": "alta",
+          "refs": [
+            "F20"
+          ],
+          "radiocarbonBP": {
+            "value": 3610,
+            "plusMinus": 50
+          }
+        }
+      ],
+      "season": {
+        "preferredMonths": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "hardLimit": true,
+        "basis": "Ventana de cosecha del piloto spring-grain-pilot, tras maduración.",
+        "confidence": "sin atribución histórica",
+        "refs": [],
+        "sowingMonths": [
+          3,
+          4,
+          5
+        ],
+        "specId": "spring-grain-pilot"
+      },
+      "foodUse": {
+        "confidence": "media",
+        "operation": "Separar semilla. La preparación básica del grano comestible se incluye en el recibo del piloto. Molienda detallada aplazada.",
+        "requiresCapability": "sowingAndHarvest",
+        "conservation": "Grano seco con pérdidas. La reserva de semilla queda fuera de las raciones.",
+        "localMethodConfidence": "baja",
+        "expiryHours": null
+      },
+      "renewal": "sowingRequired",
+      "historicalYield": null,
+      "historicalAccessibleFraction": null,
+      "introduction": {
+        "defaultSeeds": 0,
+        "automaticByDate": false,
+        "requires": [
+          "documentedScenarioOrPhysicalTransfer",
+          "localPractice",
+          "seedStock",
+          "preparedPlot"
+        ],
+        "diffusion": "physicalTransport"
+      }
+    }
+  ],
+  "sources": {
+    "Z00": {
+      "title": "L. Zapata (2000), Complutum 11. La recolección de plantas silvestres en la subsistencia mesolítica y neolítica",
+      "url": "https://revistas.ucm.es/index.php/CMPL/es/article/view/CMPL0000110157A",
+      "scope": "Síntesis regional. Sesgo de conservación y recuperación."
+    },
+    "Z02": {
+      "title": "L. Zapata, Euskonews 159, 15–22 de marzo de 2002. First farmers of the Basque Country",
+      "url": "https://www.euskonews.eus/zbk/159/first-farmers-of-the-basque-country-some-archaeobotanical-data/ar-0159001005I/",
+      "scope": "Síntesis divulgativa. Aizpea, Lumentxa y Kobaederra. El texto distingue años BP y fechas calibradas."
+    },
+    "BC": {
+      "title": "I. Barandiarán y A. Cava, A propósito de unas fechas del Bajo Aragón, apartado sobre recursos de Aizpea",
+      "url": "https://dialnet.unirioja.es/descarga/articulo/625262.pdf#page=14",
+      "scope": "Síntesis que distingue los restos de Aizpea de otras especies que pudieron utilizarse."
+    },
+    "P05": {
+      "title": "L. Peña-Chocarro et al. (2005), The spread of agriculture in northern Iberia",
+      "url": "https://doi.org/10.1007/s00334-005-0078-7",
+      "scope": "Estudio primario de El Mirón y Los Cascajos. Ver tabla 3 y discusión."
+    },
+    "C16": {
+      "title": "M. Cubas et al. (2016), Re-evaluating the Neolithic",
+      "url": "https://doi.org/10.1007/s10963-016-9091-2",
+      "scope": "Revisión cantábrica. Tablas 1 y 2, cultivos, recolección vegetal y marisqueo. Algunos conjuntos proceden de investigaciones previas."
+    },
+    "I17": {
+      "title": "M. J. Iriarte-Chiapusso y L. Zapata (2017), Vegetation, use of fuelwood and agriculture, en The shell midden of Pico Ramos, pp. 21–40",
+      "url": "https://www.academia.edu/33433492/Humans_on_the_Basque_coast_during_the_6th_and_5th_millenium_B_C_The_shell_midden_of_Pico_Ramos_Muskiz_Bizkaia_",
+      "scope": "Análisis local de polen y macrorrestos. Avellanas y sus posibilidades de almacenamiento, pp. 27–28."
+    },
+    "M17": {
+      "title": "N. Milner (2017), A seasonality study and spatial analysis of the oyster shell, en The shell midden of Pico Ramos, fig. 3 y pp. 47–49",
+      "url": "https://pure.york.ac.uk/portal/files/52940372/The_shell_midden_of_Pico_Ramas.pdf",
+      "scope": "Estudio malacológico local. Texto del capítulo también en el volumen completo de I17."
+    },
+    "F20": {
+      "title": "T. Fernández-Crespo et al. (2020), The life-history of a late Mesolithic woman in Iberia",
+      "url": "https://doi.org/10.1016/j.quaint.2020.06.016",
+      "scope": "Estudio isotópico de un individuo y muestras de referencia. Secciones 2 y 3 y tabla 4."
+    },
+    "CH": {
+      "title": "Cueva de Chaves (Huesca), estudio de bellotas, IV Congreso del Neolítico Peninsular, tomo I",
+      "url": "https://www.marqalicante.com/contenido/publicaciones/pub_58.pdf#page=404",
+      "scope": "Analogía externa para posibles tratamientos. No demuestra una receta local."
+    }
+  },
+  "fixture": {
+    "kind": "synthetic",
+    "seed": "dirau-115",
+    "siteId": 4560,
+    "biome": "Valle fluvial",
+    "openingProfile": "50-v1",
+    "population": 50,
+    "foodNeedPerDay": 13,
+    "initialFood": 20,
+    "startBCE": 5000,
+    "month": 4,
+    "day": 1,
+    "workHours": 24,
+    "gatherers": 8,
+    "target": "estuaryOyster",
+    "initialSeeds": 0,
+    "knownAtStart": [],
+    "commonHabitat": [
+      "hazelPatch",
+      "oakPatch",
+      "pomePatch"
+    ],
+    "variants": {
+      "atlanticEstuary": {
+        "estuaryBedAccess": true
+      },
+      "westernPyrenees": {
+        "estuaryBedAccess": false
+      }
+    },
+    "syntheticParameters": {
+      "unit": "basisPoints",
+      "denominator": 10000,
+      "plantShares": {
+        "hazelnut": 3500,
+        "acorn": 3500,
+        "pome": 3000
+      },
+      "oysterShareOfFishWithAccess": 2500,
+      "oysterShareOfFishWithoutAccess": 0,
+      "peakAccessible": 10000,
+      "offPeakOysterAccessible": 2500,
+      "offPeakPlantAccessible": 0,
+      "scope": "Fracciones de ensayo para capacidad, renovación y límite de extracción. El resto acuático sigue siendo pesca genérica. Sin estimación de rendimientos históricos."
+    }
+  }
+}
